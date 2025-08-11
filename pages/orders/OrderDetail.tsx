@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import type { Product, CartItem, Client, Order, TaxRate } from '../../types';
-import ProductCard from '../../pos/ProductCard';
-import OrderSummary from '../../pos/OrderSummary';
-import QuantityModal from '../../pos/QuantityModal';
-import ClientSearchModal from '../../pos/ClientSearchModal';
+import ProductCard from '../pos/ProductCard';
+import OrderSummary from '../pos/OrderSummary';
+import QuantityModal from '../pos/QuantityModal';
+import ClientSearchModal from '../pos/ClientSearchModal';
 import { useOrders } from '../../context/OrderContext';
 import { useClients } from '../../context/ClientContext';
 import { useProducts } from '../../context/ProductContext';

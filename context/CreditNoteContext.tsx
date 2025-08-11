@@ -1,10 +1,10 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { CreditNote, Order, CartItem } from '../types';
+import type { CreditNote, Order, CartItem } from '../../types';
 import { useOrders } from './OrderContext';
 import { useStock } from './StockContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../../supabaseClient';
 import { useAuth } from './AuthContext';
 
 interface CreditNoteContextType {

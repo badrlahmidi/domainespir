@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { Client } from '../types';
-import { supabase } from '../supabaseClient';
+import type { Client } from '../../types';
+import { supabase } from '../../supabaseClient';
 import { useNotification } from './NotificationContext';
 import { useAuth } from './AuthContext';
 

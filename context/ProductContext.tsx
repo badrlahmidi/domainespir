@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { Product, CartItem } from '../types';
+import type { Product, CartItem } from '../../types';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../../supabaseClient';
 import { useAuth } from './AuthContext';
 
 export type NewProduct = Omit<Product, 'id' | 'reservedStock'>;

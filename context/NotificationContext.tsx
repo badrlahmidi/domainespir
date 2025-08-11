@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useEffect, useRef } from 'react';
-import { CheckCircleIcon, XCircleIcon, InformationCircleIcon } from '../components/icons/Icons';
+import { CheckCircleIcon, XCircleIcon, InformationCircleIcon } from '../../components/icons/Icons';
 
 type NotificationType = 'success' | 'error' | 'info';
 

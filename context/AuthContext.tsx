@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../../supabaseClient';
 import type { AuthUser } from '@supabase/supabase-js';
 
 export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Admin';

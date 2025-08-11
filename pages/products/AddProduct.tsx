@@ -1,8 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useProducts, NewProduct } from '../context/ProductContext';
+import { useProducts, NewProduct } from '../../context/ProductContext';
 import ProductForm from './ProductForm';
-import type { Product } from '../types';
+import type { Product } from '../../types';
 
 const AddProduct: React.FC = () => {
   const navigate = useNavigate();

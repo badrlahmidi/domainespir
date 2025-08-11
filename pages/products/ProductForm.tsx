@@ -1,10 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
-import type { Product } from '../types';
-import { NewProduct } from '../context/ProductContext';
-import { useCategories } from '../context/CategoryContext';
-import { useNotification } from '../context/NotificationContext';
-import { useTax } from '../context/TaxContext';
+import type { Product } from '../../types';
+import { NewProduct } from '../../context/ProductContext';
+import { useCategories } from '../../context/CategoryContext';
+import { useNotification } from '../../context/NotificationContext';
+import { useTax } from '../../context/TaxContext';
 
 interface ProductFormProps {
   onSubmit: (product: NewProduct | Product) => void;

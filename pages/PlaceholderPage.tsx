@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChartPieIcon, Cog6ToothIcon } from '../../components/icons/Icons';
+import { ChartPieIcon, Cog6ToothIcon } from '../components/icons/Icons';
 
 interface PlaceholderPageProps {
   title: string;

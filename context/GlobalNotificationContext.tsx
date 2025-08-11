@@ -1,6 +1,6 @@
 
 import React, { createContext, useState, useContext, ReactNode, useEffect, useRef, useCallback } from 'react';
-import { GlobalNotification } from '../../types';
+import { GlobalNotification } from '../types';
 import { useOrders } from './OrderContext';
 import { useProducts } from './ProductContext';
 import { useInvoices } from './InvoiceContext';

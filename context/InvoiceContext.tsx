@@ -1,9 +1,9 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo } from 'react';
-import type { Invoice, Order, Payment, InvoiceStatus, CartItem } from '../../types';
+import type { Invoice, Order, Payment, InvoiceStatus, CartItem } from '../types';
 import { useOrders } from './OrderContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 
 

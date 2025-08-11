@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useProducts } from './ProductContext';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 
 interface CategoryContextType {

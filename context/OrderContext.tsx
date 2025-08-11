@@ -1,9 +1,9 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { Order, CartItem, Client, OrderStatus } from '../../types';
+import type { Order, CartItem, Client, OrderStatus } from '../types';
 import { useProducts } from './ProductContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 
 interface OrderContextType {

@@ -1,11 +1,11 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo } from 'react';
-import type { DeliveryNote, Order } from '../../types';
+import type { DeliveryNote, Order } from '../types';
 import { useProducts } from './ProductContext';
 import { useOrders } from './OrderContext';
 import { useStock } from './StockContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 
 interface DeliveryNoteContextType {

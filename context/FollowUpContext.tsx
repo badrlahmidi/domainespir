@@ -1,9 +1,9 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useEffect } from 'react';
-import type { FollowUp } from '../../types';
+import type { FollowUp } from '../types';
 import { useNotification } from './NotificationContext';
-import { supabase } from '../../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
-import { Database } from '../../database.types';
+import { Database } from '../database.types';
 
 type FollowUpCreationData = Omit<FollowUp, 'id' | 'status'>;
 

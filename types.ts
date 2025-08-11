@@ -33,7 +33,7 @@ export type ClientType = 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' |
 export interface Client {
   id: number;
   name: string;
-  email: string;
+  email?: string;
   phone: string;
   type: ClientType;
   city: string;

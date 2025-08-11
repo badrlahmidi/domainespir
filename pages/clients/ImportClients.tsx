@@ -33,7 +33,7 @@ const ImportClients: React.FC = () => {
             }
             return {
                 name: row.name,
-                email: row.email || '',
+                email: row.email || undefined,
                 phone: String(row.phone),
                 city: row.city,
                 type: row.type as ClientType,

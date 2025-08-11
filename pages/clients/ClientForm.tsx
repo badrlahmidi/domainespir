@@ -75,7 +75,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
             type="email"
             name="email"
             id="email"
-            value={client.email}
+            value={client.email || ''}
             onChange={handleChange}
             className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500"
           />

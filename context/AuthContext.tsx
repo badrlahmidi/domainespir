@@ -6,7 +6,7 @@ import type { AuthUser } from '@supabase/supabase-js';
 export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Admin';
 
 export interface User {
-  id: string; // From Supabase Auth
+  id: string;
   name: string;
   role: UserRole;
 }
@@ -18,7 +18,7 @@ interface AuthContextType {
   loading: boolean;
   login: (username: string, pass: string) => Promise<boolean>;
   logout: () => void;
-  addUser: (user: Omit<User, 'id'> & { password?: string }) => Promise<void>;
+  addUser: (user: Omit<User, 'id'> & { password?: string, email?: string }) => Promise<void>;
   updateUser: (user: User) => Promise<void>;
   deleteUser: (userId: string) => Promise<void>;
 }
@@ -32,37 +32,62 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState(true);
   const { showNotification } = useNotification();
 
-  useEffect(() => {
-    // Cette fonction s'exécutera au chargement et à chaque changement d'état de connexion
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      try {
-        const user = session?.user ?? null;
-        setAuthUser(user);
+  const fetchAllUsers = async () => {
+    const { data, error } = await supabase.from('profiles').select('*');
+    if (!error && data) {
+      setUsers(data as User[]);
+    }
+  };
 
-        if (user) {
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-          
-          if (error) {
-            console.error('Error fetching user profile, signing out:', error);
-            await supabase.auth.signOut();
-            setCurrentUser(null);
-          } else {
-            setCurrentUser(profile as User);
-          }
-        } else {
-          setCurrentUser(null);
-        }
-      } catch (e) {
-        console.error("Critical error during auth state change:", e);
+  // Fonction pour charger le profil utilisateur
+  const loadUserProfile = async (userId: string) => {
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    if (error || !profile) {
+      console.error('Erreur lors du chargement du profil :', error?.message);
+      await supabase.auth.signOut();
+      setCurrentUser(null);
+      return;
+    }
+
+    setCurrentUser(profile as User);
+
+    if (['Admin', 'Gérant'].includes((profile as User).role)) {
+      await fetchAllUsers();
+    }
+  };
+
+  useEffect(() => {
+    // Charger la session au démarrage
+    const initSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user ?? null;
+
+      setAuthUser(user);
+
+      if (user) {
+        await loadUserProfile(user.id);
+      }
+
+      setLoading(false);
+    };
+
+    initSession();
+
+    // Écouter les changements d'authentification
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_, session) => {
+      const user = session?.user ?? null;
+      setAuthUser(user);
+
+      if (user) {
+        await loadUserProfile(user.id);
+      } else {
         setCurrentUser(null);
-      } finally {
-        // Cette partie s'exécutera TOUJOURS, même en cas d'erreur,
-        // ce qui débloquera l'écran de chargement.
-        setLoading(false);
+        setUsers([]);
       }
     });
 
@@ -70,13 +95,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       subscription?.unsubscribe();
     };
   }, []);
-  
-  // Le reste du fichier ne change pas...
+
   const login = async (email: string, pass: string): Promise<boolean> => {
     const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
     if (error) {
       showNotification('Email ou mot de passe incorrect.', 'error');
-      console.error(error.message);
       return false;
     }
     showNotification('Connexion réussie !', 'success');
@@ -88,22 +111,76 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setCurrentUser(null);
     setAuthUser(null);
   };
-  
+
   const addUser = async (userData: Omit<User, 'id'> & { password?: string, email?: string }) => {
-    // ...
+    if (!userData.email || !userData.password) {
+      showNotification("L'email et le mot de passe sont requis pour créer un utilisateur.", 'error');
+      return;
+    }
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: userData.email,
+      password: userData.password,
+    });
+
+    if (signUpError) {
+      showNotification(signUpError.message, 'error');
+      return;
+    }
+
+    if (data.user) {
+      const { error: profileError } = await supabase.from('profiles').insert({
+        id: data.user.id,
+        name: userData.name,
+        role: userData.role,
+      });
+
+      if (profileError) {
+        showNotification('Erreur lors de la création du profil utilisateur.', 'error');
+      } else {
+        showNotification(`Utilisateur "${userData.name}" ajouté avec succès.`, 'success');
+        await fetchAllUsers();
+      }
+    }
   };
 
   const updateUser = async (updatedUser: User) => {
-    // ...
+    const { error } = await supabase
+      .from('profiles')
+      .update({ name: updatedUser.name, role: updatedUser.role })
+      .eq('id', updatedUser.id);
+
+    if (error) {
+      showNotification('Erreur lors de la mise à jour.', 'error');
+    } else {
+      showNotification(`Utilisateur "${updatedUser.name}" mis à jour.`, 'success');
+      setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
+    }
   };
 
   const deleteUser = async (userId: string) => {
-    // ...
+    if (currentUser && currentUser.id === userId) {
+      showNotification("Vous ne pouvez pas supprimer votre propre compte.", "error");
+      return;
+    }
+
+    const { error } = await supabase.from('profiles').delete().eq('id', userId);
+
+    if (error) {
+      showNotification("Erreur lors de la suppression.", "error");
+    } else {
+      showNotification("Profil utilisateur supprimé.", "success");
+      setUsers(prev => prev.filter(u => u.id !== userId));
+    }
   };
 
   return (
     <AuthContext.Provider value={{ currentUser, authUser, users, loading, login, logout, addUser, updateUser, deleteUser }}>
-      {children}
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '2rem' }}>Chargement...</div>
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 };

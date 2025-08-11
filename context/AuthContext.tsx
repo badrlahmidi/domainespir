@@ -39,7 +39,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  // Fonction pour charger le profil utilisateur
   const loadUserProfile = async (userId: string) => {
     const { data: profile, error } = await supabase
       .from('profiles')
@@ -48,10 +47,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .single();
 
     if (error || !profile) {
-      console.error('Erreur lors du chargement du profil :', error?.message);
+      console.warn("Profil introuvable ou session invalide, déconnexion...");
       await supabase.auth.signOut();
       setCurrentUser(null);
-      return;
+      setAuthUser(null);
+      return false;
     }
 
     setCurrentUser(profile as User);
@@ -59,26 +59,35 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (['Admin', 'Gérant'].includes((profile as User).role)) {
       await fetchAllUsers();
     }
+
+    return true;
   };
 
   useEffect(() => {
-    // Charger la session au démarrage
     const initSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user ?? null;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user ?? null;
+        setAuthUser(user);
 
-      setAuthUser(user);
-
-      if (user) {
-        await loadUserProfile(user.id);
+        if (user) {
+          const ok = await loadUserProfile(user.id);
+          if (!ok) {
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Erreur lors de l'initialisation de la session :", err);
+        setCurrentUser(null);
+        setAuthUser(null);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     initSession();
 
-    // Écouter les changements d'authentification
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_, session) => {
       const user = session?.user ?? null;
       setAuthUser(user);

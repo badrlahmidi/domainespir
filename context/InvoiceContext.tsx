@@ -28,7 +28,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   useEffect(() => {
     const fetchInvoices = async () => {
-        const { data: invoicesData, error } = await supabase.from('invoices').select(`*, client:clients(*`);
+        const { data: invoicesData, error } = await supabase.from('invoices').select(`*, client:clients(*)`);
         if(error){
             console.error(error.message);
             return;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useSettings, Settings } from '../../context/SettingsContext';
-import { Cog6ToothIcon } from '../../components/icons/Icons';
+import { useSettings, Settings } from '../context/SettingsContext';
+import { Cog6ToothIcon } from '../components/icons/Icons';
 
 const CompanyInfoPage: React.FC = () => {
     const { settings, updateSettings } = useSettings();

@@ -1,10 +1,10 @@
 
 import React, { useMemo } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { useOrders } from '../../context/OrderContext';
+import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../context/OrderContext';
 import { Link } from 'react-router-dom';
-import { CurrencyDollarIcon, ShoppingCartIcon, ClockIcon } from '../../components/icons/Icons';
-import FollowUpWidget from '../../components/FollowUpWidget';
+import { CurrencyDollarIcon, ShoppingCartIcon, ClockIcon } from '../components/icons/Icons';
+import FollowUpWidget from '../components/FollowUpWidget';
 
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType; color: string }> = ({ title, value, icon: Icon, color }) => (
   <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center">

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useAuth, User, UserRole } from '../../context/AuthContext';
-import { useNotification } from '../../context/NotificationContext';
-import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
-import ConfirmationModal from '../../components/ConfirmationModal';
+import { useAuth, User, UserRole } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
+import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../components/icons/Icons';
+import ConfirmationModal from '../components/ConfirmationModal';
 
 const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();

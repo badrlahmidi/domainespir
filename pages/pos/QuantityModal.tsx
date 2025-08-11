@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import type { Product, CartItem, TaxRate } from '../../types';
-import { XMarkIcon } from '../../components/icons/Icons';
+import type { Product, CartItem, TaxRate } from '../types';
+import { XMarkIcon } from '../components/icons/Icons';
 
 interface QuantityModalProps {
   product: Product | null;

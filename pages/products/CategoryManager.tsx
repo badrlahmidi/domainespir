@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useCategories } from '../../context/CategoryContext';
-import { useNotification } from '../../context/NotificationContext';
-import ConfirmationModal from '../../components/ConfirmationModal';
-import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, TagIcon } from '../../components/icons/Icons';
+import { useCategories } from '../context/CategoryContext';
+import { useNotification } from '../context/NotificationContext';
+import ConfirmationModal from '../components/ConfirmationModal';
+import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, TagIcon } from '../components/icons/Icons';
 
 const CategoryManager: React.FC = () => {
   const { categories, addCategory, updateCategory, deleteCategory, isCategoryInUse } = useCategories();

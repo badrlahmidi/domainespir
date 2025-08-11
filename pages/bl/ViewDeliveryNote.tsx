@@ -1,11 +1,11 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
-import { useInvoices } from '../../context/InvoiceContext';
-import { useOrders } from '../../context/OrderContext';
-import { PrinterIcon, DocumentTextIcon } from '../../components/icons/Icons';
-import { useSettings } from '../../context/SettingsContext';
-import DocumentWrapper from '../../components/document/DocumentWrapper';
+import { useDeliveryNotes } from '../context/DeliveryNoteContext';
+import { useInvoices } from '../context/InvoiceContext';
+import { useOrders } from '../context/OrderContext';
+import { PrinterIcon, DocumentTextIcon } from '../components/icons/Icons';
+import { useSettings } from '../context/SettingsContext';
+import DocumentWrapper from '../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 

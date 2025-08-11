@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Client } from '../../types';
-import { XMarkIcon } from '../../components/icons/Icons';
+import type { Client } from '../types';
+import { XMarkIcon } from '../components/icons/Icons';
 
 interface ClientSearchModalProps {
   isOpen: boolean;

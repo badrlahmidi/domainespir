@@ -1,8 +1,8 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Cog6ToothIcon, UsersIcon } from '../../components/icons/Icons';
-import { useAuth } from '../../context/AuthContext';
-import { usePermissions, Permission } from '../../context/PermissionsContext';
+import { Cog6ToothIcon, UsersIcon } from '../components/icons/Icons';
+import { useAuth } from '../context/AuthContext';
+import { usePermissions, Permission } from '../context/PermissionsContext';
 
 const SettingsLayout: React.FC<{children: React.ReactNode}> = ({ children }) => {
     const location = useLocation();

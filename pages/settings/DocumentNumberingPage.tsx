@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSettings, Settings, DocumentSettings } from '../../context/SettingsContext';
+import { useSettings, Settings, DocumentSettings } from '../context/SettingsContext';
 
 const DocumentNumberingPage: React.FC = () => {
     const { settings, updateSettings } = useSettings();

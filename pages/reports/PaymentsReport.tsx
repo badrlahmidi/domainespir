@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useInvoices } from '../../context/InvoiceContext';
+import { useInvoices } from '../context/InvoiceContext';
 import { useNavigate } from 'react-router-dom';
 
 const PaymentsReport: React.FC = () => {

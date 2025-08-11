@@ -1,10 +1,10 @@
 
 import React, { useMemo, useState } from 'react';
-import { useFollowUp } from '../../context/FollowUpContext';
-import { useAuth } from '../../context/AuthContext';
-import { CheckIcon, XMarkIcon, BoltIcon, NoSymbolIcon, PencilSquareIcon } from '../../components/icons/Icons';
-import EditFollowUpModal from '../../components/EditFollowUpModal';
-import type { FollowUp } from '../../types';
+import { useFollowUp } from '../context/FollowUpContext';
+import { useAuth } from '../context/AuthContext';
+import { CheckIcon, XMarkIcon, BoltIcon, NoSymbolIcon, PencilSquareIcon } from '../components/icons/Icons';
+import EditFollowUpModal from '../components/EditFollowUpModal';
+import type { FollowUp } from '../types';
 
 const FollowUpListPage: React.FC = () => {
     const { followUps, updateFollowUp } = useFollowUp();

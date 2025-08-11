@@ -1,13 +1,13 @@
 
 import React, { useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { UsersIcon, ShoppingCartIcon, DocumentTextIcon, ArchiveBoxIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
-import { useOrders } from '../../context/OrderContext';
-import { useClients } from '../../context/ClientContext';
-import { useProducts } from '../../context/ProductContext';
-import { useInvoices } from '../../context/InvoiceContext';
-import { useTheme } from '../../context/ThemeContext';
-import FollowUpWidget from '../../components/FollowUpWidget';
+import { UsersIcon, ShoppingCartIcon, DocumentTextIcon, ArchiveBoxIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../components/icons/Icons';
+import { useOrders } from '../context/OrderContext';
+import { useClients } from '../context/ClientContext';
+import { useProducts } from '../context/ProductContext';
+import { useInvoices } from '../context/InvoiceContext';
+import { useTheme } from '../context/ThemeContext';
+import FollowUpWidget from '../components/FollowUpWidget';
 import { Link } from 'react-router-dom';
 
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType; color: string }> = ({ title, value, icon: Icon, color }) => (

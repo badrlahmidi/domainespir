@@ -107,14 +107,18 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       if (error) {
           showNotification("Erreur lors de l'importation.", 'error');
       } else if (data) {
-          const mappedData: Client[] = data.map(c => ({
-            ...c,
-            contactPerson: c.contact_person || undefined,
-            notes: c.notes || undefined,
-            creationDate: c.creation_date,
-          }));
-          setClients(prev => [...prev, ...mappedData]);
           showNotification(`${data.length} clients importés.`, 'success');
+          // Recharger la liste complète des clients pour refléter les ajouts
+          const { data: updatedClients } = await supabase.from('clients').select('*').order('name', { ascending: true });
+          if (updatedClients) {
+            const mappedData: Client[] = updatedClients.map(c => ({
+              ...c,
+              contactPerson: c.contact_person || undefined,
+              notes: c.notes || undefined,
+              creationDate: c.creation_date,
+            }));
+            setClients(mappedData);
+          }
       }
   }
 

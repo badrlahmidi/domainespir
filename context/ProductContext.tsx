@@ -133,8 +133,12 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (error) {
         showNotification("Erreur lors de l'importation.", 'error');
     } else if (data) {
-        setProducts(prev => [...prev, ...data.map(mapDbProductToAppProduct)]);
         showNotification(`${data.length} produits importés.`, 'success');
+        // Recharger la liste complète des produits pour refléter les ajouts
+        const { data: updatedProducts } = await supabase.from('products').select('*').order('name');
+        if (updatedProducts) {
+          setProducts(updatedProducts.map(mapDbProductToAppProduct));
+        }
     }
   };
 

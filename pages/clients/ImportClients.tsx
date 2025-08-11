@@ -1,10 +1,10 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
-import { useClients, NewClient } from '../context/ClientContext';
-import { useNotification } from '../context/NotificationContext';
-import { DocumentArrowUpIcon } from '../components/icons/Icons';
-import type { ClientType } from '../types';
+import { useClients, NewClient } from '../../context/ClientContext';
+import { useNotification } from '../../context/NotificationContext';
+import { DocumentArrowUpIcon } from '../../components/icons/Icons';
+import type { ClientType } from '../../types';
 
 const ImportClients: React.FC = () => {
   const [importedClients, setImportedClients] = useState<NewClient[]>([]);

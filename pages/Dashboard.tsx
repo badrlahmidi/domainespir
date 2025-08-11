@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import GerrantDashboard from './dashboard/GerrantDashboard';
 import CommercialDashboard from './dashboard/CommercialDashboard';
 import ReceptionDashboard from './dashboard/ReceptionDashboard';

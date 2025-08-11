@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useOrders } from '../context/OrderContext';
-import { useFollowUp } from '../context/FollowUpContext';
-import { useNotification } from '../context/NotificationContext';
-import type { Order, FollowUp, CartItem } from '../types';
-import { BoltIcon } from '../components/icons/Icons';
+import { useOrders } from '../../context/OrderContext';
+import { useFollowUp } from '../../context/FollowUpContext';
+import { useNotification } from '../../context/NotificationContext';
+import type { Order, FollowUp, CartItem } from '../../types';
+import { BoltIcon } from '../../components/icons/Icons';
 
 type FollowUpCreationData = Omit<FollowUp, 'id' | 'status'>;
 

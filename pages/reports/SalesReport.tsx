@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { useOrders } from '../context/OrderContext';
-import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../../context/OrderContext';
+import { useAuth } from '../../context/AuthContext';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { DocumentArrowDownIcon } from '../components/icons/Icons';
-import { useTheme } from '../context/ThemeContext';
+import { DocumentArrowDownIcon } from '../../components/icons/Icons';
+import { useTheme } from '../../context/ThemeContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useInvoices } from '../context/InvoiceContext';
-import type { Payment } from '../types';
-import { PrinterIcon } from '../components/icons/Icons';
-import { useSettings } from '../context/SettingsContext';
-import DocumentWrapper from '../components/document/DocumentWrapper';
+import { useInvoices } from '../../context/InvoiceContext';
+import type { Payment } from '../../types';
+import { PrinterIcon } from '../../components/icons/Icons';
+import { useSettings } from '../../context/SettingsContext';
+import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 

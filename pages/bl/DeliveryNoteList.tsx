@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDeliveryNotes } from '../context/DeliveryNoteContext';
-import { useInvoices } from '../context/InvoiceContext';
-import { useOrders } from '../context/OrderContext';
-import { DocumentTextIcon } from '../components/icons/Icons';
-import type { Order, DeliveryNote } from '../types';
+import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
+import { useInvoices } from '../../context/InvoiceContext';
+import { useOrders } from '../../context/OrderContext';
+import { DocumentTextIcon } from '../../components/icons/Icons';
+import type { Order, DeliveryNote } from '../../types';
 
 const DeliveryNoteList: React.FC = () => {
     const { deliveryNotes } = useDeliveryNotes();

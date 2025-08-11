@@ -1,10 +1,10 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useOrders } from '../context/OrderContext';
-import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon } from '../components/icons/Icons';
-import type { Order, OrderStatus } from '../types';
-import { useSettings } from '../context/SettingsContext';
-import DocumentWrapper from '../components/document/DocumentWrapper';
+import { useOrders } from '../../context/OrderContext';
+import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon } from '../../components/icons/Icons';
+import type { Order, OrderStatus } from '../../types';
+import { useSettings } from '../../context/SettingsContext';
+import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 

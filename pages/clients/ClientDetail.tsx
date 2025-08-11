@@ -1,11 +1,11 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useClients } from '../../context/ClientContext';
-import { useOrders } from '../../context/OrderContext';
-import { useInvoices } from '../../context/InvoiceContext';
-import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
-import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
-import { Order, Invoice, DeliveryNote } from '../../types';
+import { useClients } from '../../../../context/ClientContext';
+import { useOrders } from '../../../../context/OrderContext';
+import { useInvoices } from '../../../../context/InvoiceContext';
+import { useDeliveryNotes } from '../../../../context/DeliveryNoteContext';
+import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../../../components/icons/Icons';
+import { Order, Invoice, DeliveryNote } from '../../../../types';
 
 // Stat Card component
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType; color: string }> = ({ title, value, icon: Icon, color }) => (

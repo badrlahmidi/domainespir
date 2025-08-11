@@ -1,8 +1,8 @@
 
 import React, { useState } from 'react';
-import { useSettings } from '../context/SettingsContext';
-import { useNotification } from '../context/NotificationContext';
-import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, BanknotesIcon } from '../components/icons/Icons';
+import { useSettings } from '../../context/SettingsContext';
+import { useNotification } from '../../context/NotificationContext';
+import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, BanknotesIcon } from '../../components/icons/Icons';
 
 const PaymentMethodsPage: React.FC = () => {
     const { settings, updateSettings } = useSettings();

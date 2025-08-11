@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChartPieIcon, BanknotesIcon, ArchiveBoxIcon } from '../components/icons/Icons';
+import { ChartPieIcon, BanknotesIcon, ArchiveBoxIcon } from '../../components/icons/Icons';
 
 const ReportCard: React.FC<{ title: string; description: string; link: string; icon: React.ElementType }> = ({ title, description, link, icon: Icon }) => (
     <Link to={link} className="block p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">

@@ -1,7 +1,7 @@
 
 import React, { useMemo } from 'react';
-import type { CartItem, Client } from '../types';
-import { XMarkIcon, PencilSquareIcon } from '../components/icons/Icons';
+import type { CartItem, Client } from '../../types';
+import { XMarkIcon, PencilSquareIcon } from '../../components/icons/Icons';
 
 interface OrderSummaryProps {
   cart: CartItem[];

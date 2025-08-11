@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useProducts } from '../context/ProductContext';
-import { useCategories } from '../context/CategoryContext';
-import type { Product } from '../types';
+import { useProducts } from '../../context/ProductContext';
+import { useCategories } from '../../context/CategoryContext';
+import type { Product } from '../../types';
 
 const StockList: React.FC = () => {
   const { products } = useProducts();

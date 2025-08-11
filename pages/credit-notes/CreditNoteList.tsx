@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCreditNotes } from '../context/CreditNoteContext';
-import type { CreditNoteStatus } from '../types';
+import { useCreditNotes } from '../../context/CreditNoteContext';
+import type { CreditNoteStatus } from '../../types';
 
 const CreditNoteList: React.FC = () => {
     const { creditNotes } = useCreditNotes();

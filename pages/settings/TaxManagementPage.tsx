@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useTax } from '../context/TaxContext';
-import type { TaxRate } from '../types';
-import { useProducts } from '../context/ProductContext';
-import { useNotification } from '../context/NotificationContext';
-import ConfirmationModal from '../components/ConfirmationModal';
-import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, TagIcon } from '../components/icons/Icons';
+import { useTax } from '../../context/TaxContext';
+import type { TaxRate } from '../../types';
+import { useProducts } from '../../context/ProductContext';
+import { useNotification } from '../../context/NotificationContext';
+import ConfirmationModal from '../../components/ConfirmationModal';
+import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, TagIcon } from '../../components/icons/Icons';
 
 const TaxManagementPage: React.FC = () => {
     const { taxRates, addTaxRate, updateTaxRate, deleteTaxRate } = useTax();

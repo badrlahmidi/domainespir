@@ -1,16 +1,16 @@
 
 import React, { useState, useEffect } from 'react';
-import type { Product, CartItem, Client, TaxRate } from '../types';
+import type { Product, CartItem, Client, TaxRate } from '../../types';
 import ProductCard from './ProductCard';
 import OrderSummary from './OrderSummary';
 import QuantityModal from './QuantityModal';
 import ClientSearchModal from './ClientSearchModal';
-import { useOrders } from '../context/OrderContext';
-import { useAuth } from '../context/AuthContext';
-import { useClients } from '../context/ClientContext';
-import { useProducts } from '../context/ProductContext';
-import { useNotification } from '../context/NotificationContext';
-import { useTax } from '../context/TaxContext';
+import { useOrders } from '../../context/OrderContext';
+import { useAuth } from '../../context/AuthContext';
+import { useClients } from '../../context/ClientContext';
+import { useProducts } from '../../context/ProductContext';
+import { useNotification } from '../../context/NotificationContext';
+import { useTax } from '../../context/TaxContext';
 
 const POS: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);

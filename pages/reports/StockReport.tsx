@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { useProducts } from '../context/ProductContext';
-import { ArchiveBoxIcon } from '../components/icons/Icons';
+import { useProducts } from '../../context/ProductContext';
+import { ArchiveBoxIcon } from '../../components/icons/Icons';
 
 const StockReport: React.FC = () => {
     const { products } = useProducts();

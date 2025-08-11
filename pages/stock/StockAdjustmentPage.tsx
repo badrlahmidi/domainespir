@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useProducts } from '../context/ProductContext';
-import { useStock } from '../context/StockContext';
-import { useNotification } from '../context/NotificationContext';
+import { useProducts } from '../../context/ProductContext';
+import { useStock } from '../../context/StockContext';
+import { useNotification } from '../../context/NotificationContext';
 
 const StockAdjustmentPage: React.FC = () => {
   const { products } = useProducts();

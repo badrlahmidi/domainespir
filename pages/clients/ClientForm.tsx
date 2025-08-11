@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import type { Client, ClientType } from '../../../../types';
-import { NewClient } from '../../../../context/ClientContext';
+import type { Client, ClientType } from '../../types';
+import { NewClient } from '../../context/ClientContext';
 
 interface ClientFormProps {
   onSubmit: (client: NewClient | Client) => void;

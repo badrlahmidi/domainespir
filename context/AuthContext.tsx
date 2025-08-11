@@ -6,7 +6,7 @@ import type { AuthUser } from '@supabase/supabase-js';
 export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Admin';
 
 export interface User {
-  id: string; // From Supabase Auth
+  id: string;
   name: string;
   role: UserRole;
 }

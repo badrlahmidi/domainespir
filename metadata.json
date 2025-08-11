@@ -1,0 +1,6 @@
+{
+  "name": "Domaine Spiruline - Gestion",
+  "description": "Un système de gestion des commandes, de la livraison et de la facturation pour Domaine Spiruline. Inclut une interface de point de vente (POS) pour les commerciaux sur le terrain.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

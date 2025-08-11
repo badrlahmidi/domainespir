@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Domaine Spiruline - Gestion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      }
+    </script>
+    <style>
+      /* Custom scrollbar for better aesthetics */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
+       /* Dark mode scrollbar */
+      html.dark ::-webkit-scrollbar-track {
+        background: #1a202c; /* gray-900 */
+      }
+      html.dark ::-webkit-scrollbar-thumb {
+        background: #4a5568; /* gray-700 */
+      }
+      html.dark ::-webkit-scrollbar-thumb:hover {
+        background: #718096; /* gray-500 */
+      }
+      
+      /* A4 Preview Styles */
+      @media screen {
+        .print-preview-container {
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+        .a4-page {
+          width: 21cm;
+          min-height: 29.7cm;
+          padding: 2cm;
+          margin: 1cm auto;
+          border: 1px #D3D3D3 solid;
+          border-radius: 5px;
+          background: white;
+          box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+          color: #000;
+        }
+      }
+
+      @media print {
+        body, html {
+          margin: 0 !important;
+          padding: 0 !important;
+          background-color: #fff !important;
+        }
+        main {
+            padding: 0 !important;
+        }
+        .print-preview-container {
+            padding: 0;
+            margin: 0;
+        }
+        .a4-page {
+          width: 21cm;
+          min-height: 29.7cm;
+          margin: 0;
+          padding: 1.5cm; /* Adjust padding for printing */
+          border: initial;
+          border-radius: initial;
+          box-shadow: initial;
+          background: initial;
+          page-break-after: always;
+        }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/": "https://esm.sh/react-dom@18.3.1/",
+    "react/": "https://esm.sh/react@18.3.1/",
+    "react": "https://esm.sh/react@18.3.1",
+    "recharts": "https://esm.sh/recharts@2.12.7?external=react,react-dom",
+    "react-router-dom": "https://esm.sh/react-router-dom@6.23.1?external=react",
+    "jspdf": "https://esm.sh/jspdf@2.5.1",
+    "jspdf-autotable": "https://esm.sh/jspdf-autotable@3.8.2",
+    "xlsx": "https://esm.sh/xlsx@0.18.5",
+    "html2canvas": "https://esm.sh/html2canvas@1.4.1",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.43.4"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-gray-100 dark:bg-gray-900">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

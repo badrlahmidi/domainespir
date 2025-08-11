@@ -1,0 +1,199 @@
+import React from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useOrders } from '../../context/OrderContext';
+import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon } from '../../components/icons/Icons';
+import type { Order, OrderStatus } from '../../types';
+import { useSettings } from '../../context/SettingsContext';
+import DocumentWrapper from '../../components/document/DocumentWrapper';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+
+const LifecycleTracker: React.FC<{ order: Order }> = ({ order }) => {
+    const { status, id, deliveryNoteId, invoiceId, creditNoteId } = order;
+    
+    const steps: { name: string; status: OrderStatus; docId?: string; path?: string; }[] = [
+        { name: 'Créée', status: 'En attente' },
+        { name: 'Validée', status: 'Validée' },
+        { name: 'Livrée', status: 'Livré', docId: deliveryNoteId, path: `/bl/consulter/` },
+        { name: 'Facturée', status: 'Facturé', docId: invoiceId, path: `/factures/consulter/` },
+    ];
+    
+    const getStepClass = (stepStatus: Order['status'], orderStatus: Order['status']) => {
+        const statusOrder: Order['status'][] = ['En attente', 'Validée', 'Livré', 'Facturé'];
+        const stepIndex = statusOrder.indexOf(stepStatus);
+        const orderIndex = statusOrder.indexOf(orderStatus);
+        
+        if (orderStatus === 'Annulée') return 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400';
+        if (stepIndex <= orderIndex) return 'bg-lime-500 text-white';
+        return 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300';
+    };
+
+    if (status === 'Annulée') {
+        return (
+             <div className="bg-red-100 dark:bg-red-900 border border-red-200 dark:border-red-700 p-4 rounded-lg text-center">
+                <p className="font-semibold text-red-800 dark:text-red-200">Cette commande a été annulée.</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
+            {steps.map((step, index) => (
+                <React.Fragment key={step.name}>
+                    <div className="flex flex-col items-center text-center">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${getStepClass(step.status, status)}`}>
+                           <CheckIcon className="h-6 w-6"/>
+                        </div>
+                        <p className="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-200">{step.name}</p>
+                        {step.docId && (
+                             <Link to={`${step.path}${step.docId}`} className="text-xs text-blue-500 hover:underline">{step.docId}</Link>
+                        )}
+                    </div>
+                    {index < steps.length - 1 && <div className="flex-1 h-1 bg-gray-200 dark:bg-gray-700 mx-2"></div>}
+                </React.Fragment>
+            ))}
+            {creditNoteId && (
+                 <>
+                    <div className="flex-1 h-1 bg-gray-200 dark:bg-gray-700 mx-2"></div>
+                    <div className="flex flex-col items-center text-center">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg bg-yellow-500 text-white`}>
+                           <ArrowUturnLeftIcon className="h-6 w-6"/>
+                        </div>
+                        <p className="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-200">Retour</p>
+                        <Link to={`/avoirs/consulter/${creditNoteId}`} className="text-xs text-blue-500 hover:underline">{creditNoteId}</Link>
+                    </div>
+                </>
+            )}
+        </div>
+    )
+}
+
+
+const ViewOrderDetail: React.FC = () => {
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const { getOrderById } = useOrders();
+    const { settings } = useSettings();
+    
+    const order = getOrderById(id!);
+
+    const generatePdf = async () => {
+        const input = document.getElementById('printable-document');
+        if (!input) {
+            console.error("Element with ID 'printable-document' not found.");
+            return;
+        }
+
+        const canvas = await html2canvas(input, {
+            scale: 2,
+            useCORS: true,
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const imgProps = pdf.getImageProperties(imgData);
+        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+            position -= pdfHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+            heightLeft -= pdfHeight;
+        }
+        
+        pdf.output('dataurlnewwindow');
+    };
+
+    if (!order) {
+        return <div className="text-center p-10">Commande non trouvée.</div>;
+    }
+    
+    const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    const totalDiscount = subtotalHTBeforeDiscount - order.subtotal;
+
+    const documentInfo = [
+        { label: 'Commande N°', value: order.id },
+        { label: 'Date', value: order.date },
+        { label: 'Commercial', value: order.salesperson },
+    ];
+    
+    const totals = [
+        { label: 'Sous-total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
+        { label: 'Remise Totale', value: `- ${totalDiscount.toFixed(2)} MAD`, className: 'text-red-500' },
+        { label: 'Total HT après remise', value: order.subtotal.toFixed(2) + ' MAD', isBold: true },
+        { label: 'Total TVA', value: `${order.taxTotal.toFixed(2)} MAD` },
+        { label: 'Total TTC', value: `${order.total.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-lg' },
+    ];
+
+    return (
+        <div className="container mx-auto space-y-6">
+            {/* Header - HIDDEN ON PRINT */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Détails de la Commande</h1>
+                    <p className="text-lg text-lime-600 dark:text-lime-400 font-semibold">{order.id}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {['Livré', 'Facturé'].includes(order.status) && !order.creditNoteId && (
+                         <button onClick={() => navigate(`/avoirs/creer/${order.id}`)} className="flex items-center gap-2 bg-yellow-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-yellow-600">
+                            <ArrowUturnLeftIcon className="h-5 w-5"/> Créer Avoir
+                        </button>
+                    )}
+                    {order.status === 'En attente' && (
+                        <button onClick={() => navigate(`/commandes/details/${order.id}`)} className="flex items-center gap-2 bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600">
+                            <PencilSquareIcon className="h-5 w-5"/> Modifier
+                        </button>
+                    )}
+                    <button onClick={generatePdf} className="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-600">
+                        <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
+                    </button>
+                </div>
+            </div>
+            
+            <div className="print:hidden">
+                <LifecycleTracker order={order} />
+            </div>
+
+            <DocumentWrapper
+                title="Bon de Commande"
+                documentInfo={documentInfo}
+                client={order.client}
+                totals={totals}
+            >
+                <table className="w-full text-sm text-left text-gray-500">
+                    <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
+                        <tr>
+                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Article</th>
+                            <th scope="col" className="px-6 py-3 text-center">Quantité</th>
+                            <th scope="col" className="px-6 py-3 text-right">Prix Unitaire HT</th>
+                            <th scope="col" className="px-6 py-3 text-right">Remise</th>
+                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Total Ligne HT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {order.items.map(item => (
+                            <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
+                                <td className="px-6 py-4 text-center">{item.quantity}</td>
+                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)} MAD</td>
+                                <td className="px-6 py-4 text-right text-red-500">{item.discount > 0 ? `${item.discount}%` : '-'}</td>
+                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)} MAD</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </DocumentWrapper>
+        </div>
+    );
+};
+
+export default ViewOrderDetail;

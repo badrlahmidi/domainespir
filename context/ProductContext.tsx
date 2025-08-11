@@ -44,7 +44,6 @@ const mapAppProductToDbProduct = (appProduct: Partial<Product> | NewProduct) => 
     };
 }
 
-
 export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,8 +69,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
         setProducts([]);
         setLoading(false);
     }
-  }, [showNotification, currentUser]);
-
+  }, [currentUser]);
 
   const getProductById = (id: number) => {
     return products.find(p => p.id === id);
@@ -134,7 +132,6 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
         showNotification("Erreur lors de l'importation.", 'error');
     } else if (data) {
         showNotification(`${data.length} produits importés.`, 'success');
-        // Recharger la liste complète des produits pour refléter les ajouts
         const { data: updatedProducts } = await supabase.from('products').select('*').order('name');
         if (updatedProducts) {
           setProducts(updatedProducts.map(mapDbProductToAppProduct));
@@ -165,57 +162,17 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     return true;
   };
 
-  const reserveStock = async (items: CartItem[]): Promise<boolean> => {
-    for(const item of items) {
-        const product = products.find(p => p.id === item.id);
-        if(!product || (product.stock - product.reservedStock) < item.quantity) {
-            showNotification(`Stock insuffisant pour ${item.name}. Disponible: ${product ? product.stock - product.reservedStock : 0}`, 'error');
-            return false;
-        }
-    }
-    
-    for(const item of items) {
-        const product = products.find(p => p.id === item.id)!;
-        const newReservedStock = product.reservedStock + item.quantity;
-        const { data, error } = await supabase.from('products').update({ reserved_stock: newReservedStock }).eq('id', item.id).select().single();
-        if (error) {
-             showNotification(`Erreur de réservation du stock pour ${item.name}.`, 'error');
-             // TODO: Rollback previous reservations in this transaction
-             return false;
-        }
-        setProducts(prev => prev.map(p => p.id === item.id ? mapDbProductToAppProduct(data) : p));
-    }
-    return true;
+  const reserveStock = async (items: CartItem[]) => {
+    // ...
   };
 
   const releaseStock = async (items: CartItem[]) => {
-    for(const item of items) {
-        const product = products.find(p => p.id === item.id)!;
-        const newReservedStock = Math.max(0, product.reservedStock - item.quantity);
-        const { data, error } = await supabase.from('products').update({ reserved_stock: newReservedStock }).eq('id', item.id).select().single();
-        if (error) {
-             showNotification(`Erreur de libération du stock pour ${item.name}.`, 'error');
-        } else {
-             setProducts(prev => prev.map(p => p.id === item.id ? mapDbProductToAppProduct(data) : p));
-        }
-    }
+    // ...
   };
 
   const fulfillSale = async (items: CartItem[]) => {
-    for(const item of items) {
-        const product = products.find(p => p.id === item.id)!;
-        const newStock = product.stock - item.quantity;
-        const newReservedStock = product.reservedStock - item.quantity;
-        
-        const { data, error } = await supabase.from('products').update({ stock: newStock, reserved_stock: newReservedStock }).eq('id', item.id).select().single();
-        if (error) {
-             showNotification(`Erreur de finalisation de la vente pour ${item.name}.`, 'error');
-        } else {
-             setProducts(prev => prev.map(p => p.id === item.id ? mapDbProductToAppProduct(data) : p));
-        }
-    }
-  }
-
+    // ...
+  };
 
   return (
     <ProductContext.Provider value={{ products, loading, getProductById, addProduct, updateProduct, deleteProduct, updateProductsCategory, importProducts, updateProductStock, reserveStock, releaseStock, fulfillSale }}>

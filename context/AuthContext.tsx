@@ -56,14 +56,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         
         if (error) {
           console.error('Error fetching user profile', error.message);
+          // En cas d'erreur (ex: session invalide), déconnecter l'utilisateur
+          await supabase.auth.signOut();
           setCurrentUser(null);
         } else {
           setCurrentUser(profile as User);
-          await fetchAllUsers(); // Fetch all users after login
+          await fetchAllUsers();
         }
       } else {
         setCurrentUser(null);
-        setUsers([]); // Clear users on logout
+        setUsers([]);
       }
       setLoading(false);
     });
@@ -80,7 +82,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.error(error.message);
       return false;
     }
-    // onAuthStateChange will handle setting the user
     showNotification('Connexion réussie !', 'success');
     return true;
   };
@@ -92,8 +93,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
   
   const addUser = async (userData: Omit<User, 'id'> & { password?: string, email?: string }) => {
-    // Note: Creating users client-side is generally for self-signup.
-    // For admin-creation, a Supabase Edge Function is recommended for security.
     if (!userData.email || !userData.password) {
         showNotification("L'email et le mot de passe sont requis pour créer un utilisateur.", 'error');
         return;
@@ -118,11 +117,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         if (profileError) {
             showNotification('Erreur lors de la création du profil utilisateur.', 'error');
-            // TODO: Consider deleting the auth user if profile creation fails
         } else {
             showNotification(`Utilisateur "${userData.name}" ajouté avec succès.`, 'success');
-            // Refresh users list
-            const { data: updatedUsers, error } = await supabase.from('profiles').select('*');
+            const { data: updatedUsers } = await supabase.from('profiles').select('*');
             if (updatedUsers) setUsers(updatedUsers as User[]);
         }
     }
@@ -143,9 +140,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const deleteUser = async (userId: string) => {
-    // Deleting auth users from client-side requires admin privileges and is insecure.
-    // This function will only delete the user's profile.
-    // Use a Supabase Edge Function for full user deletion.
     if (currentUser && currentUser.id === userId) {
         showNotification("Vous ne pouvez pas supprimer votre propre compte.", "error");
         return;
@@ -163,7 +157,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   return (
     <AuthContext.Provider value={{ currentUser, authUser, users, loading, login, logout, addUser, updateUser, deleteUser }}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };

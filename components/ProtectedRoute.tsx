@@ -7,7 +7,17 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, loading } = useAuth();
+
+  if (loading) {
+    // Affiche un écran de chargement pendant la validation de la session
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div>Chargement...</div>
+      </div>
+    );
+  }
+
   return currentUser ? children : <Navigate to="/login" />;
 };
 

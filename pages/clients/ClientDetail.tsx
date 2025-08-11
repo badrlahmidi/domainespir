@@ -4,7 +4,7 @@ import { useClients } from '../../context/ClientContext';
 import { useOrders } from '../../context/OrderContext';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
-import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../../../components/icons/Icons';
+import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
 import { Order, Invoice, DeliveryNote } from '../../types';
 
 // Stat Card component

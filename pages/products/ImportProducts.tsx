@@ -1,9 +1,9 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
-import { useProducts, NewProduct } from '../../../../context/ProductContext';
-import { useNotification } from '../../../../context/NotificationContext';
-import { DocumentArrowUpIcon } from '../../../../components/icons/Icons';
+import { useProducts, NewProduct } from '../../context/ProductContext';
+import { useNotification } from '../../context/NotificationContext';
+import { DocumentArrowUpIcon } from '../../components/icons/Icons';
 
 const ImportProducts: React.FC = () => {
   const [importedProducts, setImportedProducts] = useState<NewProduct[]>([]);

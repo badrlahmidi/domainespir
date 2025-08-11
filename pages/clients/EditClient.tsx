@@ -1,8 +1,8 @@
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useClients } from '../../../../context/ClientContext';
+import { useClients } from '../../context/ClientContext';
 import ClientForm from './ClientForm';
-import type { Client } from '../../../../types';
+import type { Client } from '../../types';
 
 const EditClient: React.FC = () => {
   const navigate = useNavigate();

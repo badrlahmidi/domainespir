@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Product } from '../../../../types';
-import { useProducts } from '../../../../context/ProductContext';
-import { useOrders } from '../../../../context/OrderContext';
-import { useNotification } from '../../../../context/NotificationContext';
-import ConfirmationModal from '../../../../components/ConfirmationModal';
-import { PencilSquareIcon, TrashIcon, DocumentArrowDownIcon } from '../../../../components/icons/Icons';
+import type { Product } from '../../types';
+import { useProducts } from '../../context/ProductContext';
+import { useOrders } from '../../context/OrderContext';
+import { useNotification } from '../../context/NotificationContext';
+import ConfirmationModal from '../../components/ConfirmationModal';
+import { PencilSquareIcon, TrashIcon, DocumentArrowDownIcon } from '../../components/icons/Icons';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';

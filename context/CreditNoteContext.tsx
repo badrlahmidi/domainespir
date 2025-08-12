@@ -24,7 +24,12 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
   const { currentUser } = useAuth();
 
   useEffect(() => {
-    // Fetching logic can be added here similar to other contexts
+    // La logique de fetch pourrait être ajoutée ici si nécessaire
+    // Par exemple : fetchCreditNotes();
+    if (!currentUser) {
+        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
+        setCreditNotes([]);
+    }
   }, [currentUser]);
 
   const getCreditNoteById = (id: string) => {

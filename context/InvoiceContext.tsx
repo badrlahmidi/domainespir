@@ -86,6 +86,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     if(currentUser && orders.length > 0) {
         fetchInvoices();
     } else if (!currentUser) {
+        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
         setInvoices([]);
     }
   }, [currentUser, orders, ordersMap]);

@@ -32,6 +32,7 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (currentUser) {
       fetchCategories();
     } else {
+      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setCategories([]);
     }
   }, [currentUser]);

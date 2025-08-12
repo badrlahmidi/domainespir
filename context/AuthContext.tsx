@@ -31,72 +31,120 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const { showNotification } = useNotification();
+  
+  const fetchAllUsers = async () => {
+    const { data, error } = await supabase.from('profiles').select('*');
+    if (error) {
+        console.error("Error fetching user profiles:", error.message);
+    } else {
+        setUsers(data as User[]);
+    }
+  };
 
   useEffect(() => {
-    const fetchAllUsers = async () => {
-        const { data, error } = await supabase.from('profiles').select('*');
-        if (error) {
-            console.error("Error fetching user profiles:", error.message);
-        } else {
-            setUsers(data as User[]);
-        }
-    };
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // CORRECTION : Sépare la vérification de la session initiale de l'écoute des changements.
+    // C'est plus fiable pour le premier chargement de la page.
+    const initializeSession = async () => {
       try {
-        const user = session?.user ?? null;
-        setAuthUser(user);
+        // 1. On vérifie s'il y a déjà une session active
+        const { data: { session } } = await supabase.auth.getSession();
 
-        if (user) {
+        if (session) {
+          const user = session.user;
+          setAuthUser(user);
+
+          // 2. On récupère le profil utilisateur associé
           const { data: profile, error } = await supabase
             .from('profiles')
             .select('*')
             .eq('id', user.id)
             .single();
-          
-          if (error) {
-            console.error('Error fetching user profile, signing out:', error.message);
+
+          if (error || !profile) {
+            // Si le profil n'est pas trouvé ou qu'il y a une erreur, on déconnecte
+            showNotification("Impossible de récupérer le profil utilisateur.", 'error');
             await supabase.auth.signOut();
             setCurrentUser(null);
           } else {
+            // Tout est bon, on définit l'utilisateur courant
             setCurrentUser(profile as User);
             if (['Admin', 'Gérant'].includes((profile as User).role)) {
                 await fetchAllUsers();
             }
           }
         } else {
+          // Pas de session, on s'assure que l'état est propre
           setCurrentUser(null);
           setUsers([]);
         }
       } catch (e) {
-        console.error("Critical error during auth state change:", e);
+        console.error("Critical error during session initialization:", e);
+        showNotification("Une erreur critique est survenue.", 'error');
         setCurrentUser(null);
       } finally {
-        // Cette instruction garantit que le chargement se termine TOUJOURS
+        // 3. Quoi qu'il arrive, on arrête le chargement
         setLoading(false);
+      }
+    };
+
+    initializeSession();
+
+    // 4. On écoute les changements FUTURS (déconnexion, etc.)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        setCurrentUser(null);
+        setAuthUser(null);
+        setUsers([]);
       }
     });
 
     return () => {
       subscription?.unsubscribe();
     };
-  }, []);
+  }, []); // Le hook ne s'exécute qu'une seule fois au montage
 
   const login = async (email: string, pass: string): Promise<boolean> => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    setLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    
     if (error) {
       showNotification('Email ou mot de passe incorrect.', 'error');
-      console.error(error.message);
+      setLoading(false);
       return false;
     }
+    
+    // CORRECTION : On récupère manuellement le profil après la connexion pour assurer la cohérence de l'état
+    setAuthUser(data.user);
+    const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .single();
+    
+    if (profileError || !profile) {
+        showNotification('Profil utilisateur introuvable après connexion.', 'error');
+        await supabase.auth.signOut();
+        setCurrentUser(null);
+        setLoading(false);
+        return false;
+    }
+
+    setCurrentUser(profile as User);
+    if (['Admin', 'Gérant'].includes(profile.role)) {
+        await fetchAllUsers();
+    }
+    
+    setLoading(false);
     showNotification('Connexion réussie !', 'success');
     return true;
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
-    setCurrentUser(null);
-    setAuthUser(null);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      showNotification("Erreur lors de la déconnexion.", "error")
+    }
+    // L'écouteur onAuthStateChange s'occupera de nettoyer l'état (currentUser, etc.)
   };
   
   const addUser = async (userData: Omit<User, 'id'> & { password?: string, email?: string }) => {
@@ -142,6 +190,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
      } else {
         showNotification(`Utilisateur "${updatedUser.name}" mis à jour.`, 'success');
         setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
+        if (currentUser?.id === updatedUser.id) {
+            setCurrentUser(updatedUser);
+        }
      }
   };
 
@@ -151,6 +202,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return;
     }
     
+    // NOTE: La suppression d'un utilisateur de la table 'auth.users' est une opération protégée
+    // qui ne peut généralement pas être effectuée depuis le client.
+    // Cette fonction ne supprime que le profil.
     const { error } = await supabase.from('profiles').delete().eq('id', userId);
 
     if (error) {

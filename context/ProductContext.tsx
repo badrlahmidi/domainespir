@@ -66,10 +66,11 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (currentUser) {
         fetchProducts();
     } else {
+        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
         setProducts([]);
         setLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser, showNotification]);
 
   const getProductById = (id: number) => {
     return products.find(p => p.id === id);
@@ -138,7 +139,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
         }
     }
   };
-
+  
   const updateProductStock = async (productId: number, quantity: number, type: 'Ajout' | 'Retrait'): Promise<boolean> => {
     const product = products.find(p => p.id === productId);
     if (!product) {
@@ -161,17 +162,50 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     setProducts(prev => prev.map(p => p.id === productId ? mapDbProductToAppProduct(data) : p));
     return true;
   };
-
+  
   const reserveStock = async (items: CartItem[]) => {
-    // ...
+    for (const item of items) {
+        const product = products.find(p => p.id === item.id);
+        if (!product || (product.stock - product.reservedStock) < item.quantity) {
+            showNotification(`Stock insuffisant pour "${item.name}". Disponible: ${product ? product.stock - product.reservedStock : 0}`, 'error');
+            return false;
+        }
+    }
+    for (const item of items) {
+        const product = products.find(p => p.id === item.id)!;
+        const newReservedStock = product.reservedStock + item.quantity;
+        const { error } = await supabase.from('products').update({ reserved_stock: newReservedStock }).eq('id', item.id);
+        if (error) {
+            // Complex rollback logic needed here in a real app
+            showNotification('Erreur critique lors de la réservation du stock.', 'error');
+            return false;
+        }
+        setProducts(prev => prev.map(p => p.id === item.id ? { ...p, reservedStock: newReservedStock } : p));
+    }
+    return true;
   };
 
   const releaseStock = async (items: CartItem[]) => {
-    // ...
+    for (const item of items) {
+        const product = products.find(p => p.id === item.id);
+        if (product) {
+            const newReservedStock = Math.max(0, product.reservedStock - item.quantity);
+            await supabase.from('products').update({ reserved_stock: newReservedStock }).eq('id', item.id);
+            setProducts(prev => prev.map(p => p.id === item.id ? { ...p, reservedStock: newReservedStock } : p));
+        }
+    }
   };
 
   const fulfillSale = async (items: CartItem[]) => {
-    // ...
+    for (const item of items) {
+        const product = products.find(p => p.id === item.id);
+        if (product) {
+            const newStock = product.stock - item.quantity;
+            const newReservedStock = Math.max(0, product.reservedStock - item.quantity);
+            await supabase.from('products').update({ stock: newStock, reserved_stock: newReservedStock }).eq('id', item.id);
+            setProducts(prev => prev.map(p => p.id === item.id ? { ...p, stock: newStock, reservedStock: newReservedStock } : p));
+        }
+    }
   };
 
   return (

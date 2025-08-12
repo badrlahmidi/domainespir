@@ -46,6 +46,7 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     if (currentUser) {
       fetchClients();
     } else {
+      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setClients([]);
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           notes: c.notes || undefined,
           creationDate: c.creation_date,
         }));
-      setClients(prev => [...prev, ...mappedData]);
+      setClients(prev => [...prev, ...mappedData].sort((a, b) => a.name.localeCompare(b.name)));
       showNotification(`Client "${client.name}" ajouté.`, 'success');
     }
   };

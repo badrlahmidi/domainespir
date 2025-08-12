@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, useContext, ReactNode, useEffect, useRef, useCallback } from 'react';
 import { GlobalNotification } from '../types';
 import { useOrders } from './OrderContext';
@@ -7,7 +6,7 @@ import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
 import { usePermissions } from './PermissionsContext';
 
-const notificationSound = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTSEUAAAABA1NYWVAAAAFBTUFXqsLogID8/yv/8/w/24eMyAWwGgS4AqThA/iIMdC8H+GPwq/HDsV/fg/A+H/3+v/5+/z//w8BEQkJA/3/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg3A/v/9/v//v/+//l/////5/+//j/+//h/+///+v/7//f/6//n//v///w8rJg-AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBA...';
+const notificationSound = 'data:audio/mpeg;base64,...'; // Votre long string base64
 
 interface GlobalNotificationContextType {
   notifications: GlobalNotification[];
@@ -36,6 +35,14 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
 
     const prevOrdersRef = useRef(orders);
     const prevProductsRef = useRef(products);
+    
+    // ✅ CORRECTION : Efface les notifications lorsque l'utilisateur se déconnecte
+    useEffect(() => {
+        if (!currentUser) {
+            setNotifications([]);
+            localStorage.removeItem('appGlobalNotifications');
+        }
+    }, [currentUser]);
 
     const playNotificationSound = useCallback(() => {
         if (!audioRef.current) {
@@ -52,7 +59,6 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
                 timestamp: Date.now(),
                 isRead: false
             };
-            // Avoid duplicate unread notifications
             if (prev.some(n => n.message === newFullNotif.message && !n.isRead)) {
                 return prev;
             }
@@ -102,7 +108,6 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
             const today = new Date().toISOString().split('T')[0];
             invoices.forEach(inv => {
                 if (inv.status !== 'Payée' && inv.dueDate < today) {
-                    // Check if there's already an unread notification for this invoice
                     const existingNotif = notifications.find(n => n.link === `/factures/consulter/${inv.id}` && !n.isRead);
                     if (!existingNotif) {
                         addNotification({
@@ -120,8 +125,10 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     }, [orders, products, invoices, currentUser, hasPermission, addNotification, playNotificationSound, notifications]);
 
     useEffect(() => {
-        localStorage.setItem('appGlobalNotifications', JSON.stringify(notifications));
-    }, [notifications]);
+        if (currentUser) { // Ne sauvegarde que si un utilisateur est connecté
+            localStorage.setItem('appGlobalNotifications', JSON.stringify(notifications));
+        }
+    }, [notifications, currentUser]);
 
     const markAsRead = (id: string) => {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));

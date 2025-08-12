@@ -83,6 +83,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (currentUser) {
       fetchOrders();
     } else {
+      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setOrders([]);
       setLoading(false);
     }

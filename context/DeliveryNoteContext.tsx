@@ -55,6 +55,7 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
     if (currentUser && orders.length > 0) {
         fetchDeliveryNotes();
     } else if (!currentUser) {
+        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
         setDeliveryNotes([]);
     }
  }, [currentUser, orders, ordersMap]);

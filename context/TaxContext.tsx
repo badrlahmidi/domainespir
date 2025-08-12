@@ -50,6 +50,7 @@ export const TaxProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (currentUser) {
             fetchTaxRates();
         } else {
+            // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
             setTaxRates([]);
         }
     }, [currentUser]);

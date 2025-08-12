@@ -39,7 +39,8 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if(currentUser){
         fetchAdjustments();
     } else {
-        setAdjustments([]);
+      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
+      setAdjustments([]);
     }
   }, [currentUser]);
 
@@ -74,7 +75,7 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             user: adj.user_name
         }));
 
-      setAdjustments(prev => [...mappedData, ...prev]);
+      setAdjustments(prev => [mappedData[0], ...prev]);
       showNotification('Ajustement de stock enregistré avec succès.', 'success');
       return true;
     }

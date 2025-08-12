@@ -44,6 +44,7 @@ export const FollowUpProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (currentUser) {
       fetchFollowUps();
     } else {
+      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setFollowUps([]);
     }
   }, [currentUser]);

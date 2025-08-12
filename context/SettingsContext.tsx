@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useNotification } from './NotificationContext';
 import { supabase } from '../supabaseClient';
-import { useAuth } from './AuthContext'; // 👈 1. IMPORT AJOUTÉ
+import { useAuth } from './AuthContext';
 
 export interface DocumentSettings {
   prefix: string;
@@ -61,7 +61,7 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const { showNotification } = useNotification();
-  const { currentUser } = useAuth(); // 👈 2. LIGNE AJOUTÉE
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -74,11 +74,13 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
         }
     };
     
-    // 👇 3. CONDITION AJOUTÉE
     if (currentUser) {
       fetchSettings();
+    } else {
+        // ✅ CORRECTION : Réinitialise les paramètres par défaut à la déconnexion
+        setSettings(defaultSettings);
     }
-  }, [currentUser]); // 👈 4. currentUser AJOUTÉ AUX DÉPENDANCES
+  }, [currentUser]);
 
   const updateSettings = async (newSettings: Partial<Settings>) => {
     const updatedSettings = { ...settings, ...newSettings };

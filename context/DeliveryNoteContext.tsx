@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo, useCallback } from 'react';
 import type { DeliveryNote, Order } from '../types';
 import { useProducts } from './ProductContext';
 import { useOrders } from './OrderContext';
@@ -27,38 +27,55 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
   
   const ordersMap = useMemo(() => new Map(orders.map(o => [o.id, o])), [orders]);
 
- useEffect(() => {
-    const fetchDeliveryNotes = async () => {
-        const { data, error } = await supabase.from('delivery_notes').select(`*, client:clients(*)`).order('date', {ascending: false});
-        if(error){
-            console.error(error.message);
-        } else {
-            const formattedData: DeliveryNote[] = data.map((dn: any) => ({
-                id: dn.id,
-                orderId: dn.order_id,
-                date: dn.date,
-                client: {
-                    ...dn.client,
-                    contactPerson: dn.client.contact_person,
-                    creationDate: dn.client.creation_date,
-                },
-                subtotal: dn.subtotal,
-                taxTotal: dn.tax_total,
-                total: dn.total,
-                status: dn.status,
-                invoiceId: dn.invoice_id,
-                items: ordersMap.get(dn.order_id)?.items || []
-            }))
-            setDeliveryNotes(formattedData);
-        }
+  // ✅ CORRECTION : Une fonction unique pour charger les BL, triés par date décroissante
+  const fetchDeliveryNotes = useCallback(async () => {
+    if (!currentUser || orders.length === 0) return;
+    
+    const { data, error } = await supabase.from('delivery_notes').select(`*, client:clients(*)`).order('date', { ascending: false });
+    if (error) {
+        console.error(error.message);
+    } else {
+        const formattedData: DeliveryNote[] = data.map((dn: any) => ({
+            id: dn.id,
+            orderId: dn.order_id,
+            date: dn.date,
+            client: { ...dn.client, contactPerson: dn.client.contact_person, creationDate: dn.client.creation_date },
+            subtotal: dn.subtotal,
+            taxTotal: dn.tax_total,
+            total: dn.total,
+            status: dn.status,
+            invoiceId: dn.invoice_id,
+            items: ordersMap.get(dn.order_id)?.items || []
+        }));
+        setDeliveryNotes(formattedData);
     }
+  }, [currentUser, ordersMap, orders.length]);
+
+
+  // ✅ CORRECTION : Le hook qui écoute les changements en temps réel sur les BL
+  useEffect(() => {
+    if (!currentUser) return;
+    const channel = supabase.channel('public:delivery_notes', { config: { broadcast: { self: true } } })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_notes' }, 
+        (payload) => {
+            console.log('Changement temps réel détecté sur les BL, rechargement...', payload);
+            fetchDeliveryNotes();
+        }
+      ).subscribe();
+      
+    return () => { supabase.removeChannel(channel); };
+  }, [currentUser, fetchDeliveryNotes]);
+
+
+  // Le hook pour le chargement initial
+  useEffect(() => {
     if (currentUser && orders.length > 0) {
         fetchDeliveryNotes();
     } else if (!currentUser) {
-        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
         setDeliveryNotes([]);
     }
- }, [currentUser, orders, ordersMap]);
+  }, [currentUser, orders.length, fetchDeliveryNotes]);
+
 
   const addDeliveryNoteFromOrder = async (order: Order) => {
     await fulfillSale(order.items);
@@ -84,34 +101,15 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
       status: 'En préparation' as const,
     };
 
-    const { error } = await supabase.from('delivery_notes').insert(newDeliveryNoteData).select().single();
+    const { error } = await supabase.from('delivery_notes').insert(newDeliveryNoteData);
     
     if (error) {
         showNotification("Erreur lors de la création du bon de livraison.", 'error');
-        // TODO: Rollback stock changes
         return;
     }
-
-    const fullNote: DeliveryNote = { 
-        id: newDeliveryNoteData.id,
-        orderId: newDeliveryNoteData.order_id,
-        date: newDeliveryNoteData.date,
-        subtotal: newDeliveryNoteData.subtotal,
-        taxTotal: newDeliveryNoteData.tax_total,
-        total: newDeliveryNoteData.total,
-        status: newDeliveryNoteData.status,
-        items: order.items, 
-        client: order.client 
-    };
-    setDeliveryNotes(prev => [fullNote, ...prev]);
-
-    updateSettings({
-      ...settings,
-      deliveryNote: { ...settings.deliveryNote, counter: settings.deliveryNote.counter + 1 },
-    });
     
+    updateSettings({ ...settings, deliveryNote: { ...settings.deliveryNote, counter: settings.deliveryNote.counter + 1 } });
     showNotification(`Bon de livraison ${newDeliveryNoteData.id} généré.`, 'success');
-
     await linkDeliveryNote(order.id, newDeliveryNoteData.id);
   };
 

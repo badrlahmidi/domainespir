@@ -31,69 +31,105 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
 
+  // Helper pour mapper les données de la DB au format de l'application
+  const mapPayloadToOrder = async (payload: any): Promise<Order | null> => {
+      const { data: clientData, error: clientError } = await supabase.from('clients').select('*').eq('id', payload.client_id).single();
+      const { data: itemsData, error: itemsError } = await supabase.from('order_items').select('*, product:products(*)').eq('order_id', payload.id);
+
+      if (clientError || itemsError) {
+          console.error("Erreur lors de la récupération des détails pour la commande temps réel:", clientError || itemsError);
+          return null;
+      }
+
+      return {
+          id: payload.id,
+          date: payload.date,
+          client: {
+              ...clientData,
+              contactPerson: clientData.contact_person,
+              creationDate: clientData.creation_date,
+          },
+          subtotal: payload.subtotal,
+          taxTotal: payload.tax_total,
+          total: payload.total,
+          salesperson: payload.salesperson,
+          status: payload.status,
+          deliveryNoteId: payload.delivery_note_id,
+          invoiceId: payload.invoice_id,
+          creditNoteId: payload.credit_note_id,
+          items: itemsData.map((oi: any) => ({
+              ...oi.product,
+              reservedStock: oi.product.reserved_stock,
+              imageUrl: oi.product.image_url,
+              stockThreshold: oi.product.stock_threshold,
+              taxRateId: oi.product.tax_rate_id,
+              estimatedDailyConsumption: oi.product.estimated_daily_consumption,
+              quantity: oi.quantity,
+              discount: oi.discount,
+              taxRate: oi.tax_rate_at_order,
+              taxName: oi.tax_name_at_order
+          })),
+      };
+  }
+
+  // ✅ CORRECTION : Ajout de l'écoute en temps réel pour les nouvelles commandes
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const channel = supabase.channel('public:orders')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, async (payload) => {
+        console.log('Changement détecté sur les commandes!', payload);
+
+        if (payload.eventType === 'INSERT') {
+            const newOrder = await mapPayloadToOrder(payload.new);
+            if (newOrder) {
+                setOrders(currentOrders => [newOrder, ...currentOrders]);
+            }
+        } else if (payload.eventType === 'UPDATE') {
+            const updatedOrder = await mapPayloadToOrder(payload.new);
+             if (updatedOrder) {
+                setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+            }
+        } else if (payload.eventType === 'DELETE') {
+             setOrders(prev => prev.filter(order => order.id !== payload.old.id));
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentUser]);
+
+
   useEffect(() => {
     const fetchOrders = async () => {
         setLoading(true);
         const { data, error } = await supabase
             .from('orders')
-            .select(`
-                *,
-                client:clients(*),
-                order_items(*, product:products(*))
-            `)
+            .select(`*, client:clients(*), order_items(*, product:products(*))`)
             .order('date', { ascending: false });
 
         if (error) {
             console.error("Error fetching orders:", error.message);
             showNotification("Erreur de chargement des commandes.", 'error');
         } else {
-            const mappedOrders: Order[] = data.map((o: any) => ({
-                id: o.id,
-                date: o.date,
-                client: {
-                    ...o.client,
-                    contactPerson: o.client.contact_person,
-                    creationDate: o.client.creation_date,
-                },
-                subtotal: o.subtotal,
-                taxTotal: o.tax_total,
-                total: o.total,
-                salesperson: o.salesperson,
-                status: o.status,
-                deliveryNoteId: o.delivery_note_id,
-                invoiceId: o.invoice_id,
-                creditNoteId: o.credit_note_id,
-                items: o.order_items.map((oi: any) => ({
-                    ...oi.product,
-                    reservedStock: oi.product.reserved_stock,
-                    imageUrl: oi.product.image_url,
-                    stockThreshold: oi.product.stock_threshold,
-                    taxRateId: oi.product.tax_rate_id,
-                    estimatedDailyConsumption: oi.product.estimated_daily_consumption,
-                    quantity: oi.quantity,
-                    discount: oi.discount,
-                    taxRate: oi.tax_rate_at_order,
-                    taxName: oi.tax_name_at_order
-                })),
-            }));
-            setOrders(mappedOrders);
+            const mappedOrders: Order[] = await Promise.all(data.map(o => mapPayloadToOrder(o)));
+            setOrders(mappedOrders.filter((o): o is Order => o !== null));
         }
         setLoading(false);
     };
     if (currentUser) {
       fetchOrders();
     } else {
-      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setOrders([]);
       setLoading(false);
     }
   }, [showNotification, currentUser]);
 
-
   const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
     
-    // Client-side transaction
     const { data: orderData, error: orderError } = await supabase
       .from('orders')
       .insert({
@@ -130,27 +166,11 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (itemsError) {
         showNotification("Erreur lors de l'ajout des articles.", 'error');
         console.error(itemsError.message);
-        // Rollback
         await supabase.from('orders').delete().eq('id', newOrderId);
         return;
     }
     
-    const newOrder: Order = {
-        id: orderData.id,
-        date: orderData.date,
-        client: client,
-        subtotal: orderData.subtotal,
-        taxTotal: orderData.tax_total,
-        total: orderData.total,
-        salesperson: orderData.salesperson,
-        status: orderData.status as OrderStatus,
-        deliveryNoteId: orderData.delivery_note_id,
-        invoiceId: orderData.invoice_id,
-        creditNoteId: orderData.credit_note_id,
-        items: cart,
-    };
-
-    setOrders(prevOrders => [newOrder, ...prevOrders]);
+    // Pas besoin de mettre à jour l'état local ici, l'écouteur temps réel s'en chargera pour tous les clients
     updateSettings({
       ...settings,
       order: { ...settings.order, counter: settings.order.counter + 1 },
@@ -161,59 +181,13 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const getOrderById = (id: string) => {
     return orders.find(order => order.id === id);
   };
-
-  const updateOrder = async (updatedOrder: Order) => {
-    // This is complex due to relations. Simplified for now.
-    // In a real app, update orders table, and order_items table if items changed.
-     showNotification(`La mise à jour de commande n'est pas complètement implémentée avec la base de données.`, 'info');
-    // setOrders(prev => prev.map(order => order.id === updatedOrder.id ? updatedOrder : order));
-  };
   
   const updateOrderStatus = async (orderId: string, status: OrderStatus, extra: object = {}) => {
-    const { data, error } = await supabase
-        .from('orders')
-        .update({ status, ...extra })
-        .eq('id', orderId)
-        .select(`*, client:clients(*), order_items(*, product:products(*))`)
-        .single();
-    
+    const { error } = await supabase.from('orders').update({ status, ...extra }).eq('id', orderId);
     if (error) {
         showNotification(`Erreur lors de la mise à jour du statut.`, 'error');
-        return null;
     }
-
-    const updatedOrder: Order = {
-        id: data.id,
-        date: data.date,
-        client: {
-            ...data.client,
-            contactPerson: data.client.contact_person,
-            creationDate: data.client.creation_date,
-        },
-        subtotal: data.subtotal,
-        taxTotal: data.tax_total,
-        total: data.total,
-        salesperson: data.salesperson,
-        status: data.status as OrderStatus,
-        deliveryNoteId: data.delivery_note_id,
-        invoiceId: data.invoice_id,
-        creditNoteId: data.credit_note_id,
-        items: data.order_items.map((oi: any) => ({
-            ...oi.product,
-            reservedStock: oi.product.reserved_stock,
-            imageUrl: oi.product.image_url,
-            stockThreshold: oi.product.stock_threshold,
-            taxRateId: oi.product.tax_rate_id,
-            estimatedDailyConsumption: oi.product.estimated_daily_consumption,
-            quantity: oi.quantity,
-            discount: oi.discount,
-            taxRate: oi.tax_rate_at_order,
-            taxName: oi.tax_name_at_order
-        })),
-    };
-    
-    setOrders(prev => prev.map(o => o.id === orderId ? updatedOrder : o));
-    return updatedOrder;
+    // L'écouteur temps réel mettra à jour l'UI
   };
 
   const deleteOrder = async (id: string) => {
@@ -227,7 +201,6 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         if (error) {
             showNotification("Erreur: La commande ne peut pas être supprimée.", 'error');
         } else {
-            setOrders(prev => prev.filter(order => order.id !== id));
             showNotification(`Commande "${id}" supprimée.`, 'success');
         }
     }
@@ -277,7 +250,10 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const linkCreditNote = async (orderId: string, creditNoteId: string) => {
     await updateOrderStatus(orderId, 'Facturé', { credit_note_id: creditNoteId });
   }
-
+  
+  const updateOrder = async (updatedOrder: Order) => {
+    showNotification(`La mise à jour de commande n'est pas complètement implémentée avec la base de données.`, 'info');
+  };
 
   return (
     <OrderContext.Provider value={{ orders, loading, addOrder, getOrderById, updateOrder, deleteOrder, validateOrder, devalidateOrder, cancelOrder, linkDeliveryNote, linkInvoice, linkCreditNote }}>

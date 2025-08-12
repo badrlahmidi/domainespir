@@ -44,7 +44,17 @@ const OrderList: React.FC = () => {
           .filter(order => statusFilter === 'all' || order.status === statusFilter)
           .filter(order => clientFilter === '' || order.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
           .filter(order => salespersonFilter === 'all' || order.salesperson === salespersonFilter)
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+          // ✅ CORRECTION : Tri amélioré par date PUIS par ID
+          .sort((a, b) => {
+            const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
+            if (dateComparison !== 0) {
+                return dateComparison;
+            }
+            // Si les dates sont identiques, trie par l'ID de commande le plus élevé
+            const idA = parseInt(a.id.split('-')[1] || '0');
+            const idB = parseInt(b.id.split('-')[1] || '0');
+            return idB - idA;
+          });
     }, [orders, currentUser, statusFilter, clientFilter, salespersonFilter, hasPermission]);
     
     const selectedOrdersDetails = useMemo(() =>

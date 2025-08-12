@@ -6,7 +6,7 @@ import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
 import { usePermissions } from './PermissionsContext';
 
-const notificationSound = 'data:audio/mpeg;base64,...'; // Votre long string base64
+const notificationSound = '/commande.mp3';
 
 interface GlobalNotificationContextType {
   notifications: GlobalNotification[];

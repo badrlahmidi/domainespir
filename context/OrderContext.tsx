@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
 import type { Order, CartItem, Client, OrderStatus } from '../types';
 import { useProducts } from './ProductContext';
 import { useSettings } from './SettingsContext';
@@ -23,6 +23,37 @@ interface OrderContextType {
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
+// Helper pour mapper les données brutes de Supabase au format Order de l'application
+const mapRawDataToOrder = (o: any): Order => ({
+    id: o.id,
+    date: o.date,
+    client: {
+        ...o.client,
+        contactPerson: o.client.contact_person,
+        creationDate: o.client.creation_date,
+    },
+    subtotal: o.subtotal,
+    taxTotal: o.tax_total,
+    total: o.total,
+    salesperson: o.salesperson,
+    status: o.status,
+    deliveryNoteId: o.delivery_note_id,
+    invoiceId: o.invoice_id,
+    creditNoteId: o.credit_note_id,
+    items: o.order_items.map((oi: any) => ({
+        ...oi.product,
+        reservedStock: oi.product.reserved_stock,
+        imageUrl: oi.product.image_url,
+        stockThreshold: oi.product.stock_threshold,
+        taxRateId: oi.product.tax_rate_id,
+        estimatedDailyConsumption: oi.product.estimated_daily_consumption,
+        quantity: oi.quantity,
+        discount: oi.discount,
+        taxRate: oi.tax_rate_at_order,
+        taxName: oi.tax_name_at_order
+    })),
+});
+
 export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,49 +62,8 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
 
-  // Helper pour mapper les données de la DB au format de l'application
-  const mapPayloadToOrder = async (payload: any): Promise<Order | null> => {
-      const { data: clientData, error: clientError } = await supabase.from('clients').select('*').eq('id', payload.client_id).single();
-      const { data: itemsData, error: itemsError } = await supabase.from('order_items').select('*, product:products(*)').eq('order_id', payload.id);
-
-      if (clientError || itemsError) {
-          console.error("Erreur lors de la récupération des détails pour la commande temps réel:", clientError || itemsError);
-          return null;
-      }
-
-      return {
-          id: payload.id,
-          date: payload.date,
-          client: {
-              ...clientData,
-              contactPerson: clientData.contact_person,
-              creationDate: clientData.creation_date,
-          },
-          subtotal: payload.subtotal,
-          taxTotal: payload.tax_total,
-          total: payload.total,
-          salesperson: payload.salesperson,
-          status: payload.status,
-          deliveryNoteId: payload.delivery_note_id,
-          invoiceId: payload.invoice_id,
-          creditNoteId: payload.credit_note_id,
-          items: itemsData.map((oi: any) => ({
-              ...oi.product,
-              reservedStock: oi.product.reserved_stock,
-              imageUrl: oi.product.image_url,
-              stockThreshold: oi.product.stock_threshold,
-              taxRateId: oi.product.tax_rate_id,
-              estimatedDailyConsumption: oi.product.estimated_daily_consumption,
-              quantity: oi.quantity,
-              discount: oi.discount,
-              taxRate: oi.tax_rate_at_order,
-              taxName: oi.tax_name_at_order
-          })),
-      };
-  }
-  
-  // Fonction de rechargement unique pour éviter la redondance
-  const fetchOrders = React.useCallback(async () => {
+  // ✅ CORRECTION : Une seule fonction robuste pour charger toutes les commandes
+  const fetchOrders = useCallback(async () => {
     if (!currentUser) return;
 
     const { data, error } = await supabase
@@ -84,8 +74,8 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         console.error("Error fetching orders:", error.message);
         showNotification("Erreur de chargement des commandes.", "error");
     } else {
-        const mappedOrders: Order[] = await Promise.all(data.map(o => mapPayloadToOrder(o)));
-        setOrders(mappedOrders.filter((o): o is Order => o !== null));
+        const mappedOrders = data.map(mapRawDataToOrder);
+        setOrders(mappedOrders);
     }
   }, [currentUser, showNotification]);
 
@@ -96,8 +86,9 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const channel = supabase.channel('public:orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, 
         (payload) => {
-            console.log('Changement détecté, rechargement de la liste des commandes...', payload);
-            fetchOrders(); // La méthode la plus simple et la plus fiable
+            console.log('Changement détecté sur la table orders, rechargement de la liste...', payload);
+            // La méthode la plus fiable : on recharge toute la liste pour garantir la cohérence
+            fetchOrders();
         }
       )
       .subscribe();
@@ -107,7 +98,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
   }, [currentUser, fetchOrders]);
 
-  // Fetch initial des commandes
+  // Fetch initial des commandes au chargement
   useEffect(() => {
     setLoading(true);
     if (currentUser) {
@@ -127,7 +118,9 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       .select().single();
 
     if (orderError) {
-      showNotification("Erreur lors de la création de la commande.", 'error'); return;
+      showNotification("Erreur lors de la création de la commande.", 'error');
+      console.error(orderError.message);
+      return;
     }
     
     const orderItems = cart.map(item => ({ order_id: newOrderId, product_id: item.id, quantity: item.quantity, discount: item.discount, price_at_order: item.price, tax_rate_at_order: item.taxRate, tax_name_at_order: item.taxName }));
@@ -136,11 +129,13 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
     if (itemsError) {
         await supabase.from('orders').delete().eq('id', newOrderId);
-        showNotification("Erreur lors de l'ajout des articles.", 'error'); return;
+        showNotification("Erreur lors de l'ajout des articles.", 'error');
+        console.error(itemsError.message);
+        return;
     }
     
-    // ✅ CORRECTION : Mise à jour "optimiste" pour le créateur de la commande
-    // Cela met à jour l'interface de l'utilisateur qui a créé la commande SANS attendre l'événement temps réel
+    // ✅ CORRECTION : Mise à jour "optimiste" de l'UI pour le créateur de la commande
+    // Cela met à jour son interface instantanément, sans attendre l'événement temps réel
     const newOrder: Order = {
         id: orderData.id, date: orderData.date, client: client, subtotal: orderData.subtotal, taxTotal: orderData.tax_total, total: orderData.total,
         salesperson: orderData.salesperson, status: orderData.status as OrderStatus, items: cart,
@@ -161,6 +156,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (error) {
         showNotification(`Erreur lors de la mise à jour du statut.`, 'error');
     }
+    // L'UI sera mise à jour par l'écouteur temps réel pour tous les clients
   };
 
   const deleteOrder = async (id: string) => {
@@ -168,12 +164,14 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if(orderToDelete) {
         if(orderToDelete.status === 'Validée') {
             await releaseStock(orderToDelete.items);
+            showNotification(`Stock libéré pour la commande "${id}".`, 'info');
         }
         const { error } = await supabase.from('orders').delete().eq('id', id);
         if (error) {
             showNotification("Erreur: La commande ne peut pas être supprimée.", 'error');
         } else {
             showNotification(`Commande "${id}" supprimée.`, 'success');
+            // L'UI sera mise à jour par l'écouteur temps réel
         }
     }
   };

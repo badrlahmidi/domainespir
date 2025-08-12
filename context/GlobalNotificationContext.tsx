@@ -1,12 +1,12 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useRef, useCallback } from 'react';
-import { GlobalNotification } from '../types';
+import { GlobalNotification, Order } from '../types';
 import { useOrders } from './OrderContext';
 import { useProducts } from './ProductContext';
 import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
 import { usePermissions } from './PermissionsContext';
 
-// ✅ Assurez-vous que votre fichier audio se trouve bien dans le dossier /public
+// Assurez-vous que ce fichier se trouve bien dans le dossier /public de votre projet
 const notificationSound = '/commande.mp3';
 
 interface GlobalNotificationContextType {
@@ -34,14 +34,17 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     const { hasPermission } = usePermissions();
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
-    // prevOrdersRef conserve une "photo" de l'état précédent des commandes
+    // Références pour comparer l'état précédent avec le nouvel état
     const prevOrdersRef = useRef<Order[]>(orders);
     const prevProductsRef = useRef(products);
-    
+    // Référence pour éviter de jouer le son au premier chargement
+    const isInitialLoad = useRef(true);
+
     useEffect(() => {
         if (!currentUser) {
             setNotifications([]);
             localStorage.removeItem('appGlobalNotifications');
+            isInitialLoad.current = true; // Réinitialiser pour le prochain login
         }
     }, [currentUser]);
 
@@ -49,10 +52,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         if (!audioRef.current) {
             audioRef.current = new Audio(notificationSound);
         }
-        // Ajout d'une gestion d'erreur plus claire
-        audioRef.current.play().catch(error => {
-            console.warn("La lecture audio a échoué. Cela arrive souvent si l'utilisateur n'a pas encore cliqué sur la page. L'interaction est requise par les navigateurs.", error);
-        });
+        audioRef.current.play().catch(error => console.warn("La lecture audio a échoué (interaction utilisateur requise par le navigateur).", error));
     }, []);
 
     const addNotification = useCallback((newNotif: Omit<GlobalNotification, 'id' | 'timestamp' | 'isRead'>) => {
@@ -63,64 +63,87 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         });
     }, []);
 
-    // ✅ CORRECTION : C'est le cœur de la logique de notification sonore.
-    // Ce hook s'exécute chaque fois que la liste `orders` est mise à jour par le temps réel.
+    // Hook principal pour la détection des notifications
     useEffect(() => {
-        if (!currentUser || !hasPermission(currentUser.role, 'orders.view.all')) return;
+        if (!currentUser) return;
 
-        // On compare la liste actuelle des commandes avec la version précédente que nous avons sauvegardée.
-        const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id) && o.status === 'En attente');
-
-        if (newOrders.length > 0) {
-            console.log(`${newOrders.length} nouvelle(s) commande(s) détectée(s) !`);
-            newOrders.forEach(order => {
-                addNotification({
-                    type: 'new_order',
-                    message: `Nouvelle commande reçue: ${order.id}`,
-                    link: `/commandes/consulter/${order.id}`
-                });
-            });
-
-            // Joue le son pour les rôles concernés
-            if (['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
-                playNotificationSound();
-            }
+        // On ignore le tout premier chargement pour éviter le son à la connexion
+        if (isInitialLoad.current && orders.length > 0) {
+            isInitialLoad.current = false;
+            prevOrdersRef.current = orders;
+            prevProductsRef.current = products;
+            return;
         }
         
-        // ... (La logique pour le stock et les factures reste la même)
+        // --- Détection des nouvelles commandes ---
+        if (hasPermission(currentUser.role, 'orders.view.all')) {
+            const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id) && o.status === 'En attente');
+            if (newOrders.length > 0) {
+                console.log(`${newOrders.length} nouvelle(s) commande(s) détectée(s) !`);
+                newOrders.forEach(order => {
+                    addNotification({
+                        type: 'new_order',
+                        message: `Nouvelle commande reçue: ${order.id}`,
+                        link: `/commandes/consulter/${order.id}`
+                    });
+                });
+                if (['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
+                    playNotificationSound();
+                }
+            }
+        }
+
+        // --- Détection du stock bas ---
         if (hasPermission(currentUser.role, 'stock.view')) {
             products.forEach(p => {
                 const prevProduct = prevProductsRef.current.find(pp => pp.id === p.id);
                 const availableStock = p.stock - p.reservedStock;
                 const prevAvailableStock = prevProduct ? prevProduct.stock - prevProduct.reservedStock : availableStock + 1;
                 if (p.stockThreshold && availableStock <= p.stockThreshold && prevAvailableStock > p.stockThreshold) {
-                    addNotification({ type: 'low_stock', message: `Stock bas pour ${p.name}. Dispo: ${availableStock}`, link: `/stock/liste` });
+                    addNotification({
+                        type: 'low_stock',
+                        message: `Stock bas pour ${p.name}. Dispo: ${availableStock}`,
+                        link: `/stock/liste`
+                    });
                 }
             });
         }
+        
+        // --- Détection des factures en retard ---
         if (hasPermission(currentUser.role, 'invoices.view')) {
             const today = new Date().toISOString().split('T')[0];
             invoices.forEach(inv => {
                 if (inv.status !== 'Payée' && inv.dueDate < today) {
                     const existingNotif = notifications.find(n => n.link === `/factures/consulter/${inv.id}` && !n.isRead);
                     if (!existingNotif) {
-                        addNotification({ type: 'overdue_invoice', message: `Facture ${inv.id} en retard.`, link: `/factures/consulter/${inv.id}` });
+                        addNotification({
+                            type: 'overdue_invoice',
+                            message: `Facture ${inv.id} en retard.`,
+                            link: `/factures/consulter/${inv.id}`
+                        });
                     }
                 }
             });
         }
         
-        // À la fin, on met à jour notre "photo" pour la prochaine comparaison.
+        // On met à jour les références pour la prochaine comparaison
         prevOrdersRef.current = orders;
         prevProductsRef.current = products;
     }, [orders, products, invoices, currentUser, hasPermission, addNotification, playNotificationSound, notifications]);
 
     useEffect(() => {
-        if (currentUser) { localStorage.setItem('appGlobalNotifications', JSON.stringify(notifications)); }
+        if (currentUser) {
+            localStorage.setItem('appGlobalNotifications', JSON.stringify(notifications));
+        }
     }, [notifications, currentUser]);
 
-    const markAsRead = (id: string) => setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
-    const markAllAsRead = () => setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    const markAsRead = (id: string) => {
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+    };
+
+    const markAllAsRead = () => {
+        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    };
 
     return (
         <GlobalNotificationContext.Provider value={{ notifications, markAsRead, markAllAsRead }}>
@@ -131,6 +154,8 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
 
 export const useGlobalNotification = (): GlobalNotificationContextType => {
   const context = useContext(GlobalNotificationContext);
-  if (context === undefined) { throw new Error('useGlobalNotification must be used within a GlobalNotificationProvider'); }
+  if (context === undefined) {
+    throw new Error('useGlobalNotification must be used within a GlobalNotificationProvider');
+  }
   return context;
 };

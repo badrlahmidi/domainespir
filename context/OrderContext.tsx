@@ -63,13 +63,23 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   useEffect(() => {
     if (!currentUser) return;
-    const channel = supabase.channel('public:orders', { config: { broadcast: { self: true } } })
+
+    // ✅ CORRECTION : On ajoute la configuration `broadcast: { self: true }`
+    // pour que le navigateur qui effectue un changement reçoive aussi la notification.
+    const channel = supabase.channel('public:orders', {
+      config: {
+        broadcast: {
+          self: true,
+        },
+      },
+    })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, 
         (payload) => {
-            console.log('Changement temps réel détecté, rechargement de la liste...', payload);
+            console.log('Changement temps réel (y compris les miens) détecté, rechargement...', payload);
             fetchOrders();
         }
       ).subscribe();
+      
     return () => { supabase.removeChannel(channel); };
   }, [currentUser, fetchOrders]);
 

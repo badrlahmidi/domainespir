@@ -44,13 +44,9 @@ const OrderList: React.FC = () => {
           .filter(order => statusFilter === 'all' || order.status === statusFilter)
           .filter(order => clientFilter === '' || order.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
           .filter(order => salespersonFilter === 'all' || order.salesperson === salespersonFilter)
-          // ✅ CORRECTION : Tri amélioré par date PUIS par ID
           .sort((a, b) => {
             const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
-            if (dateComparison !== 0) {
-                return dateComparison;
-            }
-            // Si les dates sont identiques, trie par l'ID de commande le plus élevé
+            if (dateComparison !== 0) return dateComparison;
             const idA = parseInt(a.id.split('-')[1] || '0');
             const idB = parseInt(b.id.split('-')[1] || '0');
             return idB - idA;
@@ -263,49 +259,42 @@ const OrderList: React.FC = () => {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex justify-end items-center gap-2 flex-wrap">
-                              {hasPermission(currentUser.role, 'orders.manage') && order.status === 'En attente' && (
-                                  <button onClick={() => navigate(`/commandes/configurer-rappels?orderIds=${order.id}`)} className="flex items-center gap-1 bg-lime-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-lime-600" title="Valider la commande">
-                                      <CheckIcon className="h-4 w-4"/>
-                                  </button>
-                              )}
-                              {hasPermission(currentUser.role, 'orders.manage') && order.status === 'Validée' && (
-                                  <button onClick={() => setOrderToDevalidate(order)} className="flex items-center gap-1 bg-yellow-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-yellow-600" title="Dévalider la commande">
-                                      <ArrowUturnLeftIcon className="h-4 w-4"/>
-                                  </button>
-                              )}
-                              {hasPermission(currentUser.role, 'deliverynotes.manage') && order.status === 'Validée' && (
-                                  <button onClick={() => handleGenerateBL(order)} className="flex items-center gap-1 bg-purple-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-purple-600" title="Générer le Bon de Livraison">
-                                      <TruckIcon className="h-4 w-4"/>
-                                  </button>
-                              )}
-                               {hasPermission(currentUser.role, 'invoices.manage') && order.status === 'Livré' && (
-                                    <>
-                                    <button onClick={() => navigate(`/bl/consulter/${order.deliveryNoteId}`)} className="text-purple-500 hover:text-purple-700" title="Voir le Bon de Livraison">
-                                        <TruckIcon className="h-5 w-5"/>
+                                {/* ✅ CORRECTION : Logique d'affichage des boutons simplifiée et intuitive */}
+                                {hasPermission(currentUser.role, 'orders.manage') && order.status === 'En attente' && (
+                                    <button onClick={() => navigate(`/commandes/configurer-rappels?orderIds=${order.id}`)} className="bg-lime-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-lime-600 flex items-center gap-1" title="Valider la commande">
+                                        <CheckIcon className="h-4 w-4"/> Valider
                                     </button>
-                                    <button onClick={() => handleGenerateInvoice(order)} className="flex items-center gap-1 bg-orange-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-orange-600" title="Facturer la commande">
-                                        <DocumentTextIcon className="h-4 w-4"/>
+                                )}
+                                {hasPermission(currentUser.role, 'deliverynotes.manage') && order.status === 'Validée' && (
+                                    <button onClick={() => handleGenerateBL(order)} className="bg-purple-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-purple-600 flex items-center gap-1" title="Générer BL et Marquer comme Livrée">
+                                        <TruckIcon className="h-4 w-4"/> Livrer
                                     </button>
-                                    </>
-                              )}
-                              {order.status === 'Facturé' && (
-                                    <button onClick={() => navigate(`/factures/consulter/${order.invoiceId}`)} className="text-orange-500 hover:text-orange-700" title="Voir la Facture">
-                                        <DocumentTextIcon className="h-5 w-5"/>
+                                )}
+                                {hasPermission(currentUser.role, 'invoices.manage') && order.status === 'Livré' && (
+                                    <button onClick={() => handleGenerateInvoice(order)} className="bg-orange-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-orange-600 flex items-center gap-1" title="Facturer la commande">
+                                        <DocumentTextIcon className="h-4 w-4"/> Facturer
                                     </button>
-                              )}
-                              <button onClick={() => navigate(`/commandes/consulter/${order.id}`)} className="text-gray-400 hover:text-blue-600" title="Consulter">
-                                  <EyeIcon className="h-5 w-5"/>
-                              </button>
-                              {hasPermission(currentUser.role, 'orders.manage') && order.status === 'En attente' && (
-                                <button onClick={() => navigate(`/commandes/details/${order.id}`)} className="text-gray-400 hover:text-blue-600" title="Modifier">
-                                    <PencilSquareIcon className="h-5 w-5"/>
+                                )}
+
+                                {/* Actions secondaires et de consultation */}
+                                {hasPermission(currentUser.role, 'orders.manage') && order.status === 'Validée' && (
+                                    <button onClick={() => setOrderToDevalidate(order)} className="p-1.5 text-yellow-600 hover:text-yellow-800" title="Dévalider la commande">
+                                        <ArrowUturnLeftIcon className="h-5 w-5"/>
+                                    </button>
+                                )}
+                                <button onClick={() => navigate(`/commandes/consulter/${order.id}`)} className="p-1.5 text-gray-500 hover:text-blue-600" title="Consulter">
+                                    <EyeIcon className="h-5 w-5"/>
                                 </button>
-                              )}
-                              {hasPermission(currentUser.role, 'orders.manage') && (
-                                <button onClick={() => handleDeleteClick(order)} className="text-gray-400 hover:text-red-600" title="Supprimer">
-                                    <TrashIcon className="h-5 w-5"/>
-                                </button>
-                              )}
+                                {hasPermission(currentUser.role, 'orders.manage') && order.status === 'En attente' && (
+                                    <button onClick={() => navigate(`/commandes/details/${order.id}`)} className="p-1.5 text-gray-500 hover:text-blue-600" title="Modifier">
+                                        <PencilSquareIcon className="h-5 w-5"/>
+                                    </button>
+                                )}
+                                {hasPermission(currentUser.role, 'orders.manage') && (
+                                    <button onClick={() => handleDeleteClick(order)} className="p-1.5 text-gray-500 hover:text-red-600" title="Supprimer">
+                                        <TrashIcon className="h-5 w-5"/>
+                                    </button>
+                                )}
                           </div>
                         </td>
                       </tr>

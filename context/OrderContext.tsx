@@ -57,7 +57,13 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // ✅ AJOUT : Le hook qui écoute les changements en temps réel
   useEffect(() => {
     if (!currentUser) return;
-    const channel = supabase.channel('public:orders')
+    const channel = supabase.channel('public:orders', {
+      config: {
+        broadcast: {
+          self: true, // C'est cette ligne qui résout le problème !
+        },
+      },
+    })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, 
         (payload) => {
             console.log('Changement temps réel détecté, rechargement de la liste...', payload);

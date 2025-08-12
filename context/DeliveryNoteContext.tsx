@@ -1,133 +1,182 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo, useCallback } from 'react';
-import type { DeliveryNote, Order } from '../types';
-import { useProducts } from './ProductContext';
-import { useOrders } from './OrderContext';
-import { useStock } from './StockContext';
-import { useSettings } from './SettingsContext';
-import { useNotification } from './NotificationContext';
-import { supabase } from '../supabaseClient';
-import { useAuth } from './AuthContext';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
+import { useInvoices } from '../../context/InvoiceContext';
+import { useOrders } from '../../context/OrderContext';
+import { DocumentTextIcon } from '../../components/icons/Icons';
+import type { Order, DeliveryNote } from '../../types';
 
-interface DeliveryNoteContextType {
-  deliveryNotes: DeliveryNote[];
-  addDeliveryNoteFromOrder: (order: Order) => Promise<void>;
-  getDeliveryNoteById: (id: string) => DeliveryNote | undefined;
-}
+const DeliveryNoteList: React.FC = () => {
+    const { deliveryNotes } = useDeliveryNotes();
+    const { orders } = useOrders();
+    const { addInvoiceFromOrders } = useInvoices();
+    const navigate = useNavigate();
 
-const DeliveryNoteContext = createContext<DeliveryNoteContextType | undefined>(undefined);
+    const [selectedBlIds, setSelectedBlIds] = useState<string[]>([]);
+    const [clientFilter, setClientFilter] = useState('');
+    const [blIdFilter, setBlIdFilter] = useState('');
+    const [dateFilter, setDateFilter] = useState({ start: '', end: '' });
+    const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
 
-export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
-  const { fulfillSale } = useProducts();
-  const { orders, linkDeliveryNote } = useOrders();
-  const { addAdjustment } = useStock();
-  const { settings, updateSettings } = useSettings();
-  const { showNotification } = useNotification();
-  const { currentUser } = useAuth();
-  
-  const ordersMap = useMemo(() => new Map(orders.map(o => [o.id, o])), [orders]);
-
-  // ✅ CORRECTION : Une fonction unique pour charger les BL, triés par date décroissante
-  const fetchDeliveryNotes = useCallback(async () => {
-    if (!currentUser || orders.length === 0) return;
+    const ordersMap = useMemo(() => new Map(orders.map(o => [o.id, o])), [orders]);
     
-    const { data, error } = await supabase.from('delivery_notes').select(`*, client:clients(*)`).order('date', { ascending: false });
-    if (error) {
-        console.error(error.message);
-    } else {
-        const formattedData: DeliveryNote[] = data.map((dn: any) => ({
-            id: dn.id,
-            orderId: dn.order_id,
-            date: dn.date,
-            client: { ...dn.client, contactPerson: dn.client.contact_person, creationDate: dn.client.creation_date },
-            subtotal: dn.subtotal,
-            taxTotal: dn.tax_total,
-            total: dn.total,
-            status: dn.status,
-            invoiceId: dn.invoice_id,
-            items: ordersMap.get(dn.order_id)?.items || []
-        }));
-        setDeliveryNotes(formattedData);
-    }
-  }, [currentUser, ordersMap, orders.length]);
+    const deliveryNotesWithOrders = useMemo(() => {
+        return deliveryNotes.map(dn => ({
+            ...dn,
+            order: ordersMap.get(dn.orderId)
+        })).filter(dn => dn.order);
+    }, [deliveryNotes, ordersMap]);
+
+    const filteredDeliveryNotes = useMemo(() => {
+        return deliveryNotesWithOrders
+            .filter(dn => clientFilter === '' || dn.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
+            .filter(dn => blIdFilter === '' || dn.id.toLowerCase().includes(blIdFilter.toLowerCase()))
+            .filter(dn => dateFilter.start === '' || dn.date >= dateFilter.start)
+            .filter(dn => dateFilter.end === '' || dn.date <= dateFilter.end)
+            // ✅ CORRECTION : Tri par date et ID pour afficher le plus récent en premier
+            .sort((a, b) => {
+                const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
+                if (dateComparison !== 0) return dateComparison;
+                const idA = parseInt(a.id.split('-')[1] || '0');
+                const idB = parseInt(b.id.split('-')[1] || '0');
+                return idB - idA;
+            });
+    }, [deliveryNotesWithOrders, clientFilter, blIdFilter, dateFilter]);
+    
+    const selectedBls = useMemo(() =>
+        filteredDeliveryNotes.filter(dn => selectedBlIds.includes(dn.id)),
+        [filteredDeliveryNotes, selectedBlIds]
+    );
+
+    const canMergeSelected = useMemo(() => {
+        if (selectedBls.length === 0) return false;
+        const firstClient = selectedBls[0].client.id;
+        return selectedBls.every(bl => bl.client.id === firstClient && bl.order?.status === 'Livré');
+    }, [selectedBls]);
+    
+    useEffect(() => {
+      if (selectAllCheckboxRef.current) {
+        const numVisible = filteredDeliveryNotes.length;
+        const numSelected = selectedBls.length;
+        selectAllCheckboxRef.current.indeterminate = numSelected > 0 && numSelected < numVisible;
+        selectAllCheckboxRef.current.checked = numVisible > 0 && numSelected === numVisible;
+      }
+    }, [selectedBls, filteredDeliveryNotes]);
 
 
-  // ✅ CORRECTION : Le hook qui écoute les changements en temps réel sur les BL
-  useEffect(() => {
-    if (!currentUser) return;
-    const channel = supabase.channel('public:delivery_notes', { config: { broadcast: { self: true } } })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_notes' }, 
-        (payload) => {
-            console.log('Changement temps réel détecté sur les BL, rechargement...', payload);
-            fetchDeliveryNotes();
+    const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) {
+            setSelectedBlIds(filteredDeliveryNotes.map(dn => dn.id));
+        } else {
+            setSelectedBlIds([]);
         }
-      ).subscribe();
-      
-    return () => { supabase.removeChannel(channel); };
-  }, [currentUser, fetchDeliveryNotes]);
-
-
-  // Le hook pour le chargement initial
-  useEffect(() => {
-    if (currentUser && orders.length > 0) {
-        fetchDeliveryNotes();
-    } else if (!currentUser) {
-        setDeliveryNotes([]);
-    }
-  }, [currentUser, orders.length, fetchDeliveryNotes]);
-
-
-  const addDeliveryNoteFromOrder = async (order: Order) => {
-    await fulfillSale(order.items);
-    
-    order.items.forEach(item => {
-        addAdjustment({
-            productId: item.id,
-            quantity: item.quantity,
-            type: 'Retrait',
-            reason: `Vente - Commande ${order.id}`
-        });
-    });
-
-    const newDeliveryNoteId = `${settings.deliveryNote.prefix}${String(settings.deliveryNote.counter).padStart(4, '0')}`;
-    const newDeliveryNoteData = {
-      id: newDeliveryNoteId,
-      order_id: order.id,
-      date: new Date().toISOString().split('T')[0],
-      client_id: order.client.id,
-      subtotal: order.subtotal,
-      tax_total: order.taxTotal,
-      total: order.total,
-      status: 'En préparation' as const,
     };
 
-    const { error } = await supabase.from('delivery_notes').insert(newDeliveryNoteData);
+    const handleSelectOne = (e: React.ChangeEvent<HTMLInputElement>, id: string) => {
+        if (e.target.checked) {
+            setSelectedBlIds(prev => [...prev, id]);
+        } else {
+            setSelectedBlIds(prev => prev.filter(blId => blId !== id));
+        }
+    };
     
-    if (error) {
-        showNotification("Erreur lors de la création du bon de livraison.", 'error');
-        return;
+    const handleGenerateInvoice = (order: Order) => {
+        addInvoiceFromOrders([order]);
     }
     
-    updateSettings({ ...settings, deliveryNote: { ...settings.deliveryNote, counter: settings.deliveryNote.counter + 1 } });
-    showNotification(`Bon de livraison ${newDeliveryNoteData.id} généré.`, 'success');
-    await linkDeliveryNote(order.id, newDeliveryNoteData.id);
-  };
+    const handleMergeInvoices = () => {
+        if(!canMergeSelected) return;
+        const ordersToInvoice = selectedBls.map(bl => bl.order as Order);
+        addInvoiceFromOrders(ordersToInvoice);
+        setSelectedBlIds([]);
+    }
 
-  const getDeliveryNoteById = (id: string) => {
-    return deliveryNotes.find(dn => dn.id === id);
-  }
-
-  return (
-    <DeliveryNoteContext.Provider value={{ deliveryNotes, addDeliveryNoteFromOrder, getDeliveryNoteById }}>
-      {children}
-    </DeliveryNoteContext.Provider>
-  );
+    return (
+        <div className="container mx-auto">
+            <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Liste des Bons de Livraison</h1>
+            
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 border-b border-gray-200 dark:border-gray-700">
+                    <input type="text" placeholder="Filtrer par client..." value={clientFilter} onChange={e => setClientFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
+                    <input type="text" placeholder="Filtrer par ID de BL..." value={blIdFilter} onChange={e => setBlIdFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
+                    <input type="date" value={dateFilter.start} onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                    <input type="date" value={dateFilter.end} onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                </div>
+                 {selectedBlIds.length > 0 && (
+                    <div className="p-4 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between gap-4">
+                        <div className="font-semibold text-gray-700 dark:text-gray-200">{selectedBlIds.length} BL sélectionné(s)</div>
+                        <div className="flex gap-2">
+                            <button onClick={handleMergeInvoices} disabled={!canMergeSelected} className="flex items-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-orange-600 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                                <DocumentTextIcon className="h-4 w-4"/> Facturer la sélection
+                            </button>
+                        </div>
+                    </div>
+                  )}
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th scope="col" className="p-4">
+                                     <input
+                                      ref={selectAllCheckboxRef}
+                                      type="checkbox"
+                                      className="w-4 h-4 text-lime-600 bg-gray-100 border-gray-300 rounded focus:ring-lime-500"
+                                      onChange={handleSelectAll}
+                                    />
+                                </th>
+                                <th scope="col" className="px-6 py-3">BL ID</th>
+                                <th scope="col" className="px-6 py-3">Commande Origine</th>
+                                <th scope="col" className="px-6 py-3">Date</th>
+                                <th scope="col" className="px-6 py-3">Client</th>
+                                <th scope="col" className="px-6 py-3">Statut Commande</th>
+                                <th scope="col" className="px-6 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredDeliveryNotes.map(({order, ...dn}) => (
+                                <tr key={dn.id} className={`border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 ${selectedBlIds.includes(dn.id) ? 'bg-lime-50 dark:bg-lime-900/20' : 'bg-white dark:bg-gray-800'}`}>
+                                     <td className="w-4 p-4">
+                                        <input type="checkbox" className="w-4 h-4 text-lime-600 bg-gray-100 border-gray-300 rounded focus:ring-lime-500"
+                                          checked={selectedBlIds.includes(dn.id)}
+                                          onChange={(e) => handleSelectOne(e, dn.id)}
+                                        />
+                                    </td>
+                                    <td className="px-6 py-4 font-bold text-purple-600 dark:text-purple-400">{dn.id}</td>
+                                    <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{dn.orderId}</td>
+                                    <td className="px-6 py-4">{dn.date}</td>
+                                    <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{dn.client.name}</td>
+                                    <td className="px-6 py-4">
+                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${order?.status === 'Facturé' ? 'bg-lime-100 text-lime-800' : 'bg-blue-100 text-blue-800'}`}>
+                                            {order?.status}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-right">
+                                        <div className="flex justify-end items-center gap-4">
+                                            {order?.status === 'Livré' && (
+                                                <button onClick={() => handleGenerateInvoice(order)} className="font-medium text-orange-600 dark:text-orange-500 hover:underline">
+                                                    Facturer
+                                                </button>
+                                            )}
+                                            <button onClick={() => navigate(`/bl/consulter/${dn.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline">
+                                                Détails
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {filteredDeliveryNotes.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="text-center py-10 text-gray-500 dark:text-gray-400">
+                                        Aucun bon de livraison.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
 };
 
-export const useDeliveryNotes = (): DeliveryNoteContextType => {
-  const context = useContext(DeliveryNoteContext);
-  if (context === undefined) {
-    throw new Error('useDeliveryNotes must be used within a DeliveryNoteProvider');
-  }
-  return context;
-};
+export default DeliveryNoteList;

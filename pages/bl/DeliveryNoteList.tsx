@@ -33,7 +33,14 @@ const DeliveryNoteList: React.FC = () => {
             .filter(dn => blIdFilter === '' || dn.id.toLowerCase().includes(blIdFilter.toLowerCase()))
             .filter(dn => dateFilter.start === '' || dn.date >= dateFilter.start)
             .filter(dn => dateFilter.end === '' || dn.date <= dateFilter.end)
-            .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            // ✅ CORRECTION : Tri par date et ID pour afficher le plus récent en premier
+            .sort((a, b) => {
+                const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
+                if (dateComparison !== 0) return dateComparison;
+                const idA = parseInt(a.id.split('-')[1] || '0');
+                const idB = parseInt(b.id.split('-')[1] || '0');
+                return idB - idA;
+            });
     }, [deliveryNotesWithOrders, clientFilter, blIdFilter, dateFilter]);
     
     const selectedBls = useMemo(() =>
@@ -75,14 +82,12 @@ const DeliveryNoteList: React.FC = () => {
     
     const handleGenerateInvoice = (order: Order) => {
         addInvoiceFromOrders([order]);
-        alert(`Facture générée pour la commande ${order.id}`);
     }
     
     const handleMergeInvoices = () => {
         if(!canMergeSelected) return;
         const ordersToInvoice = selectedBls.map(bl => bl.order as Order);
         addInvoiceFromOrders(ordersToInvoice);
-        alert(`Facture fusionnée créée à partir de ${selectedBls.length} bon(s) de livraison.`);
         setSelectedBlIds([]);
     }
 
@@ -94,8 +99,8 @@ const DeliveryNoteList: React.FC = () => {
                  <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 border-b border-gray-200 dark:border-gray-700">
                     <input type="text" placeholder="Filtrer par client..." value={clientFilter} onChange={e => setClientFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
                     <input type="text" placeholder="Filtrer par ID de BL..." value={blIdFilter} onChange={e => setBlIdFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
-                    <input type="date" value={dateFilter.start} onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
-                    <input type="date" value={dateFilter.end} onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
+                    <input type="date" value={dateFilter.start} onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                    <input type="date" value={dateFilter.end} onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
                 </div>
                  {selectedBlIds.length > 0 && (
                     <div className="p-4 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between gap-4">
@@ -115,7 +120,7 @@ const DeliveryNoteList: React.FC = () => {
                                      <input
                                       ref={selectAllCheckboxRef}
                                       type="checkbox"
-                                      className="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500"
+                                      className="w-4 h-4 text-lime-600 bg-gray-100 border-gray-300 rounded focus:ring-lime-500"
                                       onChange={handleSelectAll}
                                     />
                                 </th>
@@ -129,9 +134,9 @@ const DeliveryNoteList: React.FC = () => {
                         </thead>
                         <tbody>
                             {filteredDeliveryNotes.map(({order, ...dn}) => (
-                                <tr key={dn.id} className={`border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 ${selectedBlIds.includes(dn.id) ? 'bg-green-50 dark:bg-green-900/20' : 'bg-white dark:bg-gray-800'}`}>
+                                <tr key={dn.id} className={`border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 ${selectedBlIds.includes(dn.id) ? 'bg-lime-50 dark:bg-lime-900/20' : 'bg-white dark:bg-gray-800'}`}>
                                      <td className="w-4 p-4">
-                                        <input type="checkbox" className="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500"
+                                        <input type="checkbox" className="w-4 h-4 text-lime-600 bg-gray-100 border-gray-300 rounded focus:ring-lime-500"
                                           checked={selectedBlIds.includes(dn.id)}
                                           onChange={(e) => handleSelectOne(e, dn.id)}
                                         />
@@ -141,7 +146,7 @@ const DeliveryNoteList: React.FC = () => {
                                     <td className="px-6 py-4">{dn.date}</td>
                                     <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{dn.client.name}</td>
                                     <td className="px-6 py-4">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${order?.status === 'Facturé' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
+                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${order?.status === 'Facturé' ? 'bg-lime-100 text-lime-800' : 'bg-blue-100 text-blue-800'}`}>
                                             {order?.status}
                                         </span>
                                     </td>
@@ -152,7 +157,7 @@ const DeliveryNoteList: React.FC = () => {
                                                     Facturer
                                                 </button>
                                             )}
-                                            <button onClick={() => navigate(`/bl/consulter/${dn.id}`)} className="font-medium text-green-600 dark:text-green-500 hover:underline">
+                                            <button onClick={() => navigate(`/bl/consulter/${dn.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline">
                                                 Détails
                                             </button>
                                         </div>

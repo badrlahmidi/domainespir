@@ -6,7 +6,6 @@ import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
 import { usePermissions } from './PermissionsContext';
 
-// Assurez-vous que ce fichier se trouve bien dans le dossier /public de votre projet
 const notificationSound = '/commande.mp3';
 
 interface GlobalNotificationContextType {
@@ -34,8 +33,8 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     const { hasPermission } = usePermissions();
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
-    const prevOrdersRef = useRef<Order[]>(orders);
-    const prevProductsRef = useRef<Product[]>(products);
+    const prevOrdersRef = useRef<Order[]>([]);
+    const prevProductsRef = useRef<Product[]>([]);
     const isInitialLoad = useRef(true);
 
     useEffect(() => {
@@ -62,42 +61,37 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     }, []);
 
     useEffect(() => {
-        if (!currentUser || !hasPermission(currentUser.role, 'orders.view.all')) return;
+        if (!currentUser || orders.length === 0) return;
 
-        if (isInitialLoad.current && orders.length > 0) {
+        if (isInitialLoad.current) {
             isInitialLoad.current = false;
             prevOrdersRef.current = orders;
             prevProductsRef.current = products;
             return;
         }
         
-        const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id));
-
-        if (newOrders.length > 0) {
-            console.log(`${newOrders.length} nouvelle(s) commande(s) détectée(s) !`);
-            const newPendingOrders = newOrders.filter(o => o.status === 'En attente');
-            
-            if (newPendingOrders.length > 0) {
-                newPendingOrders.forEach(order => {
-                    addNotification({ type: 'new_order', message: `Nouvelle commande reçue: ${order.id}`, link: `/commandes/consulter/${order.id}` });
-                });
-                if (['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
-                    playNotificationSound();
+        if (hasPermission(currentUser.role, 'orders.view.all')) {
+            const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id));
+            if (newOrders.length > 0) {
+                const newPendingOrders = newOrders.filter(o => o.status === 'En attente');
+                if (newPendingOrders.length > 0) {
+                    newPendingOrders.forEach(order => {
+                        addNotification({ type: 'new_order', message: `Nouvelle commande reçue: ${order.id}`, link: `/commandes/consulter/${order.id}` });
+                    });
+                    if (['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
+                        playNotificationSound();
+                    }
                 }
             }
         }
         
-        if (hasPermission(currentUser.role, 'stock.view')) {
-            products.forEach(p => {
-                const prevProduct = prevProductsRef.current.find(pp => pp.id === p.id);
-                const availableStock = p.stock - p.reservedStock;
-                const prevAvailableStock = prevProduct ? prevProduct.stock - prevProduct.reservedStock : availableStock + 1;
-                if (p.stockThreshold && availableStock <= p.stockThreshold && prevAvailableStock > p.stockThreshold) {
-                    addNotification({ type: 'low_stock', message: `Stock bas pour ${p.name}. Dispo: ${availableStock}`, link: `/stock/liste` });
-                }
-            });
-        }
-        
+        prevOrdersRef.current = orders;
+        prevProductsRef.current = products;
+
+    }, [orders, products, currentUser, hasPermission, addNotification, playNotificationSound]);
+
+    useEffect(() => {
+        if (!currentUser) return;
         if (hasPermission(currentUser.role, 'invoices.view')) {
             const today = new Date().toISOString().split('T')[0];
             invoices.forEach(inv => {
@@ -108,10 +102,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
                 }
             });
         }
-        
-        prevOrdersRef.current = orders;
-        prevProductsRef.current = products;
-    }, [orders, products, invoices, currentUser, hasPermission, addNotification, playNotificationSound, notifications]);
+    }, [invoices, currentUser, hasPermission, notifications, addNotification]);
 
     useEffect(() => {
         if (currentUser) {

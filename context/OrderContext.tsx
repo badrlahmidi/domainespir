@@ -73,7 +73,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
     const { data: orderData, error: orderError } = await supabase
       .from('orders').insert({ id: newOrderId, date: new Date().toISOString().split('T')[0], client_id: client.id, subtotal, tax_total: taxTotal, total, salesperson, status: 'En attente' })
-      .select('*, client:clients(*)').single(); // On récupère le client pour l'objet local
+      .select().single();
     if (orderError) { showNotification("Erreur lors de la création de la commande.", 'error'); return; }
     const orderItems = cart.map(item => ({ order_id: newOrderId, product_id: item.id, quantity: item.quantity, discount: item.discount, price_at_order: item.price, tax_rate_at_order: item.taxRate, tax_name_at_order: item.taxName }));
     const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
@@ -82,8 +82,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         showNotification("Erreur lors de l'ajout des articles.", 'error'); return;
     }
     const newOrder: Order = {
-        ...mapRawDataToOrder({ ...orderData, order_items: cart.map(item => ({ product: item, ...item })) }),
-        client: client // On utilise le client déjà chargé pour éviter un aller-retour
+        ...mapRawDataToOrder({ ...orderData, client, order_items: cart.map(item => ({ product: item, ...item })) }),
     };
     setOrders(prevOrders => [newOrder, ...prevOrders]);
     updateSettings({ ...settings, order: { ...settings.order, counter: settings.order.counter + 1 } });
@@ -92,8 +91,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const getOrderById = (id: string) => orders.find(order => order.id === id);
   const updateOrderStatus = async (orderId: string, status: OrderStatus, extra: object = {}) => {
-    const { error } = await supabase.from('orders').update({ status, ...extra }).eq('id', orderId);
-    if (error) { showNotification(`Erreur lors de la mise à jour du statut.`, 'error'); }
+    await supabase.from('orders').update({ status, ...extra }).eq('id', orderId);
   };
   const deleteOrder = async (id: string) => {
     const orderToDelete = orders.find(o => o.id === id);

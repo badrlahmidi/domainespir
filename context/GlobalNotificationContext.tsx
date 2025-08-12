@@ -6,7 +6,7 @@ import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
 import { usePermissions } from './PermissionsContext';
 
-// Assurez-vous que votre fichier audio se trouve bien dans le dossier /public de votre projet
+// Assurez-vous que ce fichier se trouve bien dans le dossier /public de votre projet
 const notificationSound = '/commande.mp3';
 
 interface GlobalNotificationContextType {
@@ -34,18 +34,15 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     const { hasPermission } = usePermissions();
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
-    // Références pour comparer l'état précédent avec le nouvel état
     const prevOrdersRef = useRef<Order[]>(orders);
     const prevProductsRef = useRef<Product[]>(products);
-    
-    // Référence pour savoir si c'est le premier chargement (pour éviter le son au login)
     const isInitialLoad = useRef(true);
 
     useEffect(() => {
         if (!currentUser) {
             setNotifications([]);
             localStorage.removeItem('appGlobalNotifications');
-            isInitialLoad.current = true; // Réinitialiser pour le prochain utilisateur
+            isInitialLoad.current = true;
         }
     }, [currentUser]);
 
@@ -64,49 +61,32 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         });
     }, []);
 
-    // ✅ CORRECTION : Un hook dédié UNIQUEMENT à la détection des nouvelles commandes
     useEffect(() => {
-        if (!currentUser || !hasPermission(currentUser.role, 'orders.view.all') || orders.length === 0) {
-            return;
-        }
+        if (!currentUser || !hasPermission(currentUser.role, 'orders.view.all')) return;
 
-        // On ignore le premier chargement de données pour ne pas notifier toutes les commandes existantes
-        if (isInitialLoad.current) {
+        if (isInitialLoad.current && orders.length > 0) {
             isInitialLoad.current = false;
             prevOrdersRef.current = orders;
+            prevProductsRef.current = products;
             return;
         }
-
-        // On détecte les nouvelles commandes en comparant avec l'état précédent
+        
         const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id));
 
         if (newOrders.length > 0) {
             console.log(`${newOrders.length} nouvelle(s) commande(s) détectée(s) !`);
-            newOrders.forEach(order => {
-                if (order.status === 'En attente') {
-                    addNotification({
-                        type: 'new_order',
-                        message: `Nouvelle commande reçue: ${order.id}`,
-                        link: `/commandes/consulter/${order.id}`
-                    });
+            const newPendingOrders = newOrders.filter(o => o.status === 'En attente');
+            
+            if (newPendingOrders.length > 0) {
+                newPendingOrders.forEach(order => {
+                    addNotification({ type: 'new_order', message: `Nouvelle commande reçue: ${order.id}`, link: `/commandes/consulter/${order.id}` });
+                });
+                if (['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
+                    playNotificationSound();
                 }
-            });
-
-            if (newOrders.some(o => o.status === 'En attente') && ['Reception', 'Admin', 'Gérant'].includes(currentUser.role)) {
-                playNotificationSound();
             }
         }
-
-        // On met à jour la référence pour la prochaine comparaison
-        prevOrdersRef.current = orders;
-    }, [orders, currentUser, hasPermission, addNotification, playNotificationSound]);
-
-
-    // ✅ Un autre hook pour les autres types de notifications (stock, factures)
-    useEffect(() => {
-        if (!currentUser) return;
         
-        // Détection du stock bas
         if (hasPermission(currentUser.role, 'stock.view')) {
             products.forEach(p => {
                 const prevProduct = prevProductsRef.current.find(pp => pp.id === p.id);
@@ -118,7 +98,6 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
             });
         }
         
-        // Détection des factures en retard
         if (hasPermission(currentUser.role, 'invoices.view')) {
             const today = new Date().toISOString().split('T')[0];
             invoices.forEach(inv => {
@@ -129,11 +108,10 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
                 }
             });
         }
-
+        
+        prevOrdersRef.current = orders;
         prevProductsRef.current = products;
-
-    }, [products, invoices, currentUser, hasPermission, notifications, addNotification]);
-
+    }, [orders, products, invoices, currentUser, hasPermission, addNotification, playNotificationSound, notifications]);
 
     useEffect(() => {
         if (currentUser) {

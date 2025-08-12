@@ -1,4 +1,3 @@
-
 import React, { useMemo } from 'react';
 import type { CartItem, Client } from '../../types';
 import { XMarkIcon, PencilSquareIcon } from '../../components/icons/Icons';
@@ -6,45 +5,50 @@ import { XMarkIcon, PencilSquareIcon } from '../../components/icons/Icons';
 interface OrderSummaryProps {
   cart: CartItem[];
   selectedClient: Client | null;
+  globalDiscount: number;
+  setGlobalDiscount: (discount: number) => void;
   onClientChangeClick: () => void;
   onEditItem: (item: CartItem) => void;
   onRemoveItem: (productId: number) => void;
   onClearCart: () => void;
-  onValidateOrder: (subtotal: number, taxTotal: number, total: number) => void;
+  onValidateOrder: (subtotal: number, taxTotal: number, total: number, globalDiscount: number) => void;
 }
 
 const OrderSummary: React.FC<OrderSummaryProps> = ({
   cart,
   selectedClient,
+  globalDiscount,
+  setGlobalDiscount,
   onClientChangeClick,
   onEditItem,
   onRemoveItem,
   onClearCart,
   onValidateOrder
 }) => {
-  const { subtotal, taxTotal, total, totalDiscount } = useMemo(() => {
-    let subtotal = 0;
-    let totalDiscount = 0;
+  const { subtotal, subtotalAfterDiscounts, taxTotal, total } = useMemo(() => {
+    // Calcul du sous-total HT avant toute remise
+    const subtotalHT = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     
-    cart.forEach(item => {
-      const itemSubtotal = item.price * item.quantity;
-      const itemDiscount = itemSubtotal * (item.discount / 100);
-      subtotal += itemSubtotal;
-      totalDiscount += itemDiscount;
-    });
+    // Calcul du sous-total après les remises PAR ARTICLE
+    const subtotalAfterItemDiscounts = cart.reduce((acc, item) => {
+        return acc + (item.price * item.quantity * (1 - item.discount / 100));
+    }, 0);
+    
+    // Calcul du montant de la remise globale
+    const globalDiscountAmount = subtotalAfterItemDiscounts * (globalDiscount / 100);
+    const subtotalAfterGlobalDiscount = subtotalAfterItemDiscounts - globalDiscountAmount;
 
-    const subtotalAfterDiscount = subtotal - totalDiscount;
-
+    // Calcul de la TVA sur le montant final après TOUTES les remises
     const taxTotal = cart.reduce((acc, item) => {
-        const itemTotalAfterDiscount = item.price * item.quantity * (1 - item.discount / 100);
-        const taxAmount = itemTotalAfterDiscount * (item.taxRate / 100);
-        return acc + taxAmount;
+        const itemTotalAfterItemDiscount = item.price * item.quantity * (1 - item.discount / 100);
+        const itemTotalAfterAllDiscounts = itemTotalAfterItemDiscount * (1 - globalDiscount / 100);
+        return acc + (itemTotalAfterAllDiscounts * (item.taxRate / 100));
     }, 0);
 
-    const total = subtotalAfterDiscount + taxTotal;
+    const finalTotal = subtotalAfterGlobalDiscount + taxTotal;
 
-    return { subtotal, totalDiscount, subtotalAfterDiscount, taxTotal, total };
-  }, [cart]);
+    return { subtotal: subtotalHT, subtotalAfterDiscounts: subtotalAfterGlobalDiscount, taxTotal, total: finalTotal };
+  }, [cart, globalDiscount]);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col h-full">
@@ -122,10 +126,19 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
                 <span className="text-gray-600 dark:text-gray-300">Sous-total HT</span>
                 <span className="font-medium text-gray-800 dark:text-white">{subtotal.toFixed(2)} MAD</span>
              </div>
-             <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-300">Remise totale</span>
-                <span className="font-medium text-red-500">- {totalDiscount.toFixed(2)} MAD</span>
+             
+             <div className="flex items-center justify-between">
+                <label htmlFor="global-discount" className="text-gray-600 dark:text-gray-300">Remise Globale (%)</label>
+                <input
+                    id="global-discount"
+                    type="number"
+                    value={globalDiscount}
+                    onChange={(e) => setGlobalDiscount(Math.max(0, Math.min(100, Number(e.target.value))))}
+                    className="w-20 p-1 text-right border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-1 focus:ring-lime-500"
+                    placeholder="0"
+                />
              </div>
+
               <div className="flex justify-between">
                 <span className="text-gray-600 dark:text-gray-300">Total TVA</span>
                 <span className="font-medium text-gray-800 dark:text-white">{taxTotal.toFixed(2)} MAD</span>
@@ -140,7 +153,7 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
       {/* Action Buttons */}
       <div className="mt-6 flex flex-col space-y-3">
         <button 
-            onClick={() => onValidateOrder(subtotal - totalDiscount, taxTotal, total)}
+            onClick={() => onValidateOrder(subtotalAfterDiscounts, taxTotal, total, globalDiscount)}
             className="w-full bg-lime-600 text-white py-3 rounded-lg font-semibold text-lg hover:bg-lime-700 disabled:bg-gray-400" 
             disabled={cart.length === 0 || !selectedClient}>
           Valider la Commande

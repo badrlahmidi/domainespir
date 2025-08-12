@@ -61,6 +61,7 @@ export interface Order {
   total: number; // Total TTC
   salesperson: string;
   status: OrderStatus;
+  globalDiscount: number;
   deliveryNoteId?: string;
   invoiceId?: string;
   creditNoteId?: string;

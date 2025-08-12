@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import type { Product, CartItem, Client, TaxRate } from '../../types';
 import ProductCard from './ProductCard';
@@ -25,6 +24,9 @@ const POS: React.FC = () => {
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [modalProduct, setModalProduct] = useState<Product | null>(null);
   const [modalProductTax, setModalProductTax] = useState<TaxRate | null>(null);
+  
+  // ✅ AJOUT : État pour gérer la remise globale sur la commande
+  const [globalDiscount, setGlobalDiscount] = useState(0);
 
   const { addOrder } = useOrders();
   const { currentUser } = useAuth();
@@ -78,14 +80,17 @@ const POS: React.FC = () => {
 
   const clearCart = () => {
     setCart([]);
+    // ✅ AJOUT : Réinitialiser la remise globale en même temps que le panier
+    setGlobalDiscount(0);
   };
 
-  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number) => {
+  // ✅ MODIFICATION : La fonction accepte et transmet maintenant la remise globale
+  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number) => {
     if (!selectedClient) {
       showNotification("Veuillez sélectionner un client.", 'error');
       return;
     }
-    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name);
+    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount);
     clearCart();
   };
 
@@ -137,6 +142,8 @@ const POS: React.FC = () => {
           <OrderSummary
             cart={cart}
             selectedClient={selectedClient}
+            globalDiscount={globalDiscount}
+            setGlobalDiscount={setGlobalDiscount}
             onClientChangeClick={() => setIsClientModalOpen(true)}
             onEditItem={handleEditCartItem}
             onRemoveItem={handleRemoveItem}

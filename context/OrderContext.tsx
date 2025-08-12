@@ -9,7 +9,7 @@ import { useAuth } from './AuthContext';
 interface OrderContextType {
   orders: Order[];
   loading: boolean;
-  addOrder: (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string) => Promise<void>;
+  addOrder: (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number) => Promise<void>;
   getOrderById: (id: string) => Order | undefined;
   updateOrder: (updatedOrder: Order) => Promise<void>;
   deleteOrder: (id: string) => Promise<void>;
@@ -84,11 +84,24 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [currentUser, fetchOrders]);
 
-  const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string) => {
+  const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
+    
     const { data: orderData, error: orderError } = await supabase
-      .from('orders').insert({ id: newOrderId, date: new Date().toISOString().split('T')[0], client_id: client.id, subtotal, tax_total: taxTotal, total, salesperson, status: 'En attente' })
-      .select().single();
+      .from('orders')
+      .insert({
+        id: newOrderId,
+        date: new Date().toISOString().split('T')[0],
+        client_id: client.id,
+        subtotal,
+        tax_total: taxTotal,
+        total,
+        salesperson,
+        status: 'En attente',
+        global_discount: globalDiscount, // ✅ AJOUT : Sauvegarde de la remise en base de données
+      })
+      .select()
+      .single();
     if (orderError) { showNotification("Erreur lors de la création de la commande.", 'error'); return; }
     const orderItems = cart.map(item => ({ order_id: newOrderId, product_id: item.id, quantity: item.quantity, discount: item.discount, price_at_order: item.price, tax_rate_at_order: item.taxRate, tax_name_at_order: item.taxName }));
     const { error: itemsError } = await supabase.from('order_items').insert(orderItems);

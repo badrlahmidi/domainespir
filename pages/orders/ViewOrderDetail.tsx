@@ -113,8 +113,13 @@ const ViewOrderDetail: React.FC = () => {
         pdf.output('dataurlnewwindow');
     };
 
-    if (!order) {
-        return <div className="text-center p-10">Commande non trouvée.</div>;
+    if (loading) {
+        return <div className="text-center p-10">Chargement de la commande...</div>;
+    }
+    
+    // ✅ CORRECTION : Vérification plus robuste pour éviter les crashs (page blanche)
+    if (!order || !Array.isArray(order.items)) {
+        return <div className="text-center p-10">Commande non trouvée ou données corrompues.</div>;
     }
     
     // ✅ CORRECTION : Calculs détaillés pour les remises

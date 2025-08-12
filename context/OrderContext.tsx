@@ -28,13 +28,15 @@ const mapRawDataToOrder = (o: any): Order => ({
     id: o.id, date: o.date,
     client: { ...o.client, contactPerson: o.client.contact_person, creationDate: o.client.creation_date },
     subtotal: o.subtotal, taxTotal: o.tax_total, total: o.total, salesperson: o.salesperson, status: o.status,
+    globalDiscount: o.global_discount || 0,
     deliveryNoteId: o.delivery_note_id, invoiceId: o.invoice_id, creditNoteId: o.credit_note_id,
-    items: o.order_items.map((oi: any) => ({
+    // ✅ CORRECTION : On s'assure que `order_items` est un tableau avant de le mapper
+    items: Array.isArray(o.order_items) ? o.order_items.map((oi: any) => ({
         ...oi.product, reservedStock: oi.product.reserved_stock, imageUrl: oi.product.image_url,
         stockThreshold: oi.product.stock_threshold, taxRateId: oi.product.tax_rate_id,
         estimatedDailyConsumption: oi.product.estimated_daily_consumption,
         quantity: oi.quantity, discount: oi.discount, taxRate: oi.tax_rate_at_order, taxName: oi.tax_name_at_order
-    })),
+    })) : [],
 });
 
 

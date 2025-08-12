@@ -23,6 +23,7 @@ interface OrderContextType {
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
+// Helper pour mapper les données brutes de Supabase au format Order de l'application
 const mapRawDataToOrder = (o: any): Order => ({
     id: o.id, date: o.date,
     client: { ...o.client, contactPerson: o.client.contact_person, creationDate: o.client.creation_date },
@@ -36,6 +37,7 @@ const mapRawDataToOrder = (o: any): Order => ({
     })),
 });
 
+
 export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
   
+  // ✅ AJOUT : Création d'une fonction de rechargement unique et stable
   const fetchOrders = useCallback(async () => {
     if (!currentUser) return;
     const { data, error } = await supabase.from('orders').select(`*, client:clients(*), order_items(*, product:products(*))`);
@@ -51,24 +54,30 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     else { setOrders(data.map(mapRawDataToOrder)); }
   }, [currentUser, showNotification]);
 
+  // ✅ AJOUT : Le hook qui écoute les changements en temps réel
   useEffect(() => {
     if (!currentUser) return;
     const channel = supabase.channel('public:orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, 
         (payload) => {
-            console.log('Changement détecté sur la table orders, rechargement de la liste...', payload);
+            console.log('Changement temps réel détecté, rechargement de la liste...', payload);
             fetchOrders();
         }
       ).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [currentUser, fetchOrders]);
-
+  
+  // Le hook pour le chargement initial (utilise maintenant fetchOrders)
   useEffect(() => {
     setLoading(true);
-    if (currentUser) { fetchOrders().finally(() => setLoading(false)); }
-    else { setOrders([]); setLoading(false); }
+    if (currentUser) {
+      fetchOrders().finally(() => setLoading(false));
+    } else {
+      setOrders([]);
+      setLoading(false);
+    }
   }, [currentUser, fetchOrders]);
-  
+
   const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
     const { data: orderData, error: orderError } = await supabase
@@ -81,6 +90,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         await supabase.from('orders').delete().eq('id', newOrderId);
         showNotification("Erreur lors de l'ajout des articles.", 'error'); return;
     }
+    // ✅ AJOUT : Mise à jour "optimiste" pour que l'interface du créateur soit mise à jour instantanément
     const newOrder: Order = {
         ...mapRawDataToOrder({ ...orderData, client, order_items: cart.map(item => ({ product: item, ...item })) }),
     };

@@ -32,7 +32,6 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     const { currentUser } = useAuth();
     const { hasPermission } = usePermissions();
     const audioRef = useRef<HTMLAudioElement | null>(null);
-
     const prevOrdersRef = useRef<Order[]>([]);
     const prevProductsRef = useRef<Product[]>([]);
     const isInitialLoad = useRef(true);
@@ -61,15 +60,17 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     }, []);
 
     useEffect(() => {
-        if (!currentUser || orders.length === 0) return;
+        if (!currentUser) return;
 
-        if (isInitialLoad.current) {
-            isInitialLoad.current = false;
-            prevOrdersRef.current = orders;
+        // ✅ CORRECTION : Cette logique s'assure que les notifications ne sont pas déclenchées au premier chargement.
+        if (isInitialLoad.current && orders.length > 0) {
+            isInitialLoad.current = false; // On marque le premier chargement comme terminé
+            prevOrdersRef.current = orders; // On initialise notre référence
             prevProductsRef.current = products;
-            return;
+            return; // On arrête l'exécution ici pour ne pas notifier
         }
         
+        // --- Détection des nouvelles commandes (uniquement après le chargement initial) ---
         if (hasPermission(currentUser.role, 'orders.view.all')) {
             const newOrders = orders.filter(o => !prevOrdersRef.current.some(po => po.id === o.id));
             if (newOrders.length > 0) {
@@ -85,13 +86,18 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
             }
         }
         
-        prevOrdersRef.current = orders;
-        prevProductsRef.current = products;
-
-    }, [orders, products, currentUser, hasPermission, addNotification, playNotificationSound]);
-
-    useEffect(() => {
-        if (!currentUser) return;
+        // --- Logique originale pour le stock et les factures (conservée) ---
+        if (hasPermission(currentUser.role, 'stock.view')) {
+            products.forEach(p => {
+                const prevProduct = prevProductsRef.current.find(pp => pp.id === p.id);
+                const availableStock = p.stock - p.reservedStock;
+                const prevAvailableStock = prevProduct ? prevProduct.stock - prevProduct.reservedStock : availableStock + 1;
+                if (p.stockThreshold && availableStock <= p.stockThreshold && prevAvailableStock > p.stockThreshold) {
+                    addNotification({ type: 'low_stock', message: `Stock bas pour ${p.name}. Dispo: ${availableStock}`, link: `/stock/liste` });
+                }
+            });
+        }
+        
         if (hasPermission(currentUser.role, 'invoices.view')) {
             const today = new Date().toISOString().split('T')[0];
             invoices.forEach(inv => {
@@ -102,7 +108,12 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
                 }
             });
         }
-    }, [invoices, currentUser, hasPermission, notifications, addNotification]);
+        
+        // On met à jour les références pour la prochaine comparaison
+        prevOrdersRef.current = orders;
+        prevProductsRef.current = products;
+
+    }, [orders, products, invoices, currentUser, hasPermission, addNotification, playNotificationSound, notifications]);
 
     useEffect(() => {
         if (currentUser) {

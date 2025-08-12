@@ -72,44 +72,31 @@ const LifecycleTracker: React.FC<{ order: Order }> = ({ order }) => {
 const ViewOrderDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { getOrderById } = useOrders();
+    const { getOrderById, loading } = useOrders();
     const { settings } = useSettings();
     
     const order = getOrderById(id!);
 
     const generatePdf = async () => {
         const input = document.getElementById('printable-document');
-        if (!input) {
-            console.error("Element with ID 'printable-document' not found.");
-            return;
-        }
-
-        const canvas = await html2canvas(input, {
-            scale: 2,
-            useCORS: true,
-        });
-
+        if (!input) { return; }
+        const canvas = await html2canvas(input, { scale: 2, useCORS: true });
         const imgData = canvas.toDataURL('image/png');
         const pdf = new jsPDF('p', 'mm', 'a4');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
-        
         const imgProps = pdf.getImageProperties(imgData);
         const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
         let heightLeft = imgHeight;
         let position = 0;
-
         pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
         heightLeft -= pdfHeight;
-
         while (heightLeft > 0) {
             position -= pdfHeight;
             pdf.addPage();
             pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
             heightLeft -= pdfHeight;
         }
-        
         pdf.output('dataurlnewwindow');
     };
 
@@ -117,16 +104,22 @@ const ViewOrderDetail: React.FC = () => {
         return <div className="text-center p-10">Chargement de la commande...</div>;
     }
     
-    // ✅ CORRECTION : Vérification plus robuste pour éviter les crashs (page blanche)
-    if (!order || !Array.isArray(order.items)) {
-        return <div className="text-center p-10">Commande non trouvée ou données corrompues.</div>;
+    if (!order || !order.client || !Array.isArray(order.items)) {
+        return (
+            <div className="container mx-auto text-center py-10">
+                <h1 className="text-2xl font-bold text-red-500">Commande non trouvée ou données invalides</h1>
+                <p className="text-gray-600 my-4">Cette commande est peut-être incomplète ou a été supprimée.</p>
+                <button onClick={() => navigate('/commandes/liste')} className="bg-lime-600 text-white px-4 py-2 rounded-lg">
+                    Retour à la liste des commandes
+                </button>
+            </div>
+        );
     }
     
-    // ✅ CORRECTION : Calculs détaillés pour les remises
     const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     const subtotalAfterItemDiscounts = order.items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0);
     const totalItemDiscount = subtotalHTBeforeDiscount - subtotalAfterItemDiscounts;
-    const globalDiscountAmount = subtotalAfterItemDiscounts * (order.globalDiscount / 100);
+    const globalDiscountAmount = subtotalAfterItemDiscounts * ((order.globalDiscount || 0) / 100);
 
     const documentInfo = [
         { label: 'Commande N°', value: order.id },
@@ -136,7 +129,8 @@ const ViewOrderDetail: React.FC = () => {
     
     const totals = [
         { label: 'Sous-total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
-        { label: 'Remise Totale', value: `- ${totalDiscount.toFixed(2)} MAD`, className: 'text-red-500' },
+        ...(totalItemDiscount > 0 ? [{ label: 'Remise sur Articles', value: `- ${totalItemDiscount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
+        ...(order.globalDiscount > 0 ? [{ label: `Remise Globale (${order.globalDiscount}%)`, value: `- ${globalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
         { label: 'Total HT après remise', value: order.subtotal.toFixed(2) + ' MAD', isBold: true },
         { label: 'Total TVA', value: `${order.taxTotal.toFixed(2)} MAD` },
         { label: 'Total TTC', value: `${order.total.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-lg' },
@@ -144,7 +138,6 @@ const ViewOrderDetail: React.FC = () => {
 
     return (
         <div className="container mx-auto space-y-6">
-            {/* Header - HIDDEN ON PRINT */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Détails de la Commande</h1>

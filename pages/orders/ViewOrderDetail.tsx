@@ -117,8 +117,11 @@ const ViewOrderDetail: React.FC = () => {
         return <div className="text-center p-10">Commande non trouvée.</div>;
     }
     
+    // ✅ CORRECTION : Calculs détaillés pour les remises
     const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const totalDiscount = subtotalHTBeforeDiscount - order.subtotal;
+    const subtotalAfterItemDiscounts = order.items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0);
+    const totalItemDiscount = subtotalHTBeforeDiscount - subtotalAfterItemDiscounts;
+    const globalDiscountAmount = subtotalAfterItemDiscounts * (order.globalDiscount / 100);
 
     const documentInfo = [
         { label: 'Commande N°', value: order.id },

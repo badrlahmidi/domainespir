@@ -7,11 +7,13 @@ import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { useOrders } from '../../context/OrderContext'; 
 
 const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { getInvoiceById, addPaymentToInvoice } = useInvoices();
+	const { getOrderById } = useOrders(); 
     const { settings } = useSettings();
     
     const invoice = getInvoiceById(id!);
@@ -62,19 +64,15 @@ const ViewInvoice: React.FC = () => {
     const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
     const balance = invoice.total - totalPaid;
 
-    const handleAddPayment = (e: React.FormEvent) => {
-        e.preventDefault();
-        if(paymentAmount <= 0 || paymentAmount > balance) {
-            alert("Le montant du paiement est invalide.");
-            return;
-        }
-        addPaymentToInvoice(invoice.id, {
-            amount: paymentAmount,
-            method: paymentMethod,
-        });
-        setPaymentAmount(0);
-    }
-    
+    // ✅ CORRECTION : Calculs détaillés pour les remises sur la facture
+    const linkedOrders = invoice.orderIds.map(orderId => getOrderById(orderId)).filter(Boolean);
+    const subtotalHTBeforeDiscount = linkedOrders.reduce((sum, order) => sum + order!.items.reduce((acc, item) => acc + (item.price * item.quantity), 0), 0);
+    const subtotalAfterItemDiscounts = linkedOrders.reduce((sum, order) => sum + order!.items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0), 0);
+    const totalItemDiscount = subtotalHTBeforeDiscount - subtotalAfterItemDiscounts;
+    // Note: Pour une facture fusionnée, le % de remise globale peut être une moyenne. On calcule simplement le montant.
+    const globalDiscountAmount = subtotalAfterItemDiscounts - invoice.subtotal;
+
+
     const documentInfo = [
         { label: 'Facture N°', value: invoice.id },
         { label: 'Date', value: invoice.date },
@@ -82,7 +80,10 @@ const ViewInvoice: React.FC = () => {
     ];
     
     const totals = [
-        { label: 'Total HT', value: invoice.subtotal.toFixed(2) + ' MAD' },
+        { label: 'Total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
+        ...(totalItemDiscount > 0 ? [{ label: 'Remise sur Articles', value: `- ${totalItemDiscount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
+        ...(globalDiscountAmount > 0 ? [{ label: `Remise Globale`, value: `- ${globalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
+        { label: 'Total HT après remise', value: invoice.subtotal.toFixed(2) + ' MAD', isBold: true },
         { label: 'Total TVA', value: invoice.taxTotal.toFixed(2) + ' MAD' },
         { label: 'Total TTC', value: `${invoice.total.toFixed(2)} MAD`, isBold: true, className: 'text-lg'},
         { label: 'Total Payé', value: `- ${totalPaid.toFixed(2)} MAD`, className: 'text-lime-600' },

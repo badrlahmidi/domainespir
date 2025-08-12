@@ -72,7 +72,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       };
   }
 
-  // ✅ CORRECTION : Ajout de l'écoute en temps réel pour les nouvelles commandes
+  // Écoute des changements en temps réel
   useEffect(() => {
     if (!currentUser) return;
 
@@ -83,7 +83,14 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         if (payload.eventType === 'INSERT') {
             const newOrder = await mapPayloadToOrder(payload.new);
             if (newOrder) {
-                setOrders(currentOrders => [newOrder, ...currentOrders]);
+                // ✅ CORRECTION : Vérifie si la commande n'existe pas déjà avant de l'ajouter
+                // pour éviter les doublons si l'utilisateur qui l'a créée est sur la page.
+                setOrders(currentOrders => {
+                    if (currentOrders.some(o => o.id === newOrder.id)) {
+                        return currentOrders;
+                    }
+                    return [newOrder, ...currentOrders];
+                });
             }
         } else if (payload.eventType === 'UPDATE') {
             const updatedOrder = await mapPayloadToOrder(payload.new);
@@ -101,14 +108,13 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
   }, [currentUser]);
 
-
+  // Fetch initial des commandes
   useEffect(() => {
     const fetchOrders = async () => {
         setLoading(true);
         const { data, error } = await supabase
             .from('orders')
-            .select(`*, client:clients(*), order_items(*, product:products(*))`)
-            .order('date', { ascending: false });
+            .select(`*, client:clients(*), order_items(*, product:products(*))`);
 
         if (error) {
             console.error("Error fetching orders:", error.message);
@@ -125,25 +131,15 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setOrders([]);
       setLoading(false);
     }
-  }, [showNotification, currentUser]);
+  }, [currentUser, showNotification]);
 
   const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
     
     const { data: orderData, error: orderError } = await supabase
       .from('orders')
-      .insert({
-        id: newOrderId,
-        date: new Date().toISOString().split('T')[0],
-        client_id: client.id,
-        subtotal,
-        tax_total: taxTotal,
-        total,
-        salesperson,
-        status: 'En attente',
-      })
-      .select()
-      .single();
+      .insert({ id: newOrderId, date: new Date().toISOString().split('T')[0], client_id: client.id, subtotal, tax_total: taxTotal, total, salesperson, status: 'En attente' })
+      .select().single();
 
     if (orderError) {
       showNotification("Erreur lors de la création de la commande.", 'error');
@@ -151,15 +147,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       return;
     }
     
-    const orderItems = cart.map(item => ({
-        order_id: newOrderId,
-        product_id: item.id,
-        quantity: item.quantity,
-        discount: item.discount,
-        price_at_order: item.price,
-        tax_rate_at_order: item.taxRate,
-        tax_name_at_order: item.taxName,
-    }));
+    const orderItems = cart.map(item => ({ order_id: newOrderId, product_id: item.id, quantity: item.quantity, discount: item.discount, price_at_order: item.price, tax_rate_at_order: item.taxRate, tax_name_at_order: item.taxName }));
 
     const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
 
@@ -170,11 +158,14 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return;
     }
     
-    // Pas besoin de mettre à jour l'état local ici, l'écouteur temps réel s'en chargera pour tous les clients
-    updateSettings({
-      ...settings,
-      order: { ...settings.order, counter: settings.order.counter + 1 },
-    });
+    // ✅ CORRECTION : Mise à jour locale "optimiste" pour le créateur de la commande
+    const newOrder: Order = {
+        id: orderData.id, date: orderData.date, client: client, subtotal: orderData.subtotal, taxTotal: orderData.tax_total, total: orderData.total,
+        salesperson: orderData.salesperson, status: orderData.status as OrderStatus, items: cart,
+    };
+    setOrders(prevOrders => [newOrder, ...prevOrders]);
+    
+    updateSettings({ ...settings, order: { ...settings.order, counter: settings.order.counter + 1 } });
     showNotification(`Commande ${newOrderId} créée avec succès!`, 'success');
   };
 
@@ -187,7 +178,6 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (error) {
         showNotification(`Erreur lors de la mise à jour du statut.`, 'error');
     }
-    // L'écouteur temps réel mettra à jour l'UI
   };
 
   const deleteOrder = async (id: string) => {
@@ -195,7 +185,6 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if(orderToDelete) {
         if(orderToDelete.status === 'Validée') {
             await releaseStock(orderToDelete.items);
-            showNotification(`Stock libéré pour la commande "${id}".`, 'info');
         }
         const { error } = await supabase.from('orders').delete().eq('id', id);
         if (error) {

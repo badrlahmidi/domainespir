@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import type { Client, ClientType } from '../../types';
 import { useClients } from '../../context/ClientContext';
@@ -14,6 +15,7 @@ import * as XLSX from 'xlsx';
 const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
 
 const ClientList: React.FC = () => {
+  const { currentUser } = useAuth();
   const { clients, deleteClient } = useClients();
   const { orders } = useOrders();
   const { showNotification } = useNotification();
@@ -26,11 +28,28 @@ const ClientList: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
 
   const filteredClients = clients.filter(client => {
-    return (
-      client.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-      client.city.toLowerCase().includes(cityFilter.toLowerCase()) &&
-      (typeFilter === 'all' || client.type === typeFilter)
-    );
+    const matchesFilters =
+        client.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+        client.city.toLowerCase().includes(cityFilter.toLowerCase()) &&
+        (typeFilter === 'all' || client.type === typeFilter);
+
+    if (!matchesFilters) return false;
+
+    if (currentUser && currentUser.role === 'Commercial') {
+        const assignedCities = currentUser.assignedCities || [];
+        const assignedTypes = currentUser.assignedClientTypes || [];
+
+        if (assignedCities.length === 0 && assignedTypes.length === 0) {
+            return false;
+        }
+
+        const inAssignedCity = assignedCities.includes(client.city);
+        const inAssignedType = assignedTypes.includes(client.type);
+
+        return inAssignedCity || inAssignedType;
+    }
+
+    return true;
   });
 
   const handleDeleteClick = (client: Client) => {

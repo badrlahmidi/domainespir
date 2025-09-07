@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, ReactNode, useEffect } from
 import { useNotification } from './NotificationContext';
 import { supabase } from '../supabaseClient';
 import type { AuthUser } from '@supabase/supabase-js';
+import type { ClientType } from '../types';
 
 export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Admin';
 
@@ -9,6 +10,8 @@ export interface User {
   id: string;
   name: string;
   role: UserRole;
+  assignedCities?: string[];
+  assignedClientTypes?: ClientType[];
 }
 
 interface AuthContextType {
@@ -42,18 +45,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   useEffect(() => {
-    // CORRECTION : Sépare la vérification de la session initiale de l'écoute des changements.
-    // C'est plus fiable pour le premier chargement de la page.
     const initializeSession = async () => {
       try {
-        // 1. On vérifie s'il y a déjà une session active
         const { data: { session } } = await supabase.auth.getSession();
 
         if (session) {
           const user = session.user;
           setAuthUser(user);
 
-          // 2. On récupère le profil utilisateur associé
           const { data: profile, error } = await supabase
             .from('profiles')
             .select('*')
@@ -61,19 +60,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             .single();
 
           if (error || !profile) {
-            // Si le profil n'est pas trouvé ou qu'il y a une erreur, on déconnecte
             showNotification("Impossible de récupérer le profil utilisateur.", 'error');
             await supabase.auth.signOut();
             setCurrentUser(null);
           } else {
-            // Tout est bon, on définit l'utilisateur courant
             setCurrentUser(profile as User);
             if (['Admin', 'Gérant'].includes((profile as User).role)) {
                 await fetchAllUsers();
             }
           }
         } else {
-          // Pas de session, on s'assure que l'état est propre
           setCurrentUser(null);
           setUsers([]);
         }
@@ -82,14 +78,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         showNotification("Une erreur critique est survenue.", 'error');
         setCurrentUser(null);
       } finally {
-        // 3. Quoi qu'il arrive, on arrête le chargement
         setLoading(false);
       }
     };
 
     initializeSession();
 
-    // 4. On écoute les changements FUTURS (déconnexion, etc.)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         setCurrentUser(null);
@@ -101,7 +95,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       subscription?.unsubscribe();
     };
-  }, []); // Le hook ne s'exécute qu'une seule fois au montage
+  }, []);
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     setLoading(true);
@@ -113,7 +107,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return false;
     }
     
-    // CORRECTION : On récupère manuellement le profil après la connexion pour assurer la cohérence de l'état
     setAuthUser(data.user);
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -144,7 +137,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (error) {
       showNotification("Erreur lors de la déconnexion.", "error")
     }
-    // L'écouteur onAuthStateChange s'occupera de nettoyer l'état (currentUser, etc.)
   };
   
   const addUser = async (userData: Omit<User, 'id'> & { password?: string, email?: string }) => {
@@ -182,7 +174,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateUser = async (updatedUser: User) => {
      const { error } = await supabase
         .from('profiles')
-        .update({ name: updatedUser.name, role: updatedUser.role })
+        .update({ 
+            name: updatedUser.name, 
+            role: updatedUser.role,
+            assignedCities: updatedUser.assignedCities,
+            assignedClientTypes: updatedUser.assignedClientTypes
+        })
         .eq('id', updatedUser.id);
     
      if (error) {
@@ -202,9 +199,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return;
     }
     
-    // NOTE: La suppression d'un utilisateur de la table 'auth.users' est une opération protégée
-    // qui ne peut généralement pas être effectuée depuis le client.
-    // Cette fonction ne supprime que le profil.
     const { error } = await supabase.from('profiles').delete().eq('id', userId);
 
     if (error) {

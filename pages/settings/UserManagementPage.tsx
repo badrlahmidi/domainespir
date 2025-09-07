@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useClients } from '@/context/ClientContext';
+import type { ClientType } from '@/types';
 import { useAuth, User, UserRole } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
@@ -6,6 +8,10 @@ import ConfirmationModal from '../../components/ConfirmationModal';
 
 const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
+	const { clients } = useClients(); 
+	const allCities = useMemo(() => [...new Set(clients.map(c => c.city))], [clients]);
+    const allClientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
+
     const { showNotification } = useNotification();
     
     const initialNewUserState = { name: '', password: '', role: 'Commercial' as UserRole, email: '' };
@@ -45,6 +51,8 @@ const UserManagementPage: React.FC = () => {
                                 <tr>
                                     <th className="px-4 py-2">Nom d'utilisateur</th>
                                     <th className="px-4 py-2">Rôle</th>
+                                    <th className="px-4 py-2">Villes Assignées</th>
+                                    <th className="px-4 py-2">Types de clients Assignés</th>
                                     <th className="px-4 py-2 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -53,24 +61,75 @@ const UserManagementPage: React.FC = () => {
                                     <tr key={user.id} className="border-b dark:border-gray-700">
                                         {editingUser?.id === user.id ? (
                                             <>
-                                                <td className="px-4 py-2"><input type="text" value={editingUser.name} onChange={e => setEditingUser({...editingUser, name: e.target.value})} className={inputClass} /></td>
-                                                <td className="px-4 py-2">
-                                                    <select value={editingUser.role} onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})} className={inputClass}>
+                                                <td className="px-4 py-2 align-top">
+                                                    <input 
+                                                        type="text" 
+                                                        value={editingUser.name} 
+                                                        onChange={e => setEditingUser({...editingUser, name: e.target.value})} 
+                                                        className={inputClass} 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-2 align-top">
+                                                    <select 
+                                                        value={editingUser.role} 
+                                                        onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})} 
+                                                        className={inputClass}
+                                                    >
                                                         {roles.map(r => <option key={r} value={r}>{r}</option>)}
                                                     </select>
                                                 </td>
-                                                <td className="px-4 py-2 text-right flex gap-2">
-                                                    <button onClick={handleUpdateUser} className="text-lime-500"><CheckIcon className="h-5 w-5"/></button>
-                                                    <button onClick={() => setEditingUser(null)} className="text-red-500"><XMarkIcon className="h-5 w-5"/></button>
+                                                <td className="px-4 py-2 align-top">
+                                                    <div>
+                                                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Villes</label>
+                                                        <select
+                                                            multiple
+                                                            value={editingUser.assignedCities || []}
+                                                            onChange={(e) => {
+                                                                const selected = Array.from(e.target.selectedOptions, option => option.value);
+                                                                setEditingUser({...editingUser, assignedCities: selected});
+                                                            }}
+                                                            className={`${inputClass} h-24`}
+                                                        >
+                                                            {allCities.map(city => <option key={city} value={city}>{city}</option>)}
+                                                        </select>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-2 align-top">
+                                                    <div>
+                                                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Types</label>
+                                                        <select
+                                                            multiple
+                                                            value={editingUser.assignedClientTypes || []}
+                                                            onChange={(e) => {
+                                                                const selected = Array.from(e.target.selectedOptions, option => option.value as ClientType);
+                                                                setEditingUser({...editingUser, assignedClientTypes: selected});
+                                                            }}
+                                                            className={`${inputClass} h-24`}
+                                                        >
+                                                            {allClientTypes.map(type => <option key={type} value={type}>{type}</option>)}
+                                                        </select>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-2 text-right align-top">
+                                                    <div className="flex gap-2">
+                                                        <button onClick={handleUpdateUser} className="text-lime-500 hover:text-lime-700" title="Enregistrer"><CheckIcon className="h-5 w-5"/></button>
+                                                        <button onClick={() => setEditingUser(null)} className="text-red-500 hover:text-red-700" title="Annuler"><XMarkIcon className="h-5 w-5"/></button>
+                                                    </div>
                                                 </td>
                                             </>
                                         ) : (
                                             <>
                                                 <td className="px-4 py-2 font-medium text-gray-900 dark:text-white">{user.name}</td>
                                                 <td className="px-4 py-2">{user.role}</td>
+                                                <td className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                                    {user.assignedCities?.join(', ')}
+                                                </td>
+                                                <td className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                                    {user.assignedClientTypes?.join(', ')}
+                                                </td>
                                                 <td className="px-4 py-2 text-right">
-                                                    <button onClick={() => setEditingUser(user)} className="text-blue-500 mr-4"><PencilSquareIcon className="h-5 w-5"/></button>
-                                                    <button onClick={() => setUserToDelete(user)} disabled={currentUser?.id === user.id} className="text-red-500 disabled:text-gray-400"><TrashIcon className="h-5 w-5"/></button>
+                                                    <button onClick={() => setEditingUser({...user, password: ''})} className="text-blue-500 hover:text-blue-700 mr-4" title="Modifier"><PencilSquareIcon className="h-5 w-5"/></button>
+                                                    <button onClick={() => setUserToDelete(user)} disabled={currentUser?.id === user.id} className="text-red-500 hover:text-red-700 disabled:text-gray-400 disabled:cursor-not-allowed" title="Supprimer"><TrashIcon className="h-5 w-5"/></button>
                                                 </td>
                                             </>
                                         )}

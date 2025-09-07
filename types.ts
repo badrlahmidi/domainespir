@@ -1,4 +1,3 @@
-
 export interface GlobalNotification {
   id: string;
   type: 'new_order' | 'low_stock' | 'overdue_invoice';
@@ -11,16 +10,16 @@ export interface GlobalNotification {
 export interface TaxRate {
   id: number;
   name: string;
-  rate: number; // Stored as a percentage, e.g., 20 for 20%
+  rate: number;
   isDefault: boolean;
 }
 
 export interface Product {
   id: number;
   name: string;
-  price: number; // Price is now considered HT (Hors Taxes)
-  stock: number; // Stock physique
-  reservedStock: number; // Stock réservé dans les commandes validées
+  price: number;
+  stock: number;
+  reservedStock: number;
   imageUrl: string;
   category: string;
   stockThreshold?: number;
@@ -44,7 +43,7 @@ export interface Client {
 
 export interface CartItem extends Product {
   quantity: number;
-  discount: number; // Item-specific discount percentage
+  discount: number;
   taxRate: number;
   taxName: string;
 }
@@ -56,9 +55,9 @@ export interface Order {
   date: string;
   client: Client;
   items: CartItem[];
-  subtotal: number; // Total HT after discounts
+  subtotal: number;
   taxTotal: number;
-  total: number; // Total TTC
+  total: number;
   salesperson: string;
   status: OrderStatus;
   globalDiscount: number;
@@ -84,11 +83,11 @@ export interface DeliveryNote {
   date: string;
   client: Client;
   items: CartItem[];
-  subtotal: number; // Total HT after discounts
+  subtotal: number;
   taxTotal: number;
-  total: number; // Total TTC
+  total: number;
   status: 'En préparation' | 'Expédié' | 'Livré';
-  invoiceId?: string; // Link to invoice if it has been invoiced
+  invoiceId?: string;
 }
 
 export type InvoiceStatus = 'Impayée' | 'Payée partiellement' | 'Payée';
@@ -97,19 +96,19 @@ export interface Payment {
   id: number;
   date: string;
   amount: number;
-  method: string; // Changed from union to string for custom methods
+  method: string;
 }
 
 export interface Invoice {
   id: string;
-  orderIds: string[]; // Support for multiple orders/BLs
+  orderIds: string[];
   date: string;
   dueDate: string;
   client: Client;
   items: CartItem[];
-  subtotal: number; // Total HT after discounts
+  subtotal: number;
   taxTotal: number;
-  total: number; // Total TTC
+  total: number;
   status: InvoiceStatus;
   payments: Payment[];
 }
@@ -124,13 +123,13 @@ export interface CreditNote {
   items: CartItem[];
   subtotal: number;
   taxTotal: number;
-  total: number; // TTC value of the credit
+  total: number;
   reason: string;
   status: CreditNoteStatus;
 }
 
 export interface FollowUp {
-  id: string; // e.g., `${orderId}-${productId}-${timestamp}`
+  id: string;
   clientId: number;
   clientName: string;
   productId: number;

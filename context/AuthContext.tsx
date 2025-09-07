@@ -177,12 +177,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         .update({ 
             name: updatedUser.name, 
             role: updatedUser.role,
-            assignedCities: updatedUser.assignedCities,
-            assignedClientTypes: updatedUser.assignedClientTypes
+            assigned_cities: updatedUser.assignedCities,
+            assigned_client_types: updatedUser.assignedClientTypes
         })
         .eq('id', updatedUser.id);
     
      if (error) {
+         console.error("Supabase update error:", error);
          showNotification('Erreur lors de la mise à jour.', 'error');
      } else {
         showNotification(`Utilisateur "${updatedUser.name}" mis à jour.`, 'success');

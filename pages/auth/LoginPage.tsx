@@ -36,7 +36,7 @@ const LoginPage: React.FC = () => {
     <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
       <div className="w-full max-w-md p-8 space-y-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg">
         <div className="text-center">
-            <img src="https://domainespiruline.com/wp-content/uploads/2019/04/domaine-spiruline-logo-voosher-010909-300x133.png" alt="Logo" className="w-32 mx-auto mb-4" />
+            <img src="https://i.ibb.co/HDDng9BV/logo-nutrilair.png" alt="Logo" className="w-32 mx-auto mb-4" />
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Domaine Spiruline</h1>
             <p className="mt-2 text-gray-600 dark:text-gray-400">Veuillez vous connecter à votre compte</p>
         </div>

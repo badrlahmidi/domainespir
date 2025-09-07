@@ -25,7 +25,6 @@ const POS: React.FC = () => {
   const [modalProduct, setModalProduct] = useState<Product | null>(null);
   const [modalProductTax, setModalProductTax] = useState<TaxRate | null>(null);
   
-  // ✅ AJOUT : État pour gérer la remise globale sur la commande
   const [globalDiscount, setGlobalDiscount] = useState(0);
 
   const { addOrder } = useOrders();
@@ -80,11 +79,9 @@ const POS: React.FC = () => {
 
   const clearCart = () => {
     setCart([]);
-    // ✅ AJOUT : Réinitialiser la remise globale en même temps que le panier
     setGlobalDiscount(0);
   };
 
-  // ✅ MODIFICATION : La fonction accepte et transmet maintenant la remise globale
   const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number) => {
     if (!selectedClient) {
       showNotification("Veuillez sélectionner un client.", 'error');
@@ -107,7 +104,6 @@ const POS: React.FC = () => {
   return (
     <>
       <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-6">
-        {/* Products Grid */}
         <div className="lg:w-3/4 bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col">
           <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">Produits</h2>
           
@@ -137,7 +133,6 @@ const POS: React.FC = () => {
           </div>
         </div>
 
-        {/* Order Summary */}
         <div className="lg:w-1/4 flex flex-col">
           <OrderSummary
             cart={cart}
@@ -157,6 +152,7 @@ const POS: React.FC = () => {
         onClose={() => setIsQuantityModalOpen(false)}
         product={modalProduct}
         tax={modalProductTax}
+        client={selectedClient}
         onAddToCart={handleAddToCart}
         existingItem={existingItemInCart}
       />

@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, ReactNode, useEffect } from
 import { useNotification } from './NotificationContext';
 import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
+import { ClientType } from '../types';
 
 export interface DocumentSettings {
   prefix: string;
@@ -16,7 +17,7 @@ export interface Settings {
   country: string;
   phone: string;
   email: string;
-  taxId: string; // N° ICE
+  taxId: string;
   companyLogoUrl: string;
   documentAccentColor: string;
   invoiceFooterText: string;
@@ -27,6 +28,7 @@ export interface Settings {
   deliveryNote: DocumentSettings;
   invoice: DocumentSettings;
   creditNote: DocumentSettings;
+  maxDiscountsByCategory: { [key in ClientType]?: number };
 }
 
 const defaultSettings: Settings = {
@@ -48,6 +50,10 @@ const defaultSettings: Settings = {
   deliveryNote: { prefix: 'BL-', counter: 101 },
   invoice: { prefix: 'FAC-', counter: 51 },
   creditNote: { prefix: 'AVR-', counter: 11 },
+  maxDiscountsByCategory: {
+    'Pharmacie': 15,
+    'Parapharmacie': 20
+  },
 };
 
 
@@ -68,8 +74,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
         const { data, error } = await supabase.from('settings').select('settings_data').eq('id', 1).single();
         if (data && data.settings_data) {
             setSettings({ ...defaultSettings, ...(data.settings_data as object) });
-        } else if (error && error.code === 'PGRST116') { // No rows found
-            // If no settings exist, create the first record
+        } else if (error && error.code === 'PGRST116') {
             await supabase.from('settings').insert({ id: 1, settings_data: defaultSettings as any });
         }
     };
@@ -77,7 +82,6 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (currentUser) {
       fetchSettings();
     } else {
-        // ✅ CORRECTION : Réinitialise les paramètres par défaut à la déconnexion
         setSettings(defaultSettings);
     }
   }, [currentUser]);

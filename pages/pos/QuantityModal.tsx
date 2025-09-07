@@ -1,20 +1,28 @@
-
 import React, { useState, useEffect } from 'react';
-import type { Product, CartItem, TaxRate } from '../../types';
+import type { Product, CartItem, TaxRate, Client } from '../../types';
 import { XMarkIcon } from '../../components/icons/Icons';
+import { useSettings } from '../../context/SettingsContext';
 
 interface QuantityModalProps {
   product: Product | null;
   tax: TaxRate | null;
+  client: Client | null;
   isOpen: boolean;
   onClose: () => void;
   onAddToCart: (item: CartItem) => void;
   existingItem?: CartItem | null;
 }
 
-const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, isOpen, onClose, onAddToCart, existingItem }) => {
+const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isOpen, onClose, onAddToCart, existingItem }) => {
+  const { settings } = useSettings();
   const [quantity, setQuantity] = useState(1);
   const [discount, setDiscount] = useState(0);
+
+  const maxDiscount = useMemo(() => {
+    if (!client || !settings.maxDiscountsByCategory) return 100;
+    const clientCategory = client.type;
+    return settings.maxDiscountsByCategory[clientCategory] ?? 100;
+  }, [client, settings.maxDiscountsByCategory]);
 
   useEffect(() => {
     if (isOpen && product) {
@@ -46,6 +54,11 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, isOpen, onC
   const availableStock = product.stock - product.reservedStock;
   const maxQuantity = existingItem ? availableStock + existingItem.quantity : availableStock;
 
+  const handleDiscountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = Number(e.target.value);
+      setDiscount(Math.max(0, Math.min(maxDiscount, value)));
+  };
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" onClick={onClose} role="dialog" aria-modal="true">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-sm m-4 p-6" onClick={e => e.stopPropagation()}>
@@ -76,11 +89,12 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, isOpen, onC
                     type="number"
                     id="discount"
                     value={discount}
-                    onChange={(e) => setDiscount(Math.max(0, Math.min(100, Number(e.target.value))))}
+                    onChange={handleDiscountChange}
                     min="0"
-                    max="100"
+                    max={maxDiscount}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
+                 <p className="text-xs text-gray-500 mt-1">Remise max. pour ce client: {maxDiscount}%</p>
             </div>
         </div>
 

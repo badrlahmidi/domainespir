@@ -8,12 +8,12 @@ import ConfirmationModal from '../../components/ConfirmationModal';
 
 const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
-	const { clients } = useClients(); 
-	const allCities = useMemo(() => [...new Set(clients.map(c => c.city))], [clients]);
+    const { clients } = useClients();
+    const allCities = useMemo(() => [...new Set(clients.map(c => c.city))], [clients]);
     const allClientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
 
     const { showNotification } = useNotification();
-    
+
     const initialNewUserState = { name: '', password: '', role: 'Commercial' as UserRole, email: '' };
     const [newUser, setNewUser] = useState(initialNewUserState);
     const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -28,7 +28,7 @@ const UserManagementPage: React.FC = () => {
             showNotification("Le nom, l'email et le mot de passe sont requis.", "error");
         }
     };
-    
+
     const handleUpdateUser = () => {
         if (editingUser) {
             updateUser(editingUser);
@@ -37,7 +37,7 @@ const UserManagementPage: React.FC = () => {
     };
 
     const roles: UserRole[] = ['Commercial', 'Reception', 'Gérant', 'Admin'];
-    
+
     const inputClass = "block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500";
 
     return (
@@ -62,17 +62,17 @@ const UserManagementPage: React.FC = () => {
                                         {editingUser?.id === user.id ? (
                                             <>
                                                 <td className="px-4 py-2 align-top">
-                                                    <input 
-                                                        type="text" 
-                                                        value={editingUser.name} 
-                                                        onChange={e => setEditingUser({...editingUser, name: e.target.value})} 
-                                                        className={inputClass} 
+                                                    <input
+                                                        type="text"
+                                                        value={editingUser.name}
+                                                        onChange={e => setEditingUser({...editingUser, name: e.target.value})}
+                                                        className={inputClass}
                                                     />
                                                 </td>
                                                 <td className="px-4 py-2 align-top">
-                                                    <select 
-                                                        value={editingUser.role} 
-                                                        onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})} 
+                                                    <select
+                                                        value={editingUser.role}
+                                                        onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})}
                                                         className={inputClass}
                                                     >
                                                         {roles.map(r => <option key={r} value={r}>{r}</option>)}
@@ -128,7 +128,7 @@ const UserManagementPage: React.FC = () => {
                                                     {user.assignedClientTypes?.join(', ')}
                                                 </td>
                                                 <td className="px-4 py-2 text-right">
-                                                    <button onClick={() => setEditingUser({...user, password: ''})} className="text-blue-500 hover:text-blue-700 mr-4" title="Modifier"><PencilSquareIcon className="h-5 w-5"/></button>
+                                                    <button onClick={() => setEditingUser(user)} className="text-blue-500 hover:text-blue-700 mr-4" title="Modifier"><PencilSquareIcon className="h-5 w-5"/></button>
                                                     <button onClick={() => setUserToDelete(user)} disabled={currentUser?.id === user.id} className="text-red-500 hover:text-red-700 disabled:text-gray-400 disabled:cursor-not-allowed" title="Supprimer"><TrashIcon className="h-5 w-5"/></button>
                                                 </td>
                                             </>

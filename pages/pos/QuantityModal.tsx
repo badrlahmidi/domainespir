@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import type { Product, CartItem, TaxRate, Client } from '../../types';
 import { XMarkIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';

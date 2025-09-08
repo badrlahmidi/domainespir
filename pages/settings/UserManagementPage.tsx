@@ -5,15 +5,16 @@ import { useAuth, User, UserRole } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
 import ConfirmationModal from '../../components/ConfirmationModal';
+import MultiSelectDropdown from '../../components/MultiSelectDropdown';
 
 const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
-    const { clients } = useClients();
-    const allCities = useMemo(() => [...new Set(clients.map(c => c.city))], [clients]);
+	const { clients } = useClients(); 
+	const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
     const allClientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
 
     const { showNotification } = useNotification();
-
+    
     const initialNewUserState = { name: '', password: '', role: 'Commercial' as UserRole, email: '' };
     const [newUser, setNewUser] = useState(initialNewUserState);
     const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -28,7 +29,7 @@ const UserManagementPage: React.FC = () => {
             showNotification("Le nom, l'email et le mot de passe sont requis.", "error");
         }
     };
-
+    
     const handleUpdateUser = () => {
         if (editingUser) {
             updateUser(editingUser);
@@ -37,7 +38,7 @@ const UserManagementPage: React.FC = () => {
     };
 
     const roles: UserRole[] = ['Commercial', 'Reception', 'Gérant', 'Admin'];
-
+    
     const inputClass = "block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500";
 
     return (
@@ -61,54 +62,38 @@ const UserManagementPage: React.FC = () => {
                                     <tr key={user.id} className="border-b dark:border-gray-700">
                                         {editingUser?.id === user.id ? (
                                             <>
-                                                <td className="px-4 py-2 align-top">
-                                                    <input
-                                                        type="text"
-                                                        value={editingUser.name}
-                                                        onChange={e => setEditingUser({...editingUser, name: e.target.value})}
-                                                        className={inputClass}
+                                                <td className="px-2 py-2 align-top">
+                                                    <input 
+                                                        type="text" 
+                                                        value={editingUser.name} 
+                                                        onChange={e => setEditingUser({...editingUser, name: e.target.value})} 
+                                                        className={inputClass} 
                                                     />
                                                 </td>
-                                                <td className="px-4 py-2 align-top">
-                                                    <select
-                                                        value={editingUser.role}
-                                                        onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})}
+                                                <td className="px-2 py-2 align-top">
+                                                    <select 
+                                                        value={editingUser.role} 
+                                                        onChange={e => setEditingUser({...editingUser, role: e.target.value as UserRole})} 
                                                         className={inputClass}
                                                     >
                                                         {roles.map(r => <option key={r} value={r}>{r}</option>)}
                                                     </select>
                                                 </td>
-                                                <td className="px-4 py-2 align-top">
-                                                    <div>
-                                                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Villes</label>
-                                                        <select
-                                                            multiple
-                                                            value={editingUser.assignedCities || []}
-                                                            onChange={(e) => {
-                                                                const selected = Array.from(e.target.selectedOptions, option => option.value);
-                                                                setEditingUser({...editingUser, assignedCities: selected});
-                                                            }}
-                                                            className={`${inputClass} h-24`}
-                                                        >
-                                                            {allCities.map(city => <option key={city} value={city}>{city}</option>)}
-                                                        </select>
-                                                    </div>
+                                                <td className="px-2 py-2 align-top min-w-[200px]">
+                                                    <MultiSelectDropdown
+                                                        label="Villes"
+                                                        options={allCities}
+                                                        selectedOptions={editingUser.assignedCities || []}
+                                                        onChange={(selected) => setEditingUser({...editingUser, assignedCities: selected})}
+                                                    />
                                                 </td>
-                                                <td className="px-4 py-2 align-top">
-                                                    <div>
-                                                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Types</label>
-                                                        <select
-                                                            multiple
-                                                            value={editingUser.assignedClientTypes || []}
-                                                            onChange={(e) => {
-                                                                const selected = Array.from(e.target.selectedOptions, option => option.value as ClientType);
-                                                                setEditingUser({...editingUser, assignedClientTypes: selected});
-                                                            }}
-                                                            className={`${inputClass} h-24`}
-                                                        >
-                                                            {allClientTypes.map(type => <option key={type} value={type}>{type}</option>)}
-                                                        </select>
-                                                    </div>
+                                                <td className="px-2 py-2 align-top min-w-[200px]">
+                                                    <MultiSelectDropdown
+                                                        label="Types"
+                                                        options={allClientTypes}
+                                                        selectedOptions={editingUser.assignedClientTypes || []}
+                                                        onChange={(selected) => setEditingUser({...editingUser, assignedClientTypes: selected as ClientType[]})}
+                                                    />
                                                 </td>
                                                 <td className="px-4 py-2 text-right align-top">
                                                     <div className="flex gap-2">

@@ -37,7 +37,7 @@ const POS: React.FC = () => {
       return clients;
     }
 
-    const assignedCities = currentUser.assignedCities || [];
+    const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
     const assignedTypes = currentUser.assignedClientTypes || [];
     
     if (assignedCities.length === 0 && assignedTypes.length === 0) {
@@ -45,7 +45,7 @@ const POS: React.FC = () => {
     }
 
     return clients.filter(client => {
-      const inAssignedCity = assignedCities.includes(client.city);
+      const inAssignedCity = assignedCities.includes(client.city.toLowerCase().trim());
       const inAssignedType = assignedTypes.includes(client.type);
       return inAssignedCity || inAssignedType;
     });

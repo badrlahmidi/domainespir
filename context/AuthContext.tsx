@@ -28,6 +28,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const mapProfileDataToUser = (profile: any): User => ({
+  id: profile.id,
+  name: profile.name,
+  role: profile.role,
+  assignedCities: profile.assigned_cities || [],
+  assignedClientTypes: profile.assigned_client_types || [],
+});
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -39,8 +47,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const { data, error } = await supabase.from('profiles').select('*');
     if (error) {
         console.error("Error fetching user profiles:", error.message);
-    } else {
-        setUsers(data as User[]);
+    } else if (data) {
+        setUsers(data.map(mapProfileDataToUser));
     }
   };
 
@@ -64,7 +72,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             await supabase.auth.signOut();
             setCurrentUser(null);
           } else {
-            setCurrentUser(profile as User);
+            setCurrentUser(mapProfileDataToUser(profile));
             if (['Admin', 'Gérant'].includes((profile as User).role)) {
                 await fetchAllUsers();
             }
@@ -122,7 +130,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return false;
     }
 
-    setCurrentUser(profile as User);
+    setCurrentUser(mapProfileDataToUser(profile));
     if (['Admin', 'Gérant'].includes(profile.role)) {
         await fetchAllUsers();
     }

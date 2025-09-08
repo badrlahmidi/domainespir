@@ -36,17 +36,29 @@ const ClientList: React.FC = () => {
     if (!matchesFilters) return false;
 
     if (currentUser && currentUser.role === 'Commercial') {
-        const assignedCities = currentUser.assignedCities || [];
+        const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
         const assignedTypes = currentUser.assignedClientTypes || [];
+        
+        const hasCityAssignment = assignedCities.length > 0;
+        const hasTypeAssignment = assignedTypes.length > 0;
 
-        if (assignedCities.length === 0 && assignedTypes.length === 0) {
+        if (!hasCityAssignment && !hasTypeAssignment) {
             return false;
         }
 
-        const inAssignedCity = assignedCities.includes(client.city);
-        const inAssignedType = assignedTypes.includes(client.type);
+        const inAssignedCity = hasCityAssignment ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
+        const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.type) : false;
 
-        return inAssignedCity || inAssignedType;
+        if (hasCityAssignment && hasTypeAssignment) {
+            return inAssignedCity && inAssignedType;
+        }
+        if (hasCityAssignment) {
+            return inAssignedCity;
+        }
+        if (hasTypeAssignment) {
+            return inAssignedType;
+        }
+        return false;
     }
 
     return true;

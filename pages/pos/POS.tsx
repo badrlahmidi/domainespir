@@ -40,14 +40,27 @@ const POS: React.FC = () => {
     const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
     const assignedTypes = currentUser.assignedClientTypes || [];
     
-    if (assignedCities.length === 0 && assignedTypes.length === 0) {
-      return [];
+    const hasCityAssignment = assignedCities.length > 0;
+    const hasTypeAssignment = assignedTypes.length > 0;
+
+    if (!hasCityAssignment && !hasTypeAssignment) {
+        return [];
     }
 
     return clients.filter(client => {
-      const inAssignedCity = assignedCities.includes(client.city.toLowerCase().trim());
-      const inAssignedType = assignedTypes.includes(client.type);
-      return inAssignedCity || inAssignedType;
+      const inAssignedCity = hasCityAssignment ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
+      const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.type) : false;
+
+      if (hasCityAssignment && hasTypeAssignment) {
+        return inAssignedCity && inAssignedType;
+      }
+      if (hasCityAssignment) {
+        return inAssignedCity;
+      }
+      if (hasTypeAssignment) {
+        return inAssignedType;
+      }
+      return false;
     });
   }, [clients, currentUser]);
 

@@ -117,22 +117,18 @@ const ViewOrderDetail: React.FC = () => {
     }
     
     const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const subtotalAfterItemDiscounts = order.items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0);
-    const totalItemDiscount = subtotalHTBeforeDiscount - subtotalAfterItemDiscounts;
-    const globalDiscountAmount = subtotalAfterItemDiscounts * ((order.globalDiscount || 0) / 100);
+    const totalDiscountAmount = subtotalHTBeforeDiscount - order.subtotal;
 
     const documentInfo = [
-        { label: 'Commande N°', value: order.id },
-        { label: 'Date', value: order.date },
-        { label: 'Commercial', value: order.salesperson },
+        { label: 'Bon de Commande N°', value: order.id },
+        { label: 'Date de Commande', value: order.date },
     ];
     
     const totals = [
-        { label: 'Sous-total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
-        ...(totalItemDiscount > 0 ? [{ label: 'Remise sur Articles', value: `- ${totalItemDiscount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
-        ...(order.globalDiscount > 0 ? [{ label: `Remise Globale (${order.globalDiscount}%)`, value: `- ${globalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
-        { label: 'Total HT après remise', value: order.subtotal.toFixed(2) + ' MAD', isBold: true },
-        { label: 'Total TVA', value: `${order.taxTotal.toFixed(2)} MAD` },
+        { label: 'Total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
+        ...(totalDiscountAmount > 0 ? [{ label: 'Remise', value: `- ${totalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
+        { label: 'Net Commercial', value: order.subtotal.toFixed(2) + ' MAD', isBold: true },
+        { label: 'TVA (20%)', value: `${order.taxTotal.toFixed(2)} MAD` },
         { label: 'Total TTC', value: `${order.total.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-lg' },
     ];
 
@@ -173,11 +169,10 @@ const ViewOrderDetail: React.FC = () => {
                 <table className="w-full text-sm text-left text-gray-500">
                     <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
                         <tr>
-                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Article</th>
-                            <th scope="col" className="px-6 py-3 text-center">Quantité</th>
-                            <th scope="col" className="px-6 py-3 text-right">Prix Unitaire HT</th>
-                            <th scope="col" className="px-6 py-3 text-right">Remise</th>
-                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Total Ligne HT</th>
+                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Désignation</th>
+                            <th scope="col" className="px-6 py-3 text-center">Qté</th>
+                            <th scope="col" className="px-6 py-3 text-right">PU H.T (DH)</th>
+                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant H.T (DH)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -185,9 +180,8 @@ const ViewOrderDetail: React.FC = () => {
                             <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
                                 <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
                                 <td className="px-6 py-4 text-center">{item.quantity}</td>
-                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)} MAD</td>
-                                <td className="px-6 py-4 text-right text-red-500">{item.discount > 0 ? `${item.discount}%` : '-'}</td>
-                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)} MAD</td>
+                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
+                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
                             </tr>
                         ))}
                     </tbody>

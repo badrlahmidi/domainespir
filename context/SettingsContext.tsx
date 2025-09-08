@@ -17,7 +17,11 @@ export interface Settings {
   country: string;
   phone: string;
   email: string;
-  taxId: string;
+  website: string;
+  taxId: string; // IF
+  rc: string;
+  patente: string;
+  cnss: string;
   companyLogoUrl: string;
   documentAccentColor: string;
   invoiceFooterText: string;
@@ -32,18 +36,22 @@ export interface Settings {
 }
 
 const defaultSettings: Settings = {
-  companyName: 'Domaine Spiruline',
-  address: 'Route de la Plage, Km 5',
-  city: 'Essaouira',
-  postalCode: '44000',
+  companyName: 'Nutrilair SARL',
+  address: 'Appt n°6, RDC, Groupe 64, Hay Annajah, Tamesna',
+  city: 'Témara',
+  postalCode: '',
   country: 'Maroc',
-  phone: '+212 6 00 00 00 00',
-  email: 'contact@domainespiruline.com',
-  taxId: 'ICE000123456',
-  companyLogoUrl: 'https://domainespiruline.com/wp-content/uploads/2019/04/domaine-spiruline-logo-voosher-010909-300x133.png',
+  phone: '+212 (0)5 37 619 719',
+  email: 'contact@nutrilair.com',
+  website: 'www.nutrilair.com',
+  rc: '77231',
+  patente: '26220110',
+  taxId: '3378718',
+  cnss: '8129753',
+  companyLogoUrl: 'https://i.ibb.co/HDDng9BV/logo-nutrilair.png',
   documentAccentColor: '#a3c139',
-  invoiceFooterText: "Merci pour votre confiance. Paiement à 30 jours.",
-  deliveryNoteFooterText: "Veuillez vérifier la marchandise à la réception. Aucune réclamation ne sera acceptée après le départ de notre livreur.",
+  invoiceFooterText: "Arrêtée la présente facture à la somme de :",
+  deliveryNoteFooterText: "Cachet et Signature",
   bankDetails: "Banque: Attijariwafa Bank\nRIB: 123 456 7890 1234 5678 9012 34\nSWIFT: BCMAMAMC",
   paymentMethods: ['Virement', 'Chèque', 'Espèces'],
   order: { prefix: 'CMD-', counter: 1001 },

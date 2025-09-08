@@ -46,9 +46,7 @@ const DocumentWrapper: React.FC<DocumentWrapperProps> = ({
             <div className="a4-page" id="printable-document">
                 <header className="flex justify-between items-start pb-8 border-b-2" style={{ borderColor: accentColor }}>
                     <div className="w-1/2">
-                        {settings.companyLogoUrl && <img src={settings.companyLogoUrl} alt="Company Logo" className="h-16 max-w-full object-contain" />}
-                        <h2 className="text-2xl font-bold mt-4" style={{ color: accentColor }}>{settings.companyName}</h2>
-                        <p className="text-xs text-gray-500 whitespace-pre-line">{`${settings.address}\n${settings.city}, ${settings.postalCode}, ${settings.country}`}</p>
+                        {settings.companyLogoUrl && <img src={settings.companyLogoUrl} alt="Company Logo" className="h-20 max-w-full object-contain" />}
                     </div>
                     <div className="w-1/2 text-right">
                         <h1 className="text-4xl font-bold uppercase" style={{ color: accentColor }}>{title}</h1>
@@ -67,12 +65,9 @@ const DocumentWrapper: React.FC<DocumentWrapperProps> = ({
 
                 <section className="my-8">
                     <div className="w-1/2">
-                        <h3 className="text-sm font-semibold uppercase text-gray-500" style={{ color: accentColor }}>Facturé à</h3>
+                        <h3 className="text-sm font-semibold uppercase text-gray-500" style={{ color: accentColor }}>Client</h3>
                         <p className="font-bold text-lg text-gray-800 dark:text-white">{client.name}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">{client.contactPerson || ''}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">{client.email || ''}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">{client.phone}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">{client.city}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">Ville: {client.city}</p>
                     </div>
                 </section>
                 
@@ -92,22 +87,22 @@ const DocumentWrapper: React.FC<DocumentWrapperProps> = ({
                         </div>
                     </div>
                 </section>
+                
+                {footerText && <p className="text-sm text-gray-600 my-4">{footerText}</p>}
 
                 {signatureSection && (
-                    <section className="my-16 pt-16 flex justify-between text-center">
+                    <section className="my-16 pt-16 flex justify-end text-center">
                         <div>
-                            <p className="border-t border-gray-400 pt-2 px-8">Signature Client</p>
-                        </div>
-                        <div>
-                            <p className="border-t border-gray-400 pt-2 px-8">Cachet et Signature</p>
+                            <p className="border-t border-gray-400 pt-2 px-8">{settings.deliveryNoteFooterText}</p>
                         </div>
                     </section>
                 )}
                 
                 <footer className="mt-auto pt-8 text-xs text-center text-gray-500 border-t">
-                    {footerText && <p className="whitespace-pre-line mb-4">{footerText}</p>}
-                    {bankDetails && <p className="whitespace-pre-line mb-4">{bankDetails}</p>}
-                    <p>{`${settings.companyName} - ${settings.address}, ${settings.city} - Tel: ${settings.phone} - Email: ${settings.email} - ICE: ${settings.taxId}`}</p>
+                    <p className="font-semibold">{settings.companyName}</p>
+                    <p>{`${settings.address}, ${settings.city}, ${settings.country}`}</p>
+                    <p>Tél: {settings.phone} - Site Web: {settings.website} - Email: {settings.email}</p>
+                    <p>RC: {settings.rc} - Patente: {settings.patente} - IF: {settings.taxId} - CNSS: {settings.cnss}</p>
                 </footer>
             </div>
         </div>

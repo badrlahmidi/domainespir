@@ -7,13 +7,11 @@ import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import { useOrders } from '../../context/OrderContext'; 
 
 const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { getInvoiceById, addPaymentToInvoice } = useInvoices();
-	const { getOrderById } = useOrders(); 
     const { settings } = useSettings();
     
     const invoice = getInvoiceById(id!);
@@ -56,6 +54,14 @@ const ViewInvoice: React.FC = () => {
         
         pdf.output('dataurlnewwindow');
     };
+    
+    const handleAddPayment = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (paymentAmount > 0 && paymentMethod && invoice) {
+            addPaymentToInvoice(invoice.id, { amount: paymentAmount, method: paymentMethod });
+            setPaymentAmount(0);
+        }
+    };
 
     if (!invoice) {
         return <div className="text-center p-10">Facture non trouvée.</div>;
@@ -63,31 +69,25 @@ const ViewInvoice: React.FC = () => {
 
     const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
     const balance = invoice.total - totalPaid;
-
-    // ✅ CORRECTION : Calculs détaillés pour les remises sur la facture
-    const linkedOrders = invoice.orderIds.map(orderId => getOrderById(orderId)).filter(Boolean);
-    const subtotalHTBeforeDiscount = linkedOrders.reduce((sum, order) => sum + order!.items.reduce((acc, item) => acc + (item.price * item.quantity), 0), 0);
-    const subtotalAfterItemDiscounts = linkedOrders.reduce((sum, order) => sum + order!.items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0), 0);
-    const totalItemDiscount = subtotalHTBeforeDiscount - subtotalAfterItemDiscounts;
-    // Note: Pour une facture fusionnée, le % de remise globale peut être une moyenne. On calcule simplement le montant.
-    const globalDiscountAmount = subtotalAfterItemDiscounts - invoice.subtotal;
-
+    
+    const subtotalHTBeforeDiscount = invoice.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
 
     const documentInfo = [
-        { label: 'Facture N°', value: invoice.id },
+        { label: 'Fact n°', value: invoice.id },
+        { label: 'Réf. BL', value: invoice.deliveryNoteId || '-' },
+        { label: 'Réf. BC', value: invoice.orderIds.join(', ') },
         { label: 'Date', value: invoice.date },
-        { label: 'Échéance', value: invoice.dueDate },
     ];
     
     const totals = [
         { label: 'Total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
-        ...(totalItemDiscount > 0 ? [{ label: 'Remise sur Articles', value: `- ${totalItemDiscount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
-        ...(globalDiscountAmount > 0 ? [{ label: `Remise Globale`, value: `- ${globalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
-        { label: 'Total HT après remise', value: invoice.subtotal.toFixed(2) + ' MAD', isBold: true },
-        { label: 'Total TVA', value: invoice.taxTotal.toFixed(2) + ' MAD' },
-        { label: 'Total TTC', value: `${invoice.total.toFixed(2)} MAD`, isBold: true, className: 'text-lg'},
-        { label: 'Total Payé', value: `- ${totalPaid.toFixed(2)} MAD`, className: 'text-lime-600' },
-        { label: 'Solde Dû', value: `${balance.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-red-600 text-lg' },
+        ...(totalDiscountAmount > 0 ? [{ label: 'Remise', value: `- ${totalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
+        { label: 'Net Commercial', value: invoice.subtotal.toFixed(2) + ' MAD', isBold: true },
+        { label: 'TVA (20%)', value: invoice.taxTotal.toFixed(2) + ' MAD' },
+        { label: 'Total Net à payer', value: `${invoice.total.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-lg'},
+        ...(totalPaid > 0 ? [{ label: 'Total Payé', value: `- ${totalPaid.toFixed(2)} MAD`, className: 'text-lime-600' }] : []),
+        ...(balance > 0 && totalPaid > 0 ? [{ label: 'Solde Dû', value: `${balance.toFixed(2)} MAD`, isBold: true, className: 'text-red-600' }] : []),
     ];
 
     return (
@@ -118,22 +118,20 @@ const ViewInvoice: React.FC = () => {
                 <table className="w-full text-sm text-left text-gray-500">
                     <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
                         <tr>
-                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Article</th>
+                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Référence</th>
+                            <th scope="col" className="px-6 py-3">Désignation</th>
                             <th scope="col" className="px-6 py-3 text-center">Qté</th>
-                            <th scope="col" className="px-6 py-3 text-right">Prix U. HT</th>
-                            <th scope="col" className="px-6 py-3 text-right">Remise</th>
-                            <th scope="col" className="px-6 py-3 text-center">TVA (%)</th>
-                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Total HT</th>
+                            <th scope="col" className="px-6 py-3 text-right">PU (HT)</th>
+                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant (HT)</th>
                         </tr>
                     </thead>
                     <tbody>
                         {invoice.items.map(item => (
                             <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                <td className="px-6 py-4">{item.id}</td>
                                 <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
                                 <td className="px-6 py-4 text-center">{item.quantity}</td>
                                 <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
-                                <td className="px-6 py-4 text-right">{item.discount > 0 ? `${item.discount}%` : '-'}</td>
-                                <td className="px-6 py-4 text-center">{item.taxRate}%</td>
                                 <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
                             </tr>
                         ))}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import type { Product, CartItem, Client, TaxRate } from '../../types';
 import ProductCard from './ProductCard';
 import OrderSummary from './OrderSummary';
@@ -31,11 +31,32 @@ const POS: React.FC = () => {
   const { currentUser } = useAuth();
   const { showNotification } = useNotification();
 
-  useEffect(() => {
-    if (!selectedClient && clients.length > 0) {
-      setSelectedClient(clients[0]);
+  const clientsForCommercial = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role !== 'Commercial') {
+      return clients;
     }
-  }, [clients, selectedClient]);
+
+    const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase()) || [];
+    const assignedTypes = currentUser.assignedClientTypes || [];
+    
+    if (assignedCities.length === 0 && assignedTypes.length === 0) {
+      return [];
+    }
+
+    return clients.filter(client => {
+      const inAssignedCity = assignedCities.includes(client.city.toLowerCase());
+      const inAssignedType = assignedTypes.includes(client.type);
+      return inAssignedCity || inAssignedType;
+    });
+  }, [clients, currentUser]);
+
+
+  useEffect(() => {
+    if (!selectedClient && clientsForCommercial.length > 0) {
+      setSelectedClient(clientsForCommercial[0]);
+    }
+  }, [clientsForCommercial, selectedClient]);
 
   const handleProductSelect = (product: Product) => {
     const availableStock = product.stock - product.reservedStock;
@@ -159,7 +180,7 @@ const POS: React.FC = () => {
       <ClientSearchModal 
         isOpen={isClientModalOpen}
         onClose={() => setIsClientModalOpen(false)}
-        clients={clients}
+        clients={clientsForCommercial}
         onSelectClient={setSelectedClient}
       />
     </>

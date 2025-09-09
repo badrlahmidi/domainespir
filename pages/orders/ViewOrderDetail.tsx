@@ -81,8 +81,10 @@ const ViewOrderDetail: React.FC = () => {
         if (!order) return;
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
 
-        // Header
+        doc.addImage(settings.companyLogoUrl, 'PNG', 14, 15, 50, 20);
+
         doc.setFontSize(22);
         doc.setTextColor(settings.documentAccentColor);
         doc.text("BON DE COMMANDE", pageWidth - 14, 22, { align: 'right' });
@@ -90,8 +92,8 @@ const ViewOrderDetail: React.FC = () => {
         doc.setTextColor(40);
         doc.text(`Bon de Commande N°: ${order.id}`, pageWidth - 14, 30, { align: 'right' });
         doc.text(`Date de Commande: ${order.date}`, pageWidth - 14, 35, { align: 'right' });
+        doc.text(`Commercial: ${order.salesperson}`, pageWidth - 14, 40, { align: 'right' });
 
-        // Client Info
         doc.setFontSize(10);
         doc.setTextColor(settings.documentAccentColor);
         doc.text("CLIENT", 14, 50);
@@ -101,7 +103,6 @@ const ViewOrderDetail: React.FC = () => {
         doc.setFontSize(10).setFont(undefined, 'normal');
         doc.text(`Ville: ${order.client.city}`, 14, 61);
 
-        // Table
         const tableColumn = ["Désignation", "Qté", "PU H.T (DH)", "% Remise", "Montant Remise", "Montant H.T"];
         const tableRows = order.items.map(item => {
             const itemTotal = item.price * item.quantity;
@@ -124,7 +125,6 @@ const ViewOrderDetail: React.FC = () => {
             headStyles: { fillColor: settings.documentAccentColor }
         });
 
-        // Totals
         const finalY = (doc as any).lastAutoTable.finalY;
         const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
         const totalDiscountAmount = subtotalHTBeforeDiscount - order.subtotal;
@@ -150,6 +150,16 @@ const ViewOrderDetail: React.FC = () => {
         doc.text(`Total TTC:`, 150, finalY + 30, { align: 'right' });
         doc.text(`${order.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
         
+        const footerY = pageHeight - 20;
+        doc.setFontSize(8).setTextColor(100);
+        const footerLine1 = `${settings.companyName} - ${settings.address}, ${settings.city}, ${settings.country}`;
+        const footerLine2 = `Tél: ${settings.phone} - Site Web: ${settings.website} - Email: ${settings.email}`;
+        const footerLine3 = `RC: ${settings.rc} - Patente: ${settings.patente} - IF: ${settings.taxId} - CNSS: ${settings.cnss}`;
+        doc.line(14, footerY - 2, pageWidth - 14, footerY - 2);
+        doc.text(footerLine1, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(footerLine2, pageWidth / 2, footerY + 5, { align: 'center' });
+        doc.text(footerLine3, pageWidth / 2, footerY + 10, { align: 'center' });
+
         doc.output('dataurlnewwindow');
     };
 
@@ -175,6 +185,7 @@ const ViewOrderDetail: React.FC = () => {
     const documentInfo = [
         { label: 'Bon de Commande N°', value: order.id },
         { label: 'Date de Commande', value: order.date },
+        { label: 'Commercial', value: order.salesperson },
     ];
     
     const totals = [

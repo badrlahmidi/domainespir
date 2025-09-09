@@ -23,8 +23,10 @@ const ViewInvoice: React.FC = () => {
         if (!invoice) return;
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
 
-        // Header
+        doc.addImage(settings.companyLogoUrl, 'PNG', 14, 15, 50, 20);
+
         doc.setFontSize(22);
         doc.setTextColor(settings.documentAccentColor);
         doc.text("FACTURE", pageWidth - 14, 22, { align: 'right' });
@@ -35,8 +37,6 @@ const ViewInvoice: React.FC = () => {
         doc.text(`Réf. BC: ${invoice.orderIds.join(', ')}`, pageWidth - 14, 40, { align: 'right' });
         doc.text(`Date: ${invoice.date}`, pageWidth - 14, 45, { align: 'right' });
 
-
-        // Client Info
         doc.setFontSize(10);
         doc.setTextColor(settings.documentAccentColor);
         doc.text("CLIENT", 14, 50);
@@ -44,10 +44,9 @@ const ViewInvoice: React.FC = () => {
         doc.setFontSize(12).setFont(undefined, 'bold');
         doc.text(invoice.client.name, 14, 56);
         doc.setFontSize(10).setFont(undefined, 'normal');
-        doc.text(`ICE: -`, 14, 61); // Placeholder for client ICE if available
+        doc.text(`ICE: -`, 14, 61); // Placeholder for client ICE
         doc.text(`Ville: ${invoice.client.city}`, 14, 66);
 
-        // Table
         const tableColumn = ["Référence", "Désignation", "Qté", "PU (HT)", "Montant (HT)"];
         const tableRows = invoice.items.map(item => [
             item.id,
@@ -68,7 +67,6 @@ const ViewInvoice: React.FC = () => {
         const subtotalHTBeforeDiscount = invoice.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
         const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
 
-        // Totals
         doc.setFontSize(10);
         doc.text(`Total HT:`, 150, finalY + 10, { align: 'right' });
         doc.text(`${subtotalHTBeforeDiscount.toFixed(2)} MAD`, pageWidth - 14, finalY + 10, { align: 'right' });
@@ -90,10 +88,18 @@ const ViewInvoice: React.FC = () => {
         doc.text(`Total Net à payer:`, 150, finalY + 30, { align: 'right' });
         doc.text(`${invoice.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
         
-        // Footer Text
         doc.setFontSize(10).setFont(undefined, 'normal');
         doc.text(settings.invoiceFooterText, 14, finalY + 40);
 
+        const footerY = pageHeight - 20;
+        doc.setFontSize(8).setTextColor(100);
+        const footerLine1 = `${settings.companyName} - ${settings.address}, ${settings.city}, ${settings.country}`;
+        const footerLine2 = `Tél: ${settings.phone} - Site Web: ${settings.website} - Email: ${settings.email}`;
+        const footerLine3 = `RC: ${settings.rc} - Patente: ${settings.patente} - IF: ${settings.taxId} - CNSS: ${settings.cnss}`;
+        doc.line(14, footerY - 2, pageWidth - 14, footerY - 2);
+        doc.text(footerLine1, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(footerLine2, pageWidth / 2, footerY + 5, { align: 'center' });
+        doc.text(footerLine3, pageWidth / 2, footerY + 10, { align: 'center' });
 
         doc.output('dataurlnewwindow');
     };

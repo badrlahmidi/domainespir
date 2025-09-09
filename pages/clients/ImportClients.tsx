@@ -4,7 +4,6 @@ import * as XLSX from 'xlsx';
 import { useClients, NewClient } from '../../context/ClientContext';
 import { useNotification } from '../../context/NotificationContext';
 import { DocumentArrowUpIcon } from '../../components/icons/Icons';
-import type { ClientType } from '../../types';
 
 const ImportClients: React.FC = () => {
   const [importedClients, setImportedClients] = useState<NewClient[]>([]);
@@ -24,21 +23,27 @@ const ImportClients: React.FC = () => {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json<any>(worksheet);
 
-        const requiredFields = ['name', 'phone', 'city', 'type'];
+        const requiredFields = ['nom', 'categorie', 'ville', 'telephone'];
         const clientsData: NewClient[] = json.map((row, index) => {
             for(const field of requiredFields) {
-                if(!row[field]) {
+                if(row[field] === undefined || row[field] === null) {
                     throw new Error(`Champ manquant '${field}' à la ligne ${index + 2}`);
                 }
             }
             return {
-                name: row.name,
-                email: row.email || undefined,
-                phone: String(row.phone),
-                city: row.city,
-                type: row.type as ClientType,
-                contactPerson: row.contactPerson || undefined,
-                notes: row.notes || undefined,
+                name: row.nom,
+                type: row.categorie,
+                city: row.ville,
+                phone: String(row.telephone),
+                email: row.email || '',
+                contactPerson: row.contact_principal,
+                notes: row.notes,
+                manager_name: row.nom_gerant,
+                manager_phone: String(row.telephone_gerant || ''),
+                buyer_1_name: row.nom_acheteur1,
+                buyer_1_phone: String(row.telephone_acheteur1 || ''),
+                buyer_2_name: row.nom_acheteur2,
+                buyer_2_phone: String(row.telephone_acheteur2 || ''),
             };
         });
         setImportedClients(clientsData);
@@ -79,13 +84,19 @@ const ImportClients: React.FC = () => {
   
   const downloadTemplate = () => {
     const templateData = [{
-        name: 'Exemple Client',
-        contactPerson: 'M. Exemple',
-        email: 'exemple@mail.com',
-        phone: '0601020304',
-        city: 'Casablanca',
-        type: 'Pharmacie',
-        notes: 'Ceci est une note exemple.'
+        nom: 'Pharmacie Exemple',
+        categorie: 'Pharmacie',
+        ville: 'Casablanca',
+        telephone: '0522000000',
+        email: 'contact@pharmacie.ma',
+        contact_principal: 'Dr. Dupont',
+        nom_gerant: 'Mr. Martin',
+        telephone_gerant: '0661000000',
+        nom_acheteur1: 'Mme. Alaoui',
+        telephone_acheteur1: '0662000000',
+        nom_acheteur2: 'Mr. Bennis',
+        telephone_acheteur2: '0663000000',
+        notes: 'Informations additionnelles ici'
     }];
     const worksheet = XLSX.utils.json_to_sheet(templateData);
     const workbook = XLSX.utils.book_new();
@@ -99,7 +110,7 @@ const ImportClients: React.FC = () => {
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">Pour garantir que les données sont importées correctement, veuillez utiliser notre modèle Excel.</p>
+        <p className="text-gray-600 dark:text-gray-300 mb-4">Pour garantir que les données sont importées correctement, veuillez utiliser notre modèle Excel. Les colonnes obligatoires sont : nom, categorie, ville, telephone.</p>
         <button onClick={downloadTemplate} className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700">
             Télécharger le modèle
         </button>
@@ -122,30 +133,24 @@ const ImportClients: React.FC = () => {
 
       {importedClients.length > 0 && (
         <div className="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Aperçu des données à importer</h2>
+          <h2 className="text-xl font-semibold mb-4">Aperçu des données à importer ({importedClients.length})</h2>
           <div className="overflow-x-auto max-h-96">
             <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
               <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                 <tr>
                   <th className="px-4 py-2">Nom</th>
-                  <th className="px-4 py-2">Contact Principal</th>
-                  <th className="px-4 py-2">Email</th>
-                  <th className="px-4 py-2">Téléphone</th>
                   <th className="px-4 py-2">Ville</th>
-                  <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Notes</th>
+                  <th className="px-4 py-2">Gérant</th>
+                  <th className="px-4 py-2">Acheteur 1</th>
                 </tr>
               </thead>
               <tbody>
                 {importedClients.map((client, index) => (
                   <tr key={index} className="border-b dark:border-gray-700">
                     <td className="px-4 py-2">{client.name}</td>
-                    <td className="px-4 py-2">{client.contactPerson}</td>
-                    <td className="px-4 py-2">{client.email}</td>
-                    <td className="px-4 py-2">{client.phone}</td>
                     <td className="px-4 py-2">{client.city}</td>
-                    <td className="px-4 py-2">{client.type}</td>
-                    <td className="px-4 py-2">{client.notes}</td>
+                    <td className="px-4 py-2">{client.manager_name}</td>
+                    <td className="px-4 py-2">{client.buyer_1_name}</td>
                   </tr>
                 ))}
               </tbody>

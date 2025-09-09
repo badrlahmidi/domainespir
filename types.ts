@@ -39,6 +39,12 @@ export interface Client {
   contactPerson?: string;
   notes?: string;
   creationDate: string;
+  manager_name?: string;
+  manager_phone?: string;
+  buyer_1_name?: string;
+  buyer_1_phone?: string;
+  buyer_2_name?: string;
+  buyer_2_phone?: string;
 }
 
 export interface CartItem extends Product {
@@ -111,6 +117,7 @@ export interface Invoice {
   total: number;
   status: InvoiceStatus;
   payments: Payment[];
+  deliveryNoteId?: string;
 }
 
 export type CreditNoteStatus = 'Ouvert' | 'Utilisé' | 'Remboursé';

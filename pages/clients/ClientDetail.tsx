@@ -7,7 +7,6 @@ import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
 import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
 import { Order, Invoice, DeliveryNote } from '../../types';
 
-// Stat Card component
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType; color: string }> = ({ title, value, icon: Icon, color }) => (
   <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center">
     <div className={`p-3 rounded-full mr-4 ${color}`}>
@@ -20,7 +19,6 @@ const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType
   </div>
 );
 
-// Tab component
 const Tab: React.FC<{ title: string, count: number, active: boolean, onClick: () => void }> = ({ title, count, active, onClick }) => (
     <button
         onClick={onClick}
@@ -134,6 +132,17 @@ const ClientDetail: React.FC = () => {
             </div>
         )
     }
+    
+    const ContactInfo: React.FC<{title: string, name?: string, phone?: string}> = ({title, name, phone}) => {
+        if (!name && !phone) return null;
+        return (
+            <div>
+                <p className="font-semibold text-gray-600 dark:text-gray-400">{title}</p>
+                <p className="text-gray-800 dark:text-white">{name || '-'}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{phone || '-'}</p>
+            </div>
+        );
+    };
 
     return (
         <div className="container mx-auto space-y-6">
@@ -147,7 +156,6 @@ const ClientDetail: React.FC = () => {
                 </button>
             </div>
             
-            {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                  <StatCard title="Chiffre d'affaires total" value={`${totalRevenue.toFixed(2)} MAD`} icon={CurrencyDollarIcon} color="bg-lime-500" />
                  <StatCard title="Commandes totales" value={clientOrders.length.toString()} icon={ShoppingCartIcon} color="bg-blue-500" />
@@ -157,13 +165,20 @@ const ClientDetail: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-1 bg-white dark:bg-gray-800 rounded-lg shadow p-6 h-fit">
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4 border-b pb-2">Coordonnées</h2>
-                    <div className="space-y-2 text-sm">
-                        <p><strong className="text-gray-600 dark:text-gray-400">Contact:</strong> {client.contactPerson || '-'}</p>
-                        <p><strong className="text-gray-600 dark:text-gray-400">Email:</strong> {client.email || '-'}</p>
-                        <p><strong className="text-gray-600 dark:text-gray-400">Téléphone:</strong> {client.phone}</p>
-                        <p className="mt-2"><strong className="text-gray-600 dark:text-gray-400">Notes:</strong></p>
-                        <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-2 rounded text-gray-700 dark:text-gray-300 max-h-40 overflow-y-auto">
-                            {client.notes || 'Aucune note.'}
+                    <div className="space-y-4 text-sm">
+                        <ContactInfo title="Contact Principal" name={client.contactPerson} phone={client.phone} />
+                        <ContactInfo title="Gérant" name={client.manager_name} phone={client.manager_phone} />
+                        <ContactInfo title="Acheteur 1" name={client.buyer_1_name} phone={client.buyer_1_phone} />
+                        <ContactInfo title="Acheteur 2" name={client.buyer_2_name} phone={client.buyer_2_phone} />
+                        <div>
+                            <p className="font-semibold text-gray-600 dark:text-gray-400">Email</p>
+                            <p className="text-gray-800 dark:text-white">{client.email || '-'}</p>
+                        </div>
+                        <div className="mt-2">
+                            <p className="font-semibold text-gray-600 dark:text-gray-400">Notes:</p>
+                            <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-2 rounded text-gray-700 dark:text-gray-300 max-h-40 overflow-y-auto">
+                                {client.notes || 'Aucune note.'}
+                            </div>
                         </div>
                     </div>
                 </div>

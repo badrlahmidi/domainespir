@@ -18,6 +18,41 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+const mapDbClientToAppClient = (c: any): Client => ({
+    id: c.id,
+    name: c.name,
+    email: c.email || undefined,
+    phone: c.phone,
+    type: c.type,
+    city: c.city,
+    contactPerson: c.contact_person || undefined,
+    notes: c.notes || undefined,
+    creationDate: c.creation_date,
+    manager_name: c.manager_name || undefined,
+    manager_phone: c.manager_phone || undefined,
+    buyer_1_name: c.buyer_1_name || undefined,
+    buyer_1_phone: c.buyer_1_phone || undefined,
+    buyer_2_name: c.buyer_2_name || undefined,
+    buyer_2_phone: c.buyer_2_phone || undefined,
+});
+
+const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => ({
+    name: client.name,
+    email: client.email,
+    phone: client.phone,
+    type: client.type,
+    city: client.city,
+    contact_person: client.contactPerson,
+    notes: client.notes,
+    manager_name: client.manager_name,
+    manager_phone: client.manager_phone,
+    buyer_1_name: client.buyer_1_name,
+    buyer_1_phone: client.buyer_1_phone,
+    buyer_2_name: client.buyer_2_name,
+    buyer_2_phone: client.buyer_2_phone,
+});
+
+
 export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,13 +67,7 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         console.error("Error fetching clients:", error.message);
         showNotification("Erreur de chargement des clients.", "error");
       } else if (data) {
-        const mappedData: Client[] = data.map(c => ({
-          ...c,
-          contactPerson: c.contact_person || undefined,
-          notes: c.notes || undefined,
-          creationDate: c.creation_date,
-        }));
-        setClients(mappedData);
+        setClients(data.map(mapDbClientToAppClient));
       }
       setLoading(false);
     };
@@ -46,7 +75,6 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     if (currentUser) {
       fetchClients();
     } else {
-      // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
       setClients([]);
       setLoading(false);
     }
@@ -58,36 +86,28 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   };
 
   const addClient = async (client: NewClient) => {
-    const { contactPerson, ...rest } = client;
-    const { data, error } = await supabase.from('clients').insert([{ ...rest, contact_person: contactPerson }]).select();
+    const dbClient = mapAppClientToDbClient(client);
+    const { data, error } = await supabase.from('clients').insert([dbClient]).select();
     if (error) {
       showNotification("Erreur lors de l'ajout du client.", 'error');
       console.error(error.message);
     } else if (data) {
-       const mappedData: Client[] = data.map(c => ({
-          ...c,
-          contactPerson: c.contact_person || undefined,
-          notes: c.notes || undefined,
-          creationDate: c.creation_date,
-        }));
-      setClients(prev => [...prev, ...mappedData].sort((a, b) => a.name.localeCompare(b.name)));
+      const newClient = mapDbClientToAppClient(data[0]);
+      setClients(prev => [...prev, newClient].sort((a, b) => a.name.localeCompare(b.name)));
       showNotification(`Client "${client.name}" ajouté.`, 'success');
     }
   };
 
   const updateClient = async (updatedClient: Client) => {
-    const { id, contactPerson, creationDate, ...rest } = updatedClient;
-    const { data, error } = await supabase.from('clients').update({ ...rest, contact_person: contactPerson }).eq('id', id).select();
+    const { id, creationDate, ...rest } = updatedClient;
+    const dbClient = mapAppClientToDbClient(rest);
+
+    const { data, error } = await supabase.from('clients').update(dbClient).eq('id', id).select();
     if (error) {
       showNotification("Erreur lors de la mise à jour.", 'error');
     } else if (data) {
-        const mappedData: Client = {
-          ...data[0],
-          contactPerson: data[0].contact_person || undefined,
-          notes: data[0].notes || undefined,
-          creationDate: data[0].creation_date,
-        };
-      setClients(prev => prev.map(c => (c.id === updatedClient.id ? mappedData : c)));
+      const updatedData = mapDbClientToAppClient(data[0]);
+      setClients(prev => prev.map(c => (c.id === updatedClient.id ? updatedData : c)));
       showNotification(`Client "${updatedClient.name}" mis à jour.`, 'success');
     }
   };
@@ -103,22 +123,16 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   };
   
   const importClients = async (newClients: NewClient[]) => {
-      const clientsToInsert = newClients.map(({ contactPerson, ...rest }) => ({...rest, contact_person: contactPerson }));
+      const clientsToInsert = newClients.map(mapAppClientToDbClient);
       const { data, error } = await supabase.from('clients').insert(clientsToInsert).select();
       if (error) {
           showNotification("Erreur lors de l'importation.", 'error');
+          console.error("Import error:", error);
       } else if (data) {
           showNotification(`${data.length} clients importés.`, 'success');
-          // Recharger la liste complète des clients pour refléter les ajouts
           const { data: updatedClients } = await supabase.from('clients').select('*').order('name', { ascending: true });
           if (updatedClients) {
-            const mappedData: Client[] = updatedClients.map(c => ({
-              ...c,
-              contactPerson: c.contact_person || undefined,
-              notes: c.notes || undefined,
-              creationDate: c.creation_date,
-            }));
-            setClients(mappedData);
+            setClients(updatedClients.map(mapDbClientToAppClient));
           }
       }
   }

@@ -6,7 +6,7 @@ import { PrinterIcon, DocumentTextIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import autoTable from 'jspdf-autotable';
 
 
 const ViewDeliveryNote: React.FC = () => {
@@ -18,40 +18,75 @@ const ViewDeliveryNote: React.FC = () => {
     
     const deliveryNote = getDeliveryNoteById(id!);
 
-    const generatePdf = async () => {
-        const input = document.getElementById('printable-document');
-        if (!input) {
-            console.error("Element with ID 'printable-document' not found.");
-            return;
-        }
+    const generatePdf = () => {
+        if (!deliveryNote) return;
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
 
-        const canvas = await html2canvas(input, {
-            scale: 2,
-            useCORS: true,
+        // Header
+        doc.setFontSize(22);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("BON DE LIVRAISON", pageWidth - 14, 22, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(40);
+        doc.text(`Bon de Livraison N°: ${deliveryNote.id}`, pageWidth - 14, 30, { align: 'right' });
+        doc.text(`Date de Livraison: ${deliveryNote.date}`, pageWidth - 14, 35, { align: 'right' });
+        doc.text(`Bon de Commande N°: ${deliveryNote.orderId}`, pageWidth - 14, 40, { align: 'right' });
+
+        // Client Info
+        doc.setFontSize(10);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("CLIENT", 14, 50);
+        doc.setTextColor(40);
+        doc.setFontSize(12).setFont(undefined, 'bold');
+        doc.text(deliveryNote.client.name, 14, 56);
+        doc.setFontSize(10).setFont(undefined, 'normal');
+        doc.text(`Ville: ${deliveryNote.client.city}`, 14, 61);
+
+        // Table
+        const tableColumn = ["Désignation", "Qté", "PU H.T (DH)", "Montant H.T (DH)"];
+        const tableRows = deliveryNote.items.map(item => [
+            item.name,
+            item.quantity,
+            item.price.toFixed(2),
+            (item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)
+        ]);
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 70,
+            headStyles: { fillColor: settings.documentAccentColor }
         });
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
         
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        const finalY = (doc as any).lastAutoTable.finalY;
+        const subtotalHTBeforeDiscount = deliveryNote.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+        const totalDiscountAmount = subtotalHTBeforeDiscount - deliveryNote.subtotal;
 
-        let heightLeft = imgHeight;
-        let position = 0;
+        // Totals
+        doc.setFontSize(10);
+        doc.text(`Total HT:`, 150, finalY + 10, { align: 'right' });
+        doc.text(`${subtotalHTBeforeDiscount.toFixed(2)} MAD`, pageWidth - 14, finalY + 10, { align: 'right' });
 
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position -= pdfHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
+        if (totalDiscountAmount > 0) {
+             doc.text(`Remise:`, 150, finalY + 15, { align: 'right' });
+             doc.text(`- ${totalDiscountAmount.toFixed(2)} MAD`, pageWidth - 14, finalY + 15, { align: 'right' });
         }
+
+        doc.setFont(undefined, 'bold');
+        doc.text(`Net Commercial:`, 150, finalY + 20, { align: 'right' });
+        doc.text(`${deliveryNote.subtotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 20, { align: 'right' });
         
-        pdf.output('dataurlnewwindow');
+        doc.setFont(undefined, 'normal');
+        doc.text(`TVA (20%):`, 150, finalY + 25, { align: 'right' });
+        doc.text(`${deliveryNote.taxTotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 25, { align: 'right' });
+
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total TTC:`, 150, finalY + 30, { align: 'right' });
+        doc.text(`${deliveryNote.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
+
+
+        doc.output('dataurlnewwindow');
     };
 
     if (!deliveryNote) {
@@ -86,7 +121,7 @@ const ViewDeliveryNote: React.FC = () => {
                     <p className="text-lg text-purple-600 dark:text-purple-400 font-semibold">{deliveryNote.id}</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                    <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
+                     <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
                         <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
                     </button>
                     <button onClick={() => navigate('/bl/liste')} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">

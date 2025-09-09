@@ -6,7 +6,7 @@ import type { Order, OrderStatus } from '../../types';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import autoTable from 'jspdf-autotable';
 
 const LifecycleTracker: React.FC<{ order: Order }> = ({ order }) => {
     const { status, deliveryNoteId, invoiceId, creditNoteId } = order;
@@ -77,27 +77,80 @@ const ViewOrderDetail: React.FC = () => {
     
     const order = getOrderById(id!);
 
-    const generatePdf = async () => {
-        const input = document.getElementById('printable-document');
-        if (!input) { return; }
-        const canvas = await html2canvas(input, { scale: 2, useCORS: true });
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
-        let heightLeft = imgHeight;
-        let position = 0;
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-        while (heightLeft > 0) {
-            position -= pdfHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
+    const generatePdf = () => {
+        if (!order) return;
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+
+        // Header
+        doc.setFontSize(22);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("BON DE COMMANDE", pageWidth - 14, 22, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(40);
+        doc.text(`Bon de Commande N°: ${order.id}`, pageWidth - 14, 30, { align: 'right' });
+        doc.text(`Date de Commande: ${order.date}`, pageWidth - 14, 35, { align: 'right' });
+
+        // Client Info
+        doc.setFontSize(10);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("CLIENT", 14, 50);
+        doc.setTextColor(40);
+        doc.setFontSize(12).setFont(undefined, 'bold');
+        doc.text(order.client.name, 14, 56);
+        doc.setFontSize(10).setFont(undefined, 'normal');
+        doc.text(`Ville: ${order.client.city}`, 14, 61);
+
+        // Table
+        const tableColumn = ["Désignation", "Qté", "PU H.T (DH)", "% Remise", "Montant Remise", "Montant H.T"];
+        const tableRows = order.items.map(item => {
+            const itemTotal = item.price * item.quantity;
+            const discountAmount = itemTotal * (item.discount / 100);
+            const finalAmount = itemTotal - discountAmount;
+            return [
+                item.name,
+                item.quantity,
+                item.price.toFixed(2),
+                item.discount > 0 ? `${item.discount}%` : '-',
+                discountAmount > 0 ? discountAmount.toFixed(2) : '-',
+                finalAmount.toFixed(2)
+            ];
+        });
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 70,
+            headStyles: { fillColor: settings.documentAccentColor }
+        });
+
+        // Totals
+        const finalY = (doc as any).lastAutoTable.finalY;
+        const subtotalHTBeforeDiscount = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+        const totalDiscountAmount = subtotalHTBeforeDiscount - order.subtotal;
+        
+        doc.setFontSize(10);
+        doc.text(`Total HT:`, 150, finalY + 10, { align: 'right' });
+        doc.text(`${subtotalHTBeforeDiscount.toFixed(2)} MAD`, pageWidth - 14, finalY + 10, { align: 'right' });
+        
+        if (totalDiscountAmount > 0) {
+            doc.text(`Remise:`, 150, finalY + 15, { align: 'right' });
+            doc.text(`- ${totalDiscountAmount.toFixed(2)} MAD`, pageWidth - 14, finalY + 15, { align: 'right' });
         }
-        pdf.output('dataurlnewwindow');
+        
+        doc.setFont(undefined, 'bold');
+        doc.text(`Net Commercial:`, 150, finalY + 20, { align: 'right' });
+        doc.text(`${order.subtotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 20, { align: 'right' });
+        
+        doc.setFont(undefined, 'normal');
+        doc.text(`TVA (20%):`, 150, finalY + 25, { align: 'right' });
+        doc.text(`${order.taxTotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 25, { align: 'right' });
+        
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total TTC:`, 150, finalY + 30, { align: 'right' });
+        doc.text(`${order.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
+        
+        doc.output('dataurlnewwindow');
     };
 
     if (loading) {

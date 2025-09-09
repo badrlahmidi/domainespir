@@ -6,7 +6,7 @@ import { PrinterIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import autoTable from 'jspdf-autotable';
 
 const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -19,40 +19,83 @@ const ViewInvoice: React.FC = () => {
     const [paymentAmount, setPaymentAmount] = useState<number>(0);
     const [paymentMethod, setPaymentMethod] = useState<Payment['method']>(settings.paymentMethods[0] || '');
 
-    const generatePdf = async () => {
-        const input = document.getElementById('printable-document');
-        if (!input) {
-            console.error("Element with ID 'printable-document' not found.");
-            return;
-        }
+    const generatePdf = () => {
+        if (!invoice) return;
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
 
-        const canvas = await html2canvas(input, {
-            scale: 2,
-            useCORS: true,
+        // Header
+        doc.setFontSize(22);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("FACTURE", pageWidth - 14, 22, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(40);
+        doc.text(`Fact n°: ${invoice.id}`, pageWidth - 14, 30, { align: 'right' });
+        doc.text(`Réf. BL: ${invoice.deliveryNoteId || '-'}`, pageWidth - 14, 35, { align: 'right' });
+        doc.text(`Réf. BC: ${invoice.orderIds.join(', ')}`, pageWidth - 14, 40, { align: 'right' });
+        doc.text(`Date: ${invoice.date}`, pageWidth - 14, 45, { align: 'right' });
+
+
+        // Client Info
+        doc.setFontSize(10);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("CLIENT", 14, 50);
+        doc.setTextColor(40);
+        doc.setFontSize(12).setFont(undefined, 'bold');
+        doc.text(invoice.client.name, 14, 56);
+        doc.setFontSize(10).setFont(undefined, 'normal');
+        doc.text(`ICE: -`, 14, 61); // Placeholder for client ICE if available
+        doc.text(`Ville: ${invoice.client.city}`, 14, 66);
+
+        // Table
+        const tableColumn = ["Référence", "Désignation", "Qté", "PU (HT)", "Montant (HT)"];
+        const tableRows = invoice.items.map(item => [
+            item.id,
+            item.name,
+            item.quantity,
+            item.price.toFixed(2),
+            (item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)
+        ]);
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 75,
+            headStyles: { fillColor: settings.documentAccentColor }
         });
 
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const finalY = (doc as any).lastAutoTable.finalY;
+        const subtotalHTBeforeDiscount = invoice.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+        const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
+
+        // Totals
+        doc.setFontSize(10);
+        doc.text(`Total HT:`, 150, finalY + 10, { align: 'right' });
+        doc.text(`${subtotalHTBeforeDiscount.toFixed(2)} MAD`, pageWidth - 14, finalY + 10, { align: 'right' });
         
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
-        let heightLeft = imgHeight;
-        let position = 0;
-
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position -= pdfHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
+        if (totalDiscountAmount > 0) {
+             doc.text(`Remise:`, 150, finalY + 15, { align: 'right' });
+             doc.text(`- ${totalDiscountAmount.toFixed(2)} MAD`, pageWidth - 14, finalY + 15, { align: 'right' });
         }
         
-        pdf.output('dataurlnewwindow');
+        doc.setFont(undefined, 'bold');
+        doc.text(`Net Commercial:`, 150, finalY + 20, { align: 'right' });
+        doc.text(`${invoice.subtotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 20, { align: 'right' });
+
+        doc.setFont(undefined, 'normal');
+        doc.text(`TVA (20%):`, 150, finalY + 25, { align: 'right' });
+        doc.text(`${invoice.taxTotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 25, { align: 'right' });
+
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total Net à payer:`, 150, finalY + 30, { align: 'right' });
+        doc.text(`${invoice.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
+        
+        // Footer Text
+        doc.setFontSize(10).setFont(undefined, 'normal');
+        doc.text(settings.invoiceFooterText, 14, finalY + 40);
+
+
+        doc.output('dataurlnewwindow');
     };
     
     const handleAddPayment = (e: React.FormEvent) => {

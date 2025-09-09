@@ -10,7 +10,6 @@ import { useClients } from '../../context/ClientContext';
 import { useProducts } from '../../context/ProductContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useTax } from '../../context/TaxContext';
-import ClientHistoryPanel from '../../components/ClientHistoryPanel';
 
 const POS: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -139,11 +138,7 @@ const POS: React.FC = () => {
   return (
     <>
       <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-6">
-        <div className="lg:w-1/4 flex-shrink-0">
-            <ClientHistoryPanel selectedClient={selectedClient} />
-        </div>
-
-        <div className="lg:w-2/4 bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col">
+        <div className="lg:w-3/4 bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col">
           <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">Produits</h2>
           
           <div className="flex flex-col sm:flex-row gap-4 mb-4">
@@ -164,7 +159,7 @@ const POS: React.FC = () => {
           </div>
 
           <div className="flex-grow overflow-y-auto -mr-2 pr-2">
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredProducts.map(product => (
                   <ProductCard key={product.id} product={product} onProductSelect={handleProductSelect} />
                 ))}
@@ -172,7 +167,7 @@ const POS: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:w-1/4 flex-shrink-0 flex flex-col">
+        <div className="lg:w-1/4 flex flex-col">
           <OrderSummary
             cart={cart}
             selectedClient={selectedClient}

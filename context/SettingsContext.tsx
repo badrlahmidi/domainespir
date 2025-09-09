@@ -9,6 +9,11 @@ export interface DocumentSettings {
   counter: number;
 }
 
+export interface DiscountTier {
+  quantity: number;
+  discount: number;
+}
+
 export interface Settings {
   companyName: string;
   address: string;
@@ -32,7 +37,7 @@ export interface Settings {
   deliveryNote: DocumentSettings;
   invoice: DocumentSettings;
   creditNote: DocumentSettings;
-  maxDiscountsByCategory: { [key in ClientType]?: number };
+  maxDiscountsByCategory: { [key in ClientType]?: DiscountTier[] };
 }
 
 const defaultSettings: Settings = {
@@ -59,8 +64,11 @@ const defaultSettings: Settings = {
   invoice: { prefix: 'FAC-', counter: 51 },
   creditNote: { prefix: 'AVR-', counter: 11 },
   maxDiscountsByCategory: {
-    'Pharmacie': 15,
-    'Parapharmacie': 20
+    'Pharmacie': [
+        { quantity: 10, discount: 10 },
+        { quantity: 50, discount: 15 },
+        { quantity: 9999, discount: 20 },
+    ]
   },
 };
 

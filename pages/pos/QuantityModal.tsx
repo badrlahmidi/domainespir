@@ -20,9 +20,18 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isO
 
   const maxDiscount = useMemo(() => {
     if (!client || !settings.maxDiscountsByCategory) return 100;
+    
     const clientCategory = client.type;
-    return settings.maxDiscountsByCategory[clientCategory] ?? 100;
-  }, [client, settings.maxDiscountsByCategory]);
+    const tiers = settings.maxDiscountsByCategory[clientCategory] || [];
+    
+    if (tiers.length === 0) return 100;
+
+    const sortedTiers = [...tiers].sort((a, b) => a.quantity - b.quantity);
+    
+    const applicableTier = sortedTiers.find(tier => quantity <= tier.quantity);
+    
+    return applicableTier ? applicableTier.discount : 100;
+  }, [client, settings.maxDiscountsByCategory, quantity]);
 
   useEffect(() => {
     if (isOpen && product) {
@@ -35,6 +44,12 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isO
         }
     }
   }, [isOpen, product, existingItem]);
+  
+  useEffect(() => {
+    if (discount > maxDiscount) {
+      setDiscount(maxDiscount);
+    }
+  }, [quantity, maxDiscount, discount]);
 
   if (!isOpen || !product || !tax) return null;
 
@@ -94,7 +109,7 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isO
                     max={maxDiscount}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
-                 <p className="text-xs text-gray-500 mt-1">Remise max. pour ce client: {maxDiscount}%</p>
+                 <p className="text-xs text-gray-500 mt-1">Remise max. pour cette quantité: {maxDiscount}%</p>
             </div>
         </div>
 

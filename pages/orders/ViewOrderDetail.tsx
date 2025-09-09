@@ -9,7 +9,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 const LifecycleTracker: React.FC<{ order: Order }> = ({ order }) => {
-    const { status, id, deliveryNoteId, invoiceId, creditNoteId } = order;
+    const { status, deliveryNoteId, invoiceId, creditNoteId } = order;
     
     const steps: { name: string; status: OrderStatus; docId?: string; path?: string; }[] = [
         { name: 'Créée', status: 'En attente' },
@@ -172,18 +172,27 @@ const ViewOrderDetail: React.FC = () => {
                             <th scope="col" className="px-6 py-3 rounded-tl-lg">Désignation</th>
                             <th scope="col" className="px-6 py-3 text-center">Qté</th>
                             <th scope="col" className="px-6 py-3 text-right">PU H.T (DH)</th>
-                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant H.T (DH)</th>
+                            <th scope="col" className="px-6 py-3 text-center">% Remise</th>
+                            <th scope="col" className="px-6 py-3 text-right">Montant Remise</th>
+                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant H.T</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {order.items.map(item => (
-                            <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
-                                <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
-                                <td className="px-6 py-4 text-center">{item.quantity}</td>
-                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
-                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
-                            </tr>
-                        ))}
+                        {order.items.map(item => {
+                            const itemTotal = item.price * item.quantity;
+                            const discountAmount = itemTotal * (item.discount / 100);
+                            const finalAmount = itemTotal - discountAmount;
+                            return (
+                                <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                    <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
+                                    <td className="px-6 py-4 text-center">{item.quantity}</td>
+                                    <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-center text-red-500">{item.discount > 0 ? `${item.discount}%` : '-'}</td>
+                                    <td className="px-6 py-4 text-right text-red-500">{discountAmount > 0 ? discountAmount.toFixed(2) : '-'}</td>
+                                    <td className="px-6 py-4 text-right font-semibold">{finalAmount.toFixed(2)}</td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </DocumentWrapper>

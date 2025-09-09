@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrders } from '../../context/OrderContext';
 import { useAuth } from '../../context/AuthContext';
+import { useClients } from '../../context/ClientContext';
 import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -13,6 +14,7 @@ import { usePermissions } from '../../context/PermissionsContext';
 const OrderList: React.FC = () => {
     const { orders, deleteOrder, devalidateOrder } = useOrders();
     const { currentUser } = useAuth();
+    const { clients } = useClients();
     const { hasPermission } = usePermissions();
     const { addDeliveryNoteFromOrder } = useDeliveryNotes();
     const { addInvoiceFromOrders } = useInvoices();
@@ -20,7 +22,7 @@ const OrderList: React.FC = () => {
     const navigate = useNavigate();
     
     const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
-    const [clientFilter, setClientFilter] = useState('');
+    const [clientFilter, setClientFilter] = useState<string>('all');
     const [salespersonFilter, setSalespersonFilter] = useState<string>('all');
     const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
     const [orderToDevalidate, setOrderToDevalidate] = useState<Order | null>(null);
@@ -42,7 +44,7 @@ const OrderList: React.FC = () => {
             return false;
           })
           .filter(order => statusFilter === 'all' || order.status === statusFilter)
-          .filter(order => clientFilter === '' || order.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
+          .filter(order => clientFilter === 'all' || order.client.name === clientFilter)
           .filter(order => salespersonFilter === 'all' || order.salesperson === salespersonFilter)
           .sort((a, b) => {
             const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -64,7 +66,6 @@ const OrderList: React.FC = () => {
       }
     }, [selectedOrders, filteredOrders]);
 
-    const canValidateSelected = selectedOrders.length > 0 && selectedOrdersDetails.every(o => o.status === 'En attente');
     const canDevalidateSelected = selectedOrders.length > 0 && selectedOrdersDetails.every(o => o.status === 'Validée');
     const canGenerateBLSelected = selectedOrders.length > 0 && selectedOrdersDetails.every(o => o.status === 'Validée');
     const canDeleteSelected = selectedOrders.length > 0;
@@ -85,11 +86,6 @@ const OrderList: React.FC = () => {
         }
     };
 
-    const handleBatchValidate = () => {
-        if (!canValidateSelected) return;
-        navigate(`/commandes/configurer-rappels?orderIds=${selectedOrders.join(',')}`);
-    };
-    
     const confirmDevalidate = () => {
         if (orderToDevalidate) {
             devalidateOrder(orderToDevalidate.id);
@@ -161,13 +157,16 @@ const OrderList: React.FC = () => {
 
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
               <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
-                 <input 
-                  type="text" 
-                  placeholder="Filtrer par nom de client..." 
+                <select 
                   value={clientFilter}
                   onChange={e => setClientFilter(e.target.value)}
                   className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
-                />
+                >
+                    <option value="all">Tous les clients</option>
+                    {clients.map(client => (
+                        <option key={client.id} value={client.name}>{client.name}</option>
+                    ))}
+                </select>
                 <select 
                   value={statusFilter} 
                   onChange={e => setStatusFilter(e.target.value as OrderStatus | 'all')}
@@ -198,9 +197,6 @@ const OrderList: React.FC = () => {
                 <div className="p-4 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between gap-4">
                     <div className="font-semibold text-gray-700 dark:text-gray-200">{selectedOrders.length} commande(s) sélectionnée(s)</div>
                     <div className="flex gap-2">
-                        <button onClick={handleBatchValidate} disabled={!canValidateSelected} className="flex items-center gap-1 bg-lime-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-lime-600 disabled:bg-gray-400 disabled:cursor-not-allowed">
-                            <CheckIcon className="h-4 w-4"/> Valider
-                        </button>
                         <button onClick={() => setIsBatchDevalidateModalOpen(true)} disabled={!canDevalidateSelected} className="flex items-center gap-1 bg-yellow-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-yellow-600 disabled:bg-gray-400 disabled:cursor-not-allowed">
                             <ArrowUturnLeftIcon className="h-4 w-4"/> Dévalider
                         </button>
@@ -259,7 +255,6 @@ const OrderList: React.FC = () => {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex justify-end items-center gap-2 flex-wrap">
-                                {/* ✅ CORRECTION : Logique d'affichage des boutons simplifiée et intuitive */}
                                 {hasPermission(currentUser.role, 'orders.manage') && order.status === 'En attente' && (
                                     <button onClick={() => navigate(`/commandes/configurer-rappels?orderIds=${order.id}`)} className="bg-lime-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-lime-600 flex items-center gap-1" title="Valider la commande">
                                         <CheckIcon className="h-4 w-4"/> Valider
@@ -275,8 +270,6 @@ const OrderList: React.FC = () => {
                                         <DocumentTextIcon className="h-4 w-4"/> Facturer
                                     </button>
                                 )}
-
-                                {/* Actions secondaires et de consultation */}
                                 {hasPermission(currentUser.role, 'orders.manage') && order.status === 'Validée' && (
                                     <button onClick={() => setOrderToDevalidate(order)} className="p-1.5 text-yellow-600 hover:text-yellow-800" title="Dévalider la commande">
                                         <ArrowUturnLeftIcon className="h-5 w-5"/>

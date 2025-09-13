@@ -16,6 +16,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
       name: '',
       email: '',
       phone: '',
+      address: '',
       city: '',
       type: 'Pharmacie',
     }
@@ -50,11 +51,15 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
         </div>
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-          <input type="email" name="email" id="email" value={client.email} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+          <input type="email" name="email" id="email" value={client.email || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
         </div>
         <div>
           <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone</label>
           <input type="tel" name="phone" id="phone" value={client.phone} onChange={handleChange} required className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+        </div>
+        <div className="md:col-span-2">
+            <label htmlFor="address" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Adresse</label>
+            <input type="text" name="address" id="address" value={client.address} onChange={handleChange} required className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
         </div>
         <div>
           <label htmlFor="city" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Ville</label>

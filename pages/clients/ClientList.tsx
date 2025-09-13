@@ -88,8 +88,8 @@ const ClientList: React.FC = () => {
         const doc = new jsPDF();
         doc.text("Liste des Clients", 14, 15);
         autoTable(doc, {
-            head: [['ID', 'Nom', 'Contact', 'Email', 'Téléphone', 'Ville', 'Type', 'Notes']],
-            body: filteredClients.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.city, c.type, c.notes ?? '']),
+            head: [['ID', 'Nom', 'Contact', 'Email', 'Téléphone', 'Adresse', 'Ville', 'Type']],
+            body: filteredClients.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.address, c.city, c.type]),
             startY: 20,
         });
         doc.save('liste_clients.pdf');
@@ -161,6 +161,7 @@ const ClientList: React.FC = () => {
               <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                 <tr>
                   <th scope="col" className="px-6 py-3">Client</th>
+                  <th scope="col" className="px-6 py-3">Adresse</th>
                   <th scope="col" className="px-6 py-3">Contact</th>
                   <th scope="col" className="px-6 py-3">Ville</th>
                   <th scope="col" className="px-6 py-3">Type</th>
@@ -179,6 +180,7 @@ const ClientList: React.FC = () => {
                         </div>
                       </div>
                     </th>
+                    <td className="px-6 py-4">{client.address}</td>
                     <td className="px-6 py-4">
                         {client.contactPerson && <div className="font-semibold text-gray-800 dark:text-white">{client.contactPerson}</div>}
                         <div className="text-sm text-gray-600 dark:text-gray-300">{client.email}</div>
@@ -203,7 +205,7 @@ const ClientList: React.FC = () => {
                 ))}
                 {filteredClients.length === 0 && (
                     <tr>
-                        <td colSpan={5} className="text-center py-10 text-gray-500 dark:text-gray-400">
+                        <td colSpan={6} className="text-center py-10 text-gray-500 dark:text-gray-400">
                             Aucun client trouvé.
                         </td>
                     </tr>

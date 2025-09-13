@@ -34,6 +34,7 @@ export interface Client {
   name: string;
   email?: string;
   phone: string;
+  address: string;
   type: ClientType;
   city: string;
   contactPerson?: string;

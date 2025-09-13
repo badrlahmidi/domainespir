@@ -23,7 +23,7 @@ const ImportClients: React.FC = () => {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json<any>(worksheet);
 
-        const requiredFields = ['nom', 'categorie', 'ville', 'telephone'];
+        const requiredFields = ['nom', 'categorie', 'ville', 'telephone', 'adresse'];
         const clientsData: NewClient[] = json.map((row, index) => {
             for(const field of requiredFields) {
                 if(row[field] === undefined || row[field] === null) {
@@ -35,6 +35,7 @@ const ImportClients: React.FC = () => {
                 type: row.categorie,
                 city: row.ville,
                 phone: String(row.telephone),
+                address: row.adresse,
                 email: row.email || '',
                 contactPerson: row.contact_principal,
                 notes: row.notes,
@@ -88,6 +89,7 @@ const ImportClients: React.FC = () => {
         categorie: 'Pharmacie',
         ville: 'Casablanca',
         telephone: '0522000000',
+        adresse: '123 Rue de la Liberté, Casablanca',
         email: 'contact@pharmacie.ma',
         contact_principal: 'Dr. Dupont',
         nom_gerant: 'Mr. Martin',
@@ -110,7 +112,7 @@ const ImportClients: React.FC = () => {
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">Pour garantir que les données sont importées correctement, veuillez utiliser notre modèle Excel. Les colonnes obligatoires sont : nom, categorie, ville, telephone.</p>
+        <p className="text-gray-600 dark:text-gray-300 mb-4">Pour garantir que les données sont importées correctement, veuillez utiliser notre modèle Excel. Les colonnes obligatoires sont : nom, categorie, ville, telephone, adresse.</p>
         <button onClick={downloadTemplate} className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700">
             Télécharger le modèle
         </button>
@@ -139,18 +141,18 @@ const ImportClients: React.FC = () => {
               <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                 <tr>
                   <th className="px-4 py-2">Nom</th>
+                  <th className="px-4 py-2">Adresse</th>
                   <th className="px-4 py-2">Ville</th>
                   <th className="px-4 py-2">Gérant</th>
-                  <th className="px-4 py-2">Acheteur 1</th>
                 </tr>
               </thead>
               <tbody>
                 {importedClients.map((client, index) => (
                   <tr key={index} className="border-b dark:border-gray-700">
                     <td className="px-4 py-2">{client.name}</td>
+                    <td className="px-4 py-2">{client.address}</td>
                     <td className="px-4 py-2">{client.city}</td>
                     <td className="px-4 py-2">{client.manager_name}</td>
-                    <td className="px-4 py-2">{client.buyer_1_name}</td>
                   </tr>
                 ))}
               </tbody>

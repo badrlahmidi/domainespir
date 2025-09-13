@@ -6,6 +6,7 @@ import { useInvoices } from '../../context/InvoiceContext';
 import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
 import { ShoppingCartIcon, DocumentTextIcon, TruckIcon, CurrencyDollarIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
 import { Order, Invoice, DeliveryNote } from '../../types';
+import { APIProvider, Map, Marker } from '@vis.gl/react-google-maps';
 
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType; color: string }> = ({ title, value, icon: Icon, color }) => (
   <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center">
@@ -40,6 +41,7 @@ const ClientDetail: React.FC = () => {
     const { orders } = useOrders();
     const { invoices } = useInvoices();
     const { deliveryNotes } = useDeliveryNotes();
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
     const [activeTab, setActiveTab] = React.useState<'orders' | 'invoices' | 'deliveryNotes' | 'notes'>('orders');
 
@@ -174,6 +176,10 @@ const ClientDetail: React.FC = () => {
                             <p className="font-semibold text-gray-600 dark:text-gray-400">Email</p>
                             <p className="text-gray-800 dark:text-white">{client.email || '-'}</p>
                         </div>
+                         <div>
+                            <p className="font-semibold text-gray-600 dark:text-gray-400">Adresse</p>
+                            <p className="text-gray-800 dark:text-white">{client.address || '-'}</p>
+                        </div>
                         <div className="mt-2">
                             <p className="font-semibold text-gray-600 dark:text-gray-400">Notes:</p>
                             <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-2 rounded text-gray-700 dark:text-gray-300 max-h-40 overflow-y-auto">
@@ -198,6 +204,23 @@ const ClientDetail: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {client.latitude && client.longitude && apiKey &&
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                    <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4">Localisation</h2>
+                    <div className="h-80 w-full rounded-lg overflow-hidden">
+                        <APIProvider apiKey={apiKey}>
+                            <Map
+                                center={{ lat: client.latitude, lng: client.longitude }}
+                                zoom={15}
+                                mapId={`map-${client.id}`}
+                            >
+                                <Marker position={{ lat: client.latitude, lng: client.longitude }} />
+                            </Map>
+                        </APIProvider>
+                    </div>
+                </div>
+            }
 
         </div>
     );

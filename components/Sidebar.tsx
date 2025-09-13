@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon,
-  TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon
+  TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
+  BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon, MapIcon
 } from './icons/Icons';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions, Permission } from '../context/PermissionsContext';
@@ -32,6 +33,7 @@ const allMenuItems: MenuItemType[] = [
   { name: 'Clients', icon: UsersIcon, permission: 'clients.view',
     subItems: [
       { name: 'Liste des Clients', path: '/clients/liste', permission: 'clients.view' },
+      { name: 'Carte des Clients', path: '/clients/carte', permission: 'clients.view', icon: MapIcon },
       { name: 'Ajouter un client', path: '/clients/ajouter', permission: 'clients.manage' },
       { name: 'Importer des clients', path: '/clients/importer', permission: 'clients.manage' },
     ]

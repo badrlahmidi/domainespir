@@ -15,6 +15,7 @@ import AddClient from './pages/clients/AddClient';
 import EditClient from './pages/clients/EditClient';
 import ClientDetail from './pages/clients/ClientDetail';
 import ImportClients from './pages/clients/ImportClients';
+import ClientsMapPage from './pages/clients/ClientsMapPage';
 import AddProduct from './pages/products/AddProduct';
 import EditProduct from './pages/products/EditProduct';
 import { CategoryProvider } from './context/CategoryContext';
@@ -64,26 +65,23 @@ const AppContent: React.FC = () => (
       <Route path="/" element={<Dashboard />} />
       <Route path="/dashboard" element={<Dashboard />} />
       
-      {/* Clients */}
       <Route path="/clients/liste" element={<ClientList />} />
       <Route path="/clients/ajouter" element={<AddClient />} />
       <Route path="/clients/modifier/:id" element={<EditClient />} />
       <Route path="/clients/details/:id" element={<ClientDetail />} />
       <Route path="/clients/importer" element={<ImportClients />} />
+      <Route path="/clients/carte" element={<ClientsMapPage />} />
 
-      {/* Articles */}
       <Route path="/articles/liste" element={<ProductList />} />
       <Route path="/articles/ajouter" element={<AddProduct />} />
       <Route path="/articles/modifier/:id" element={<EditProduct />} />
       <Route path="/articles/categories" element={<CategoryManager />} />
       <Route path="/articles/importer" element={<ImportProducts />} />
 
-      {/* Stock */}
       <Route path="/stock/liste" element={<StockList />} />
       <Route path="/stock/ajustement" element={<StockAdjustmentPage />} />
       <Route path="/stock/ajustement/:productId" element={<StockAdjustmentPage />} />
 
-      {/* Commandes */}
       <Route path="/commandes/pos" element={<POS />} />
       <Route path="/commandes/liste" element={<OrderList />} />
       <Route path="/commandes/consulter/:id" element={<ViewOrderDetail />} />
@@ -91,26 +89,21 @@ const AppContent: React.FC = () => (
       <Route path="/commandes/rappels" element={<FollowUpListPage />} />
       <Route path="/commandes/configurer-rappels" element={<ConfigureRemindersPage />} />
 
-      {/* Bons de livraison */}
       <Route path="/bl/liste" element={<DeliveryNoteList />} />
       <Route path="/bl/consulter/:id" element={<ViewDeliveryNote />} />
       
-      {/* Factures */}
       <Route path="/factures/liste" element={<InvoiceList />} />
       <Route path="/factures/consulter/:id" element={<ViewInvoice />} />
       
-      {/* Avoirs */}
       <Route path="/avoirs/liste" element={<CreditNoteList />} />
       <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
       <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-      {/* Rapports */}
       <Route path="/rapports" element={<ReportsDashboard />} />
       <Route path="/rapports/ventes" element={<SalesReport />} />
       <Route path="/rapports/paiements" element={<PaymentsReport />} />
       <Route path="/rapports/stock" element={<StockReport />} />
 
-      {/* Paramètres */}
       <Route path="/parametres/*" element={
         <SettingsLayout>
             <Routes>

@@ -37,6 +37,8 @@ export interface Client {
   address: string;
   type: ClientType;
   city: string;
+  latitude?: number;
+  longitude?: number;
   contactPerson?: string;
   notes?: string;
   creationDate: string;

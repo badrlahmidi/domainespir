@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import { useNotification } from './NotificationContext';
 import { useAuth } from './AuthContext';
 
-export type NewClient = Omit<Client, 'id' | 'creationDate'>;
+export type NewClient = Omit<Client, 'id' | 'creationDate' | 'latitude' | 'longitude'>;
 
 interface ClientContextType {
   clients: Client[];
@@ -18,13 +18,37 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+
+const geocodeAddress = async (address: string): Promise<{ lat: number; lng: number } | null> => {
+  if (!apiKey) {
+    console.error("Google Maps API Key is missing.");
+    return null;
+  }
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`;
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+    if (data.status === 'OK' && data.results[0]) {
+      return data.results[0].geometry.location;
+    }
+    return null;
+  } catch (error) {
+    console.error("Geocoding API error:", error);
+    return null;
+  }
+};
+
 const mapDbClientToAppClient = (c: any): Client => ({
     id: c.id,
     name: c.name,
     email: c.email || undefined,
     phone: c.phone,
+    address: c.address,
     type: c.type,
     city: c.city,
+    latitude: c.latitude,
+    longitude: c.longitude,
     contactPerson: c.contact_person || undefined,
     notes: c.notes || undefined,
     creationDate: c.creation_date,
@@ -40,8 +64,11 @@ const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => ({
     name: client.name,
     email: client.email,
     phone: client.phone,
+    address: client.address,
     type: client.type,
     city: client.city,
+    latitude: client.latitude,
+    longitude: client.longitude,
     contact_person: client.contactPerson,
     notes: client.notes,
     manager_name: client.manager_name,
@@ -86,7 +113,15 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   };
 
   const addClient = async (client: NewClient) => {
-    const dbClient = mapAppClientToDbClient(client);
+    const fullAddress = `${client.address}, ${client.city}, Maroc`;
+    const coords = await geocodeAddress(fullAddress);
+
+    const dbClient = mapAppClientToDbClient({ 
+        ...client, 
+        latitude: coords?.lat, 
+        longitude: coords?.lng 
+    });
+
     const { data, error } = await supabase.from('clients').insert([dbClient]).select();
     if (error) {
       showNotification("Erreur lors de l'ajout du client.", 'error');
@@ -100,7 +135,14 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const updateClient = async (updatedClient: Client) => {
     const { id, creationDate, ...rest } = updatedClient;
-    const dbClient = mapAppClientToDbClient(rest);
+    const fullAddress = `${updatedClient.address}, ${updatedClient.city}, Maroc`;
+    const coords = await geocodeAddress(fullAddress);
+
+    const dbClient = mapAppClientToDbClient({
+        ...rest,
+        latitude: coords?.lat,
+        longitude: coords?.lng
+    });
 
     const { data, error } = await supabase.from('clients').update(dbClient).eq('id', id).select();
     if (error) {
@@ -123,7 +165,18 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   };
   
   const importClients = async (newClients: NewClient[]) => {
-      const clientsToInsert = newClients.map(mapAppClientToDbClient);
+      const clientsToInsert = await Promise.all(
+        newClients.map(async (client) => {
+          const fullAddress = `${client.address}, ${client.city}, Maroc`;
+          const coords = await geocodeAddress(fullAddress);
+          return mapAppClientToDbClient({
+            ...client,
+            latitude: coords?.lat,
+            longitude: coords?.lng,
+          });
+        })
+      );
+      
       const { data, error } = await supabase.from('clients').insert(clientsToInsert).select();
       if (error) {
           showNotification("Erreur lors de l'importation.", 'error');

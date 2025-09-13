@@ -218,3 +218,9 @@ export const NoSymbolIcon: React.FC<{ className?: string }> = ({ className }) =>
         <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
     </svg>
 );
+
+export const MapIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m0 0v2.25m0-2.25h1.5m-1.5 0H5.625M17.25 6H6.75a3.375 3.375 0 00-3.375 3.375v1.5a3.375 3.375 0 003.375 3.375h10.5a3.375 3.375 0 003.375-3.375v-1.5a3.375 3.375 0 00-3.375-3.375z" />
+    </svg>
+);

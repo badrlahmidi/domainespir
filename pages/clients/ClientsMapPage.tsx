@@ -1,51 +1,69 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useClients } from '../../context/ClientContext';
-import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow } from '@vis.gl/react-google-maps';
+import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow, useMap } from '@vis.gl/react-google-maps';
 import { MarkerClusterer } from '@googlemaps/markerclusterer';
 import type { Client, ClientType } from '../../types';
 import { Link } from 'react-router-dom';
 
 const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
 
-const ClientsMapPage: React.FC = () => {
-    const { clients } = useClients();
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const getPinStyle = (clientType: ClientType) => {
+    switch (clientType) {
+        case 'Pharmacie':
+            return { background: '#16a34a', borderColor: '#15803d', glyphColor: '#ffffff' }; // Green
+        case 'Parapharmacie':
+            return { background: '#2563eb', borderColor: '#1d4ed8', glyphColor: '#ffffff' }; // Blue
+        case 'Grossiste Pharmacie':
+        case 'Grossiste Parapharmacie':
+            return { background: '#f59e0b', borderColor: '#d97706', glyphColor: '#ffffff' }; // Amber
+        default:
+            return { background: '#4b5563', borderColor: '#374151', glyphColor: '#ffffff' }; // Gray
+    }
+};
 
-    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-    const [cityFilter, setCityFilter] = useState('all');
-    const [typeFilter, setTypeFilter] = useState('all');
-    
-    const mapRef = useRef<google.maps.Map>(null);
-    const [markers, setMarkers] = useState<{ [key: string]: AdvancedMarker } | {}>({});
+const MapLegend: React.FC = () => {
+    const legendData = [
+        { type: 'Pharmacie', style: getPinStyle('Pharmacie') },
+        { type: 'Parapharmacie', style: getPinStyle('Parapharmacie') },
+        { type: 'Grossiste', style: getPinStyle('Grossiste Pharmacie') },
+    ];
+
+    return (
+        <div className="absolute bottom-4 left-4 bg-white dark:bg-gray-800 p-3 rounded-lg shadow-lg border dark:border-gray-700">
+            <h4 className="font-bold mb-2 text-sm text-gray-800 dark:text-white">Légende</h4>
+            <ul className="space-y-2">
+                {legendData.map(item => (
+                    <li key={item.type} className="flex items-center">
+                        <span className="w-4 h-4 rounded-full inline-block mr-2" style={{ backgroundColor: item.style.background, border: `1px solid ${item.style.borderColor}` }}></span>
+                        <span className="text-xs text-gray-700 dark:text-gray-300">{item.type}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+const Markers: React.FC<{ clients: Client[], onMarkerClick: (client: Client) => void }> = ({ clients, onMarkerClick }) => {
+    const map = useMap();
+    const [markers, setMarkers] = useState<{ [key: string]: google.maps.Marker }>({});
     const clusterer = useRef<MarkerClusterer | null>(null);
 
-    const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
-
-    const filteredClients = useMemo(() => {
-        return clients.filter(c => 
-            c.latitude && c.longitude &&
-            (cityFilter === 'all' || c.city === cityFilter) &&
-            (typeFilter === 'all' || c.type === typeFilter)
-        );
-    }, [clients, cityFilter, typeFilter]);
-
     useEffect(() => {
-        if (!mapRef.current) return;
+        if (!map) return;
         if (!clusterer.current) {
-            clusterer.current = new MarkerClusterer({ map: mapRef.current });
+            clusterer.current = new MarkerClusterer({ map });
         }
-    }, [mapRef]);
-    
+    }, [map]);
+
     useEffect(() => {
-        if (!clusterer.current) return;
-        clusterer.current.clearMarkers();
-        clusterer.current.addMarkers(Object.values(markers));
+        clusterer.current?.clearMarkers();
+        clusterer.current?.addMarkers(Object.values(markers));
     }, [markers]);
 
-    const setMarkerRef = (marker: AdvancedMarker | null, key: string) => {
+    const setMarkerRef = (marker: google.maps.Marker | null, key: string) => {
         if (marker && markers[key]) return;
         if (!marker && !markers[key]) return;
-        
+
         setMarkers(prev => {
             if (marker) {
                 return { ...prev, [key]: marker };
@@ -55,6 +73,47 @@ const ClientsMapPage: React.FC = () => {
             return newMarkers;
         });
     };
+
+    return (
+        <>
+            {clients.map(client => {
+                const pinStyle = getPinStyle(client.type);
+                return (
+                    <AdvancedMarker
+                        key={client.id}
+                        position={{ lat: client.latitude!, lng: client.longitude! }}
+                        ref={marker => setMarkerRef(marker, client.id.toString())}
+                        onClick={() => onMarkerClick(client)}
+                    >
+                        <Pin 
+                            background={pinStyle.background} 
+                            borderColor={pinStyle.borderColor} 
+                            glyphColor={pinStyle.glyphColor} 
+                        />
+                    </AdvancedMarker>
+                );
+            })}
+        </>
+    );
+}
+
+const ClientsMapPage: React.FC = () => {
+    const { clients } = useClients();
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+
+    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+    const [cityFilter, setCityFilter] = useState('all');
+    const [typeFilter, setTypeFilter] = useState('all');
+    
+    const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
+
+    const filteredClients = useMemo(() => {
+        return clients.filter(c => 
+            c.latitude && c.longitude &&
+            (cityFilter === 'all' || c.city === cityFilter) &&
+            (typeFilter === 'all' || c.type === typeFilter)
+        );
+    }, [clients, cityFilter, typeFilter]);
 
     if (!apiKey) {
         return <div className="p-4 text-red-500">La clé d'API Google Maps n'est pas configurée.</div>;
@@ -89,24 +148,17 @@ const ClientsMapPage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow h-[70vh] w-full">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow h-[70vh] w-full relative">
                 <APIProvider apiKey={apiKey}>
                     <Map
-                        ref={mapRef}
                         defaultCenter={{ lat: 31.7917, lng: -7.0926 }}
                         defaultZoom={6}
                         mapId="nutrilair-clients-map"
                         gestureHandling={'greedy'}
                         disableDefaultUI={true}
                     >
-                        {filteredClients.map(client => (
-                            <AdvancedMarker 
-                                key={client.id}
-                                ref={marker => setMarkerRef(marker, client.id.toString())}
-                                position={{ lat: client.latitude!, lng: client.longitude! }}
-                                onClick={() => setSelectedClient(client)}
-                            />
-                        ))}
+                        <Markers clients={filteredClients} onMarkerClick={setSelectedClient} />
+
                          {selectedClient && (
                             <InfoWindow
                                 position={{ lat: selectedClient.latitude!, lng: selectedClient.longitude! }}
@@ -122,6 +174,7 @@ const ClientsMapPage: React.FC = () => {
                             </InfoWindow>
                         )}
                     </Map>
+                    <MapLegend />
                 </APIProvider>
             </div>
         </div>

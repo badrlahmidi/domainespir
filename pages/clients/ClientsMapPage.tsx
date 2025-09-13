@@ -43,14 +43,12 @@ const MapLegend: React.FC = () => {
     );
 };
 
-// We create a separate component for the markers to manage them efficiently.
 const Markers: React.FC<{ clients: Client[] }> = ({ clients }) => {
     const map = useMap();
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
     const clusterer = useRef<MarkerClusterer | null>(null);
     const markers = useRef<{ [key: string]: google.maps.Marker }>({});
 
-    // Initialize MarkerClusterer
     useEffect(() => {
         if (!map) return;
         if (!clusterer.current) {
@@ -58,14 +56,10 @@ const Markers: React.FC<{ clients: Client[] }> = ({ clients }) => {
         }
     }, [map]);
 
-    // Update markers
     useEffect(() => {
         if (!clusterer.current) return;
         
-        // Clear existing markers
         clusterer.current.clearMarkers();
-        
-        // Add new markers from the `markers` ref
         clusterer.current.addMarkers(Object.values(markers.current));
     }, [markers, clients]);
 
@@ -112,6 +106,27 @@ const Markers: React.FC<{ clients: Client[] }> = ({ clients }) => {
             )}
         </>
     );
+};
+
+const MapController: React.FC<{ city: string, clients: Client[] }> = ({ city, clients }) => {
+    const map = useMap();
+
+    useEffect(() => {
+        if (!map) return;
+
+        if (city === 'all') {
+            map.panTo({ lat: 31.7917, lng: -7.0926 }); // Morocco
+            map.setZoom(6);
+        } else {
+            const cityClient = clients.find(c => c.city === city && c.latitude && c.longitude);
+            if (cityClient) {
+                map.panTo({ lat: cityClient.latitude!, lng: cityClient.longitude! });
+                map.setZoom(11);
+            }
+        }
+    }, [city, map, clients]);
+
+    return null;
 };
 
 const ClientsMapPage: React.FC = () => {
@@ -174,6 +189,7 @@ const ClientsMapPage: React.FC = () => {
                         disableDefaultUI={true}
                     >
                         <Markers clients={filteredClients} />
+                        <MapController city={cityFilter} clients={clients} />
                     </Map>
                     <MapLegend />
                 </APIProvider>

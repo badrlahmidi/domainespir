@@ -43,11 +43,14 @@ const MapLegend: React.FC = () => {
     );
 };
 
-const Markers: React.FC<{ clients: Client[], onMarkerClick: (client: Client) => void }> = ({ clients, onMarkerClick }) => {
+// We create a separate component for the markers to manage them efficiently.
+const Markers: React.FC<{ clients: Client[] }> = ({ clients }) => {
     const map = useMap();
-    const [markers, setMarkers] = useState<{ [key: string]: google.maps.Marker }>({});
+    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
     const clusterer = useRef<MarkerClusterer | null>(null);
+    const markers = useRef<{ [key: string]: google.maps.Marker }>({});
 
+    // Initialize MarkerClusterer
     useEffect(() => {
         if (!map) return;
         if (!clusterer.current) {
@@ -55,25 +58,25 @@ const Markers: React.FC<{ clients: Client[], onMarkerClick: (client: Client) => 
         }
     }, [map]);
 
+    // Update markers
     useEffect(() => {
-        clusterer.current?.clearMarkers();
-        clusterer.current?.addMarkers(Object.values(markers));
-    }, [markers]);
+        if (!clusterer.current) return;
+        
+        // Clear existing markers
+        clusterer.current.clearMarkers();
+        
+        // Add new markers from the `markers` ref
+        clusterer.current.addMarkers(Object.values(markers.current));
+    }, [markers, clients]);
 
-    const setMarkerRef = (marker: google.maps.Marker | null, key: string) => {
-        if (marker && markers[key]) return;
-        if (!marker && !markers[key]) return;
-
-        setMarkers(prev => {
-            if (marker) {
-                return { ...prev, [key]: marker };
-            }
-            const newMarkers = { ...prev };
-            delete newMarkers[key];
-            return newMarkers;
-        });
+    const setMarkerRef = (marker: google.maps.Marker | null, client: Client) => {
+        if (marker) {
+            markers.current[client.id.toString()] = marker;
+        } else {
+            delete markers.current[client.id.toString()];
+        }
     };
-
+    
     return (
         <>
             {clients.map(client => {
@@ -82,8 +85,8 @@ const Markers: React.FC<{ clients: Client[], onMarkerClick: (client: Client) => 
                     <AdvancedMarker
                         key={client.id}
                         position={{ lat: client.latitude!, lng: client.longitude! }}
-                        ref={marker => setMarkerRef(marker, client.id.toString())}
-                        onClick={() => onMarkerClick(client)}
+                        ref={marker => setMarkerRef(marker, client)}
+                        onClick={() => setSelectedClient(client)}
                     >
                         <Pin 
                             background={pinStyle.background} 
@@ -93,15 +96,28 @@ const Markers: React.FC<{ clients: Client[], onMarkerClick: (client: Client) => 
                     </AdvancedMarker>
                 );
             })}
+            {selectedClient && (
+                <InfoWindow
+                    position={{ lat: selectedClient.latitude!, lng: selectedClient.longitude! }}
+                    onCloseClick={() => setSelectedClient(null)}
+                >
+                    <div className="p-2">
+                        <h3 className="font-bold text-lg text-gray-800">{selectedClient.name}</h3>
+                        <p className="text-sm text-gray-600">{selectedClient.type}</p>
+                        <Link to={`/clients/details/${selectedClient.id}`} className="text-sm text-lime-600 hover:underline mt-2 inline-block">
+                            Voir les détails
+                        </Link>
+                    </div>
+                </InfoWindow>
+            )}
         </>
     );
-}
+};
 
 const ClientsMapPage: React.FC = () => {
     const { clients } = useClients();
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
     const [cityFilter, setCityFilter] = useState('all');
     const [typeFilter, setTypeFilter] = useState('all');
     
@@ -157,22 +173,7 @@ const ClientsMapPage: React.FC = () => {
                         gestureHandling={'greedy'}
                         disableDefaultUI={true}
                     >
-                        <Markers clients={filteredClients} onMarkerClick={setSelectedClient} />
-
-                         {selectedClient && (
-                            <InfoWindow
-                                position={{ lat: selectedClient.latitude!, lng: selectedClient.longitude! }}
-                                onCloseClick={() => setSelectedClient(null)}
-                            >
-                                <div className="p-2">
-                                    <h3 className="font-bold text-lg text-gray-800">{selectedClient.name}</h3>
-                                    <p className="text-sm text-gray-600">{selectedClient.type}</p>
-                                    <Link to={`/clients/details/${selectedClient.id}`} className="text-sm text-lime-600 hover:underline mt-2 inline-block">
-                                        Voir les détails
-                                    </Link>
-                                </div>
-                            </InfoWindow>
-                        )}
+                        <Markers clients={filteredClients} />
                     </Map>
                     <MapLegend />
                 </APIProvider>

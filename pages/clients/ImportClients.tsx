@@ -23,19 +23,19 @@ const ImportClients: React.FC = () => {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json<any>(worksheet);
 
-        const requiredFields = ['nom', 'categorie', 'ville', 'telephone', 'adresse'];
+        const requiredFields = ['nom', 'ville'];
         const clientsData: NewClient[] = json.map((row, index) => {
             for(const field of requiredFields) {
-                if(row[field] === undefined || row[field] === null) {
-                    throw new Error(`Champ manquant '${field}' à la ligne ${index + 2}`);
+                if(row[field] === undefined || row[field] === null || String(row[field]).trim() === '') {
+                    throw new Error(`Champ obligatoire manquant '${field}' à la ligne ${index + 2}`);
                 }
             }
             return {
                 name: row.nom,
-                type: row.categorie,
+                type: row.categorie || 'Pharmacie',
                 city: row.ville,
-                phone: String(row.telephone),
-                address: row.adresse,
+                phone: String(row.telephone || ''),
+                address: row.adresse || '',
                 email: row.email || '',
                 contactPerson: row.contact_principal,
                 notes: row.notes,
@@ -112,7 +112,7 @@ const ImportClients: React.FC = () => {
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">Pour garantir que les données sont importées correctement, veuillez utiliser notre modèle Excel. Les colonnes obligatoires sont : nom, categorie, ville, telephone, adresse.</p>
+        <p className="text-gray-600 dark:text-gray-300 mb-4">Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>nom, ville</b>. Les autres colonnes sont optionnelles.</p>
         <button onClick={downloadTemplate} className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700">
             Télécharger le modèle
         </button>

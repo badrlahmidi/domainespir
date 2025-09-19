@@ -76,28 +76,28 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
             <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200 mb-4">Contacts Détaillés</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label htmlFor="manager_name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom du Gérant</label>
-                    <input type="text" name="manager_name" id="manager_name" value={client.manager_name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="managerName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom du Gérant</label>
+                    <input type="text" name="managerName" id="managerName" value={client.managerName || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                 <div>
-                    <label htmlFor="manager_phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone du Gérant</label>
-                    <input type="tel" name="manager_phone" id="manager_phone" value={client.manager_phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="managerPhone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone du Gérant</label>
+                    <input type="tel" name="managerPhone" id="managerPhone" value={client.managerPhone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                  <div>
-                    <label htmlFor="buyer_1_name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 1</label>
-                    <input type="text" name="buyer_1_name" id="buyer_1_name" value={client.buyer_1_name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="buyer1Name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 1</label>
+                    <input type="text" name="buyer1Name" id="buyer1Name" value={client.buyer1Name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                 <div>
-                    <label htmlFor="buyer_1_phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 1</label>
-                    <input type="tel" name="buyer_1_phone" id="buyer_1_phone" value={client.buyer_1_phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="buyer1Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 1</label>
+                    <input type="tel" name="buyer1Phone" id="buyer1Phone" value={client.buyer1Phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                  <div>
-                    <label htmlFor="buyer_2_name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 2</label>
-                    <input type="text" name="buyer_2_name" id="buyer_2_name" value={client.buyer_2_name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="buyer2Name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 2</label>
+                    <input type="text" name="buyer2Name" id="buyer2Name" value={client.buyer2Name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                 <div>
-                    <label htmlFor="buyer_2_phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 2</label>
-                    <input type="tel" name="buyer_2_phone" id="buyer_2_phone" value={client.buyer_2_phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="buyer2Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 2</label>
+                    <input type="tel" name="buyer2Phone" id="buyer2Phone" value={client.buyer2Phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
             </div>
         </div>

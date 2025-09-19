@@ -42,12 +42,12 @@ export interface Client {
   contactPerson?: string;
   notes?: string;
   creationDate: string;
-  manager_name?: string;
-  manager_phone?: string;
-  buyer_1_name?: string;
-  buyer_1_phone?: string;
-  buyer_2_name?: string;
-  buyer_2_phone?: string;
+  managerName?: string;
+  managerPhone?: string;
+  buyer1Name?: string;
+  buyer1Phone?: string;
+  buyer2Name?: string;
+  buyer2Phone?: string;
 }
 
 export interface CartItem extends Product {

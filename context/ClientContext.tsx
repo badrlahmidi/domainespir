@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import { useNotification } from './NotificationContext';
 import { useAuth } from './AuthContext';
 
-export type NewClient = Omit<Client, 'id' | 'creationDate' | 'latitude' | 'longitude'>;
+export type NewClient = Omit<Client, 'id' | 'creationDate'>;
 
 interface ClientContextType {
   clients: Client[];
@@ -52,12 +52,12 @@ const mapDbClientToAppClient = (c: any): Client => ({
     contactPerson: c.contact_person || undefined,
     notes: c.notes || undefined,
     creationDate: c.creation_date,
-    manager_name: c.manager_name || undefined,
-    manager_phone: c.manager_phone || undefined,
-    buyer_1_name: c.buyer_1_name || undefined,
-    buyer_1_phone: c.buyer_1_phone || undefined,
-    buyer_2_name: c.buyer_2_name || undefined,
-    buyer_2_phone: c.buyer_2_phone || undefined,
+    managerName: c.manager_name || undefined,
+    managerPhone: c.manager_phone || undefined,
+    buyer1Name: c.buyer_1_name || undefined,
+    buyer1Phone: c.buyer_1_phone || undefined,
+    buyer2Name: c.buyer_2_name || undefined,
+    buyer2Phone: c.buyer_2_phone || undefined,
 });
 
 const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => ({
@@ -71,12 +71,12 @@ const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => ({
     longitude: client.longitude,
     contact_person: client.contactPerson,
     notes: client.notes,
-    manager_name: client.manager_name,
-    manager_phone: client.manager_phone,
-    buyer_1_name: client.buyer_1_name,
-    buyer_1_phone: client.buyer_1_phone,
-    buyer_2_name: client.buyer_2_name,
-    buyer_2_phone: client.buyer_2_phone,
+    manager_name: client.managerName,
+    manager_phone: client.managerPhone,
+    buyer_1_name: client.buyer1Name,
+    buyer_1_phone: client.buyer1Phone,
+    buyer_2_name: client.buyer2Name,
+    buyer_2_phone: client.buyer2Phone,
 });
 
 

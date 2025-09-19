@@ -39,12 +39,12 @@ const ImportClients: React.FC = () => {
                 email: row.email || '',
                 contactPerson: row.contact_principal,
                 notes: row.notes,
-                manager_name: row.nom_gerant,
-                manager_phone: String(row.telephone_gerant || ''),
-                buyer_1_name: row.nom_acheteur1,
-                buyer_1_phone: String(row.telephone_acheteur1 || ''),
-                buyer_2_name: row.nom_acheteur2,
-                buyer_2_phone: String(row.telephone_acheteur2 || ''),
+                managerName: row.nom_gerant,
+                managerPhone: String(row.telephone_gerant || ''),
+                buyer1Name: row.nom_acheteur1,
+                buyer1Phone: String(row.telephone_acheteur1 || ''),
+                buyer2Name: row.nom_acheteur2,
+                buyer2Phone: String(row.telephone_acheteur2 || ''),
             };
         });
         setImportedClients(clientsData);
@@ -152,7 +152,7 @@ const ImportClients: React.FC = () => {
                     <td className="px-4 py-2">{client.name}</td>
                     <td className="px-4 py-2">{client.address}</td>
                     <td className="px-4 py-2">{client.city}</td>
-                    <td className="px-4 py-2">{client.manager_name}</td>
+                    <td className="px-4 py-2">{client.managerName}</td>
                   </tr>
                 ))}
               </tbody>

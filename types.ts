@@ -27,7 +27,7 @@ export interface Product {
   estimatedDailyConsumption?: number;
 }
 
-export type ClientType = 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie';
+export type ClientType = 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
 
 export interface Client {
   id: number;

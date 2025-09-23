@@ -2,22 +2,24 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInvoices } from '../../context/InvoiceContext';
 import type { Payment } from '../../types';
-import { PrinterIcon } from '../../components/icons/Icons';
+import { PrinterIcon, TrashIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import ConfirmationModal from '../../components/ConfirmationModal';
 
 const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { getInvoiceById, addPaymentToInvoice } = useInvoices();
+    const { getInvoiceById, addPaymentToInvoice, deletePaymentFromInvoice } = useInvoices();
     const { settings } = useSettings();
     
     const invoice = getInvoiceById(id!);
 
     const [paymentAmount, setPaymentAmount] = useState<number>(0);
     const [paymentMethod, setPaymentMethod] = useState<Payment['method']>(settings.paymentMethods[0] || '');
+    const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
 
     const generatePdf = () => {
         if (!invoice) return;
@@ -44,7 +46,7 @@ const ViewInvoice: React.FC = () => {
         doc.setFontSize(12).setFont(undefined, 'bold');
         doc.text(invoice.client.name, 14, 56);
         doc.setFontSize(10).setFont(undefined, 'normal');
-        doc.text(`ICE: -`, 14, 61); // Placeholder for client ICE
+        doc.text(`ICE: -`, 14, 61);
         doc.text(`Ville: ${invoice.client.city}`, 14, 66);
 
         const tableColumn = ["Référence", "Désignation", "Qté", "PU (HT)", "Montant (HT)"];
@@ -112,6 +114,13 @@ const ViewInvoice: React.FC = () => {
         }
     };
 
+    const handleDeletePayment = () => {
+        if (paymentToDelete && invoice) {
+            deletePaymentFromInvoice(invoice.id, paymentToDelete.id);
+            setPaymentToDelete(null);
+        }
+    };
+
     if (!invoice) {
         return <div className="text-center p-10">Facture non trouvée.</div>;
     }
@@ -140,114 +149,128 @@ const ViewInvoice: React.FC = () => {
     ];
 
     return (
-        <div className="container mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Facture</h1>
-                    <p className="text-lg text-orange-600 dark:text-orange-400 font-semibold">{invoice.id}</p>
+        <>
+            <div className="container mx-auto space-y-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Facture</h1>
+                        <p className="text-lg text-orange-600 dark:text-orange-400 font-semibold">{invoice.id}</p>
+                    </div>
+                    <div className="flex gap-2">
+                         <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
+                            <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
+                        </button>
+                        <button onClick={() => navigate('/factures/liste')} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">
+                            Retour
+                        </button>
+                    </div>
                 </div>
-                <div className="flex gap-2">
-                     <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
-                        <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
-                    </button>
-                    <button onClick={() => navigate('/factures/liste')} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">
-                        Retour
-                    </button>
-                </div>
-            </div>
 
-            <DocumentWrapper
-                title="FACTURE"
-                documentInfo={documentInfo}
-                client={invoice.client}
-                totals={totals}
-                footerText={settings.invoiceFooterText}
-                bankDetails={settings.bankDetails}
-            >
-                <table className="w-full text-sm text-left text-gray-500">
-                    <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
-                        <tr>
-                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Référence</th>
-                            <th scope="col" className="px-6 py-3">Désignation</th>
-                            <th scope="col" className="px-6 py-3 text-center">Qté</th>
-                            <th scope="col" className="px-6 py-3 text-right">PU (HT)</th>
-                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant (HT)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {invoice.items.map(item => (
-                            <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
-                                <td className="px-6 py-4">{item.id}</td>
-                                <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
-                                <td className="px-6 py-4 text-center">{item.quantity}</td>
-                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
-                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
+                <DocumentWrapper
+                    title="FACTURE"
+                    documentInfo={documentInfo}
+                    client={invoice.client}
+                    totals={totals}
+                    footerText={settings.invoiceFooterText}
+                    bankDetails={settings.bankDetails}
+                >
+                    <table className="w-full text-sm text-left text-gray-500">
+                        <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
+                            <tr>
+                                <th scope="col" className="px-6 py-3 rounded-tl-lg">Référence</th>
+                                <th scope="col" className="px-6 py-3">Désignation</th>
+                                <th scope="col" className="px-6 py-3 text-center">Qté</th>
+                                <th scope="col" className="px-6 py-3 text-right">PU (HT)</th>
+                                <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant (HT)</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </DocumentWrapper>
-
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                    <h3 className="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Historique des Paiements</h3>
-                    {invoice.payments.length > 0 ? (
-                        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-                            {invoice.payments.map(p => (
-                                <li key={p.id} className="py-3 flex justify-between items-center">
-                                    <div>
-                                        <p className="font-semibold text-gray-800 dark:text-white">{p.amount.toFixed(2)} MAD</p>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400">{p.date} - {p.method}</p>
-                                    </div>
-                                    <span className="text-sm font-bold text-lime-600">Encaissé</span>
-                                </li>
+                        </thead>
+                        <tbody>
+                            {invoice.items.map(item => (
+                                <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                    <td className="px-6 py-4">{item.id}</td>
+                                    <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
+                                    <td className="px-6 py-4 text-center">{item.quantity}</td>
+                                    <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
+                                </tr>
                             ))}
-                        </ul>
-                    ) : (
-                        <p className="text-gray-500 dark:text-gray-400">Aucun paiement enregistré.</p>
+                        </tbody>
+                    </table>
+                </DocumentWrapper>
+
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <h3 className="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Historique des Paiements</h3>
+                        {invoice.payments.length > 0 ? (
+                            <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+                                {invoice.payments.map(p => (
+                                    <li key={p.id} className="py-3 flex justify-between items-center">
+                                        <div>
+                                            <p className="font-semibold text-gray-800 dark:text-white">{p.amount.toFixed(2)} MAD</p>
+                                            <p className="text-sm text-gray-500 dark:text-gray-400">{p.date} - {p.method}</p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-sm font-bold text-lime-600">Encaissé</span>
+                                            <button onClick={() => setPaymentToDelete(p)} className="text-red-500 hover:text-red-700" title="Supprimer le paiement">
+                                                <TrashIcon className="h-5 w-5" />
+                                            </button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-gray-500 dark:text-gray-400">Aucun paiement enregistré.</p>
+                        )}
+                    </div>
+
+                    {invoice.status !== 'Payée' && (
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <h3 className="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Enregistrer un Paiement</h3>
+                        <form onSubmit={handleAddPayment} className="space-y-4">
+                            <div>
+                                <label htmlFor="amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Montant</label>
+                                <input
+                                    type="number"
+                                    id="amount"
+                                    value={paymentAmount}
+                                    onChange={e => setPaymentAmount(Number(e.target.value))}
+                                    max={balance}
+                                    step="0.01"
+                                    required
+                                    className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="method" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Méthode</label>
+                                <select
+                                    id="method"
+                                    value={paymentMethod}
+                                    onChange={e => setPaymentMethod(e.target.value as Payment['method'])}
+                                    className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500"
+                                >
+                                    {settings.paymentMethods.map(method => (
+                                        <option key={method} value={method}>{method}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="text-right">
+                                 <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">
+                                    Ajouter Paiement
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                     )}
                 </div>
-
-                {invoice.status !== 'Payée' && (
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                    <h3 className="text-xl font-semibold mb-4 text-gray-800 dark:text-white">Enregistrer un Paiement</h3>
-                    <form onSubmit={handleAddPayment} className="space-y-4">
-                        <div>
-                            <label htmlFor="amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Montant</label>
-                            <input
-                                type="number"
-                                id="amount"
-                                value={paymentAmount}
-                                onChange={e => setPaymentAmount(Number(e.target.value))}
-                                max={balance}
-                                step="0.01"
-                                required
-                                className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="method" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Méthode</label>
-                            <select
-                                id="method"
-                                value={paymentMethod}
-                                onChange={e => setPaymentMethod(e.target.value as Payment['method'])}
-                                className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500"
-                            >
-                                {settings.paymentMethods.map(method => (
-                                    <option key={method} value={method}>{method}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="text-right">
-                             <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">
-                                Ajouter Paiement
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                )}
             </div>
-        </div>
+            <ConfirmationModal
+                isOpen={!!paymentToDelete}
+                onClose={() => setPaymentToDelete(null)}
+                onConfirm={handleDeletePayment}
+                title="Confirmer la suppression du paiement"
+                message={`Êtes-vous sûr de vouloir supprimer ce paiement de ${paymentToDelete?.amount.toFixed(2)} MAD ? Cette action est irréversible.`}
+            />
+        </>
     );
 };
 

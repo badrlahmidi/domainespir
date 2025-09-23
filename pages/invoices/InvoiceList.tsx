@@ -111,6 +111,7 @@ const InvoiceList: React.FC = () => {
                         {filteredInvoices.map((invoice) => {
                           const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
                           const balance = invoice.total - totalPaid;
+                          const hasPayments = invoice.payments.length > 0;
                           return (
                           <tr key={invoice.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
                             <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400">{invoice.id}</td>
@@ -130,7 +131,12 @@ const InvoiceList: React.FC = () => {
                                     <button onClick={() => navigate(`/factures/consulter/${invoice.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline">
                                         Consulter
                                     </button>
-                                    <button onClick={() => setInvoiceToDelete(invoice)} className="font-medium text-red-600 dark:text-red-500 hover:underline" title="Supprimer">
+                                    <button 
+                                        onClick={() => setInvoiceToDelete(invoice)} 
+                                        className="font-medium text-red-600 dark:text-red-500 hover:underline disabled:text-gray-400 disabled:cursor-not-allowed disabled:hover:no-underline" 
+                                        title={hasPayments ? "Impossible de supprimer une facture avec des paiements" : "Supprimer"}
+                                        disabled={hasPayments}
+                                    >
                                         <TrashIcon className="h-5 w-5"/>
                                     </button>
                                 </div>

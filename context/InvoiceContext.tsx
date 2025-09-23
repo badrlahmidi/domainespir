@@ -13,22 +13,56 @@ interface InvoiceContextType {
   addInvoiceFromOrder: (order: Order) => Promise<void>;
   addInvoiceFromOrders: (orders: Order[]) => Promise<void>;
   addPaymentToInvoice: (invoiceId: string, payment: Omit<Payment, 'id' | 'date'>) => Promise<void>;
+  deleteInvoice: (invoice: Invoice) => Promise<void>;
+  deletePaymentFromInvoice: (invoiceId: string, paymentId: number) => Promise<void>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
+const mapDbInvoiceToApp = (inv: any, linkedOrders: Order[], firstDeliveryNoteId?: string): Invoice => {
+    const itemMap = new Map<number, CartItem>();
+    linkedOrders.forEach(order => {
+        order.items.forEach(item => {
+            const existing = itemMap.get(item.id);
+            if (existing) {
+                existing.quantity += item.quantity;
+            } else {
+                itemMap.set(item.id, { ...item });
+            }
+        });
+    });
+
+    return {
+        id: inv.id,
+        orderIds: linkedOrders.map(o => o.id),
+        deliveryNoteId: firstDeliveryNoteId || linkedOrders[0]?.deliveryNoteId,
+        date: inv.date,
+        dueDate: inv.due_date,
+        client: {
+            ...inv.client,
+            contactPerson: inv.client.contact_person,
+            creationDate: inv.client.creation_date,
+        },
+        items: Array.from(itemMap.values()),
+        subtotal: inv.subtotal,
+        taxTotal: inv.tax_total,
+        total: inv.total,
+        status: inv.status,
+        payments: (inv.payments || []) as Payment[],
+    };
+};
+
 export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const { orders, linkInvoice, getOrderById } = useOrders();
+  const { orders, linkInvoice, unlinkInvoice } = useOrders();
   const { settings, updateSettings } = useSettings();
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
 
   const ordersMap = useMemo(() => new Map(orders.map(o => [o.id, o])), [orders]);
 
-  useEffect(() => {
-    const fetchInvoices = async () => {
-        const { data: invoicesData, error } = await supabase.from('invoices').select(`*, client:clients(*)`);
+  const fetchInvoices = async () => {
+        const { data: invoicesData, error } = await supabase.from('invoices').select(`*, client:clients(*)`).order('date', { ascending: false });
         if(error){
             console.error(error.message);
             return;
@@ -49,41 +83,12 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         const formattedInvoices: Invoice[] = invoicesData.map((inv: any) => {
             const linkedOrderIds = linksByInvoiceId[inv.id] || [];
             const linkedOrders = linkedOrderIds.map(oid => ordersMap.get(oid)).filter((o): o is Order => !!o);
-            
-            const itemMap = new Map<number, CartItem>();
-            linkedOrders.forEach(order => {
-                order.items.forEach(item => {
-                    const existing = itemMap.get(item.id);
-                    if (existing) {
-                        existing.quantity += item.quantity;
-                    } else {
-                        itemMap.set(item.id, { ...item });
-                    }
-                });
-            });
-
-            return {
-                id: inv.id,
-                orderIds: linkedOrderIds,
-                deliveryNoteId: linkedOrders[0]?.deliveryNoteId,
-                date: inv.date,
-                dueDate: inv.due_date,
-                client: {
-                    ...inv.client,
-                    contactPerson: inv.client.contact_person,
-                    creationDate: inv.client.creation_date,
-                },
-                items: Array.from(itemMap.values()),
-                subtotal: inv.subtotal,
-                taxTotal: inv.tax_total,
-                total: inv.total,
-                status: inv.status,
-                payments: (inv.payments || []) as Payment[],
-            };
+            return mapDbInvoiceToApp(inv, linkedOrders);
         });
         setInvoices(formattedInvoices);
     };
 
+  useEffect(() => {
     if(currentUser && orders.length > 0) {
         fetchInvoices();
     } else if (!currentUser) {
@@ -112,22 +117,12 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         return;
     }
 
-    const itemMap = new Map<number, CartItem>();
     let firstDeliveryNoteId: string | undefined = undefined;
     ordersToInvoice.forEach(order => {
         if (!firstDeliveryNoteId && order.deliveryNoteId) {
             firstDeliveryNoteId = order.deliveryNoteId;
         }
-        order.items.forEach(item => {
-            if (itemMap.has(item.id)) {
-                const existingItem = itemMap.get(item.id)!;
-                existingItem.quantity += item.quantity;
-            } else {
-                itemMap.set(item.id, { ...item });
-            }
-        });
     });
-    const aggregatedItems = Array.from(itemMap.values());
     
     const { subtotal, taxTotal, total } = ordersToInvoice.reduce((acc, order) => {
         acc.subtotal += order.subtotal;
@@ -152,7 +147,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
       payments: [] as Payment[],
     };
     
-    const { data: insertedInvoice, error } = await supabase.from('invoices').insert(newInvoiceData).select().single();
+    const { data: insertedInvoice, error } = await supabase.from('invoices').insert(newInvoiceData).select(`*, client:clients(*)`).single();
 
     if (error) {
         showNotification("Erreur lors de la création de la facture.", 'error');
@@ -165,22 +160,9 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (linkError) {
         showNotification("Facture créée, mais erreur de liaison avec les commandes.", 'error');
     }
-
-    const fullInvoice: Invoice = {
-        id: newInvoiceData.id,
-        date: newInvoiceData.date,
-        dueDate: newInvoiceData.due_date,
-        orderIds: ordersToInvoice.map(o => o.id),
-        deliveryNoteId: firstDeliveryNoteId,
-        client: firstClient,
-        items: aggregatedItems,
-        subtotal: newInvoiceData.subtotal,
-        taxTotal: newInvoiceData.tax_total,
-        total: newInvoiceData.total,
-        status: newInvoiceData.status,
-        payments: newInvoiceData.payments,
-    };
     
+    const fullInvoice = mapDbInvoiceToApp(insertedInvoice, ordersToInvoice, firstDeliveryNoteId);
+
     setInvoices(prev => [fullInvoice, ...prev]);
     updateSettings({
         ...settings,
@@ -220,8 +202,45 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
+  const deleteInvoice = async (invoice: Invoice) => {
+    if (invoice.payments && invoice.payments.length > 0) {
+        showNotification("Impossible de supprimer une facture avec des paiements enregistrés.", "error");
+        return;
+    }
+
+    const { error } = await supabase.from('invoices').delete().eq('id', invoice.id);
+    if (error) {
+        showNotification("Erreur lors de la suppression de la facture.", "error");
+    } else {
+        await unlinkInvoice(invoice.orderIds);
+        showNotification("Facture supprimée.", "success");
+        fetchInvoices();
+    }
+  };
+
+  const deletePaymentFromInvoice = async (invoiceId: string, paymentId: number) => {
+    const invoice = invoices.find(inv => inv.id === invoiceId);
+    if (!invoice) return;
+
+    const updatedPayments = invoice.payments.filter(p => p.id !== paymentId);
+    const totalPaid = updatedPayments.reduce((acc, p) => acc + p.amount, 0);
+
+    let newStatus: InvoiceStatus = 'Impayée';
+    if (totalPaid >= invoice.total) newStatus = 'Payée';
+    else if (totalPaid > 0) newStatus = 'Payée partiellement';
+    
+    const { error } = await supabase.from('invoices').update({ payments: updatedPayments as any, status: newStatus }).eq('id', invoiceId);
+
+    if(error){
+        showNotification("Erreur lors de la suppression du paiement.", 'error');
+    } else {
+        setInvoices(prev => prev.map(inv => inv.id === invoiceId ? { ...inv, payments: updatedPayments, status: newStatus } : inv));
+        showNotification(`Paiement supprimé avec succès.`, 'success');
+    }
+  };
+
   return (
-    <InvoiceContext.Provider value={{ invoices, getInvoiceById, addInvoiceFromOrder, addInvoiceFromOrders, addPaymentToInvoice }}>
+    <InvoiceContext.Provider value={{ invoices, getInvoiceById, addInvoiceFromOrder, addInvoiceFromOrders, addPaymentToInvoice, deleteInvoice, deletePaymentFromInvoice }}>
       {children}
     </InvoiceContext.Provider>
   );

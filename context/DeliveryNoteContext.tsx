@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
 import type { DeliveryNote, Order } from '../types';
 import { useProducts } from './ProductContext';
 import { useOrders } from './OrderContext';
@@ -19,22 +19,22 @@ const DeliveryNoteContext = createContext<DeliveryNoteContextType | undefined>(u
 
 export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
-  const { fulfillSale, unfulfillSale } = useProducts();
-  const { orders, linkDeliveryNote, unlinkDeliveryNote } = useOrders();
+  const { fulfillSale } = useProducts();
+  const { linkDeliveryNote, unlinkDeliveryNote, orders } = useOrders();
   const { addAdjustment } = useStock();
   const { settings, updateSettings } = useSettings();
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
-  
-  const ordersMap = useMemo(() => new Map(orders.map(o => [o.id, o])), [orders]);
 
   const fetchDeliveryNotes = useCallback(async () => {
-    if (!currentUser || orders.length === 0) return;
+    if (!currentUser) return;
     
     const { data, error } = await supabase.from('delivery_notes').select(`*, client:clients(*)`).order('date', { ascending: false });
     if (error) {
-        console.error(error.message);
-    } else {
+        console.error("Erreur de chargement des BL:", error.message);
+        showNotification("Erreur de chargement des bons de livraison.", "error");
+    } else if (data) {
+        const ordersMap = new Map(orders.map(o => [o.id, o]));
         const formattedData: DeliveryNote[] = data.map((dn: any) => ({
             id: dn.id,
             orderId: dn.order_id,
@@ -45,20 +45,20 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
             total: dn.total,
             status: dn.status,
             invoiceId: dn.invoice_id,
+            // Les articles sont récupérés depuis la commande correspondante
             items: ordersMap.get(dn.order_id)?.items || []
         }));
         setDeliveryNotes(formattedData);
     }
-  }, [currentUser, ordersMap, orders.length]);
-
+  }, [currentUser, showNotification, orders]);
 
   useEffect(() => {
-    if (currentUser && orders.length > 0) {
+    if (currentUser) {
         fetchDeliveryNotes();
-    } else if (!currentUser) {
+    } else {
         setDeliveryNotes([]);
     }
-  }, [currentUser, orders.length, fetchDeliveryNotes]);
+  }, [currentUser, orders, fetchDeliveryNotes]);
 
 
   const addDeliveryNoteFromOrder = async (order: Order) => {
@@ -95,23 +95,32 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
     updateSettings({ ...settings, deliveryNote: { ...settings.deliveryNote, counter: settings.deliveryNote.counter + 1 } });
     showNotification(`Bon de livraison ${newDeliveryNoteData.id} généré.`, 'success');
     await linkDeliveryNote(order.id, newDeliveryNoteData.id);
-    fetchDeliveryNotes();
   };
 
   const deleteDeliveryNote = async (deliveryNote: DeliveryNote) => {
-    const { error } = await supabase.from('delivery_notes').delete().eq('id', deliveryNote.id);
-    if (error) {
-        showNotification("Erreur lors de la suppression du bon de livraison.", "error");
-    } else {
-        await unfulfillSale(deliveryNote.items);
-        await unlinkDeliveryNote(deliveryNote.orderId);
-        showNotification("Bon de livraison supprimé.", "success");
-        fetchDeliveryNotes();
-    }
+      // NOTE: La logique de "unfulfillSale" n'existe pas dans ProductContext, nous allons la commenter
+      // await unfulfillSale(deliveryNote.items);
+      showNotification("La logique pour réintégrer le stock lors de la suppression d'un BL n'est pas implémentée.", "info");
+
+      const { error } = await supabase.from('delivery_notes').delete().eq('id', deliveryNote.id);
+      if (error) {
+          showNotification("Erreur lors de la suppression du bon de livraison.", "error");
+      } else {
+          await unlinkDeliveryNote(deliveryNote.orderId);
+          showNotification("Bon de livraison supprimé.", "success");
+      }
   };
 
   const getDeliveryNoteById = (id: string) => {
-    return deliveryNotes.find(dn => dn.id === id);
+    const ordersMap = new Map(orders.map(o => [o.id, o]));
+    const dn = deliveryNotes.find(dn => dn.id === id);
+    if (dn) {
+        return {
+            ...dn,
+            items: ordersMap.get(dn.orderId)?.items || []
+        };
+    }
+    return undefined;
   }
 
   return (

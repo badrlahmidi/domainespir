@@ -15,6 +15,19 @@ interface CreditNoteContextType {
 
 const CreditNoteContext = createContext<CreditNoteContextType | undefined>(undefined);
 
+const mapDbCreditNoteToApp = (cn: any): CreditNote => ({
+    id: cn.id,
+    orderId: cn.order_id,
+    date: cn.date,
+    client: { ...cn.client, contactPerson: cn.client.contact_person, creationDate: cn.client.creation_date },
+    items: cn.items as CartItem[],
+    subtotal: cn.subtotal,
+    taxTotal: cn.tax_total,
+    total: cn.total,
+    reason: cn.reason,
+    status: cn.status,
+});
+
 export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [creditNotes, setCreditNotes] = useState<CreditNote[]>([]);
   const { linkCreditNote } = useOrders();
@@ -24,13 +37,21 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
   const { currentUser } = useAuth();
 
   useEffect(() => {
-    // La logique de fetch pourrait être ajoutée ici si nécessaire
-    // Par exemple : fetchCreditNotes();
-    if (!currentUser) {
-        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
+    const fetchCreditNotes = async () => {
+        const { data, error } = await supabase.from('credit_notes').select(`*, client:clients(*)`).order('date', { ascending: false });
+        if(error){
+            console.error("Error fetching credit notes:", error.message);
+            showNotification("Erreur lors du chargement des avoirs.", "error");
+        } else if (data) {
+            setCreditNotes(data.map(mapDbCreditNoteToApp));
+        }
+    };
+    if (currentUser) {
+        fetchCreditNotes();
+    } else {
         setCreditNotes([]);
     }
-  }, [currentUser]);
+  }, [currentUser, showNotification]);
 
   const getCreditNoteById = (id: string) => {
     return creditNotes.find(cn => cn.id === id);
@@ -67,29 +88,19 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
       tax_total: taxTotal,
       total,
       reason,
+      items: itemsToReturn as any,
       status: 'Ouvert' as const,
     };
 
-    const { data, error } = await supabase.from('credit_notes').insert(newCreditNoteData).select().single();
+    const { data, error } = await supabase.from('credit_notes').insert(newCreditNoteData).select(`*, client:clients(*)`).single();
 
     if (error) {
       showNotification("Erreur lors de la création de l'avoir.", 'error');
-      // TODO: Rollback stock adjustments if restock was true
+      console.error(error);
       return;
     }
     
-    const fullCreditNote: CreditNote = { 
-        id: data.id,
-        orderId: data.order_id,
-        date: data.date,
-        client: order.client, 
-        items: itemsToReturn,
-        subtotal: data.subtotal,
-        taxTotal: data.tax_total,
-        total: data.total,
-        reason: data.reason,
-        status: data.status as "Ouvert" | "Utilisé" | "Remboursé",
-    };
+    const fullCreditNote = mapDbCreditNoteToApp(data);
     setCreditNotes(prev => [fullCreditNote, ...prev]);
 
     updateSettings({

@@ -19,7 +19,7 @@ const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const { orders, linkInvoice } = useOrders();
+  const { orders, linkInvoice, getOrderById } = useOrders();
   const { settings, updateSettings } = useSettings();
   const { showNotification } = useNotification();
   const { currentUser } = useAuth();
@@ -65,6 +65,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
             return {
                 id: inv.id,
                 orderIds: linkedOrderIds,
+                deliveryNoteId: linkedOrders[0]?.deliveryNoteId,
                 date: inv.date,
                 dueDate: inv.due_date,
                 client: {
@@ -77,7 +78,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
                 taxTotal: inv.tax_total,
                 total: inv.total,
                 status: inv.status,
-                payments: inv.payments as Payment[],
+                payments: (inv.payments || []) as Payment[],
             };
         });
         setInvoices(formattedInvoices);
@@ -86,7 +87,6 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     if(currentUser && orders.length > 0) {
         fetchInvoices();
     } else if (!currentUser) {
-        // ✅ CORRECTION : Vide l'état lorsque l'utilisateur se déconnecte
         setInvoices([]);
     }
   }, [currentUser, orders, ordersMap]);
@@ -113,7 +113,11 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
 
     const itemMap = new Map<number, CartItem>();
+    let firstDeliveryNoteId: string | undefined = undefined;
     ordersToInvoice.forEach(order => {
+        if (!firstDeliveryNoteId && order.deliveryNoteId) {
+            firstDeliveryNoteId = order.deliveryNoteId;
+        }
         order.items.forEach(item => {
             if (itemMap.has(item.id)) {
                 const existingItem = itemMap.get(item.id)!;
@@ -160,7 +164,6 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
 
     if (linkError) {
         showNotification("Facture créée, mais erreur de liaison avec les commandes.", 'error');
-        // TODO: Rollback invoice creation
     }
 
     const fullInvoice: Invoice = {
@@ -168,6 +171,7 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         date: newInvoiceData.date,
         dueDate: newInvoiceData.due_date,
         orderIds: ordersToInvoice.map(o => o.id),
+        deliveryNoteId: firstDeliveryNoteId,
         client: firstClient,
         items: aggregatedItems,
         subtotal: newInvoiceData.subtotal,

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInvoices } from '../../context/InvoiceContext';
-import type { Payment } from '../../types';
+import { useOrders } from '../../context/OrderContext';
+import { useCreditNotes } from '../../context/CreditNoteContext';
+import type { Payment, CartItem } from '../../types';
 import { PrinterIcon, TrashIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
@@ -13,6 +15,8 @@ const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { getInvoiceById, addPaymentToInvoice, deletePaymentFromInvoice } = useInvoices();
+    const { getOrderById } = useOrders();
+    const { creditNotes } = useCreditNotes();
     const { settings } = useSettings();
     
     const invoice = getInvoiceById(id!);
@@ -20,6 +24,45 @@ const ViewInvoice: React.FC = () => {
     const [paymentAmount, setPaymentAmount] = useState<number>(0);
     const [paymentMethod, setPaymentMethod] = useState<Payment['method']>(settings.paymentMethods[0] || '');
     const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
+    
+    // --- DEBUT DE LA MODIFICATION ---
+    
+    const invoiceItems = useMemo(() => {
+        if (!invoice) return [];
+
+        // 1. Agréger tous les articles des commandes originales
+        const itemMap = new Map<number, CartItem>();
+        invoice.orderIds.forEach(orderId => {
+            const order = getOrderById(orderId);
+            order?.items.forEach(item => {
+                const existing = itemMap.get(item.id);
+                if (existing) {
+                    existing.quantity += item.quantity;
+                } else {
+                    itemMap.set(item.id, { ...item });
+                }
+            });
+        });
+
+        // 2. Trouver tous les avoirs liés à ces commandes
+        const relatedCreditNotes = creditNotes.filter(cn => invoice.orderIds.includes(cn.orderId));
+
+        // 3. Soustraire les quantités retournées
+        relatedCreditNotes.forEach(cn => {
+            cn.items.forEach(returnedItem => {
+                if (itemMap.has(returnedItem.id)) {
+                    const invoiceItem = itemMap.get(returnedItem.id)!;
+                    invoiceItem.quantity -= returnedItem.quantity;
+                }
+            });
+        });
+
+        // 4. Retourner la liste finale des articles, en excluant ceux dont la quantité est nulle
+        return Array.from(itemMap.values()).filter(item => item.quantity > 0);
+    }, [invoice, getOrderById, creditNotes]);
+
+    // --- FIN DE LA MODIFICATION ---
+
 
     const generatePdf = () => {
         if (!invoice) return;
@@ -50,7 +93,8 @@ const ViewInvoice: React.FC = () => {
         doc.text(`Ville: ${invoice.client.city}`, 14, 66);
 
         const tableColumn = ["Référence", "Désignation", "Qté", "PU (HT)", "Montant (HT)"];
-        const tableRows = invoice.items.map(item => [
+        // Utiliser invoiceItems au lieu de invoice.items
+        const tableRows = invoiceItems.map(item => [
             item.id,
             item.name,
             item.quantity,
@@ -66,7 +110,7 @@ const ViewInvoice: React.FC = () => {
         });
 
         const finalY = (doc as any).lastAutoTable.finalY;
-        const subtotalHTBeforeDiscount = invoice.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+        const subtotalHTBeforeDiscount = invoiceItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
         const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
 
         doc.setFontSize(10);
@@ -128,7 +172,7 @@ const ViewInvoice: React.FC = () => {
     const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
     const balance = invoice.total - totalPaid;
     
-    const subtotalHTBeforeDiscount = invoice.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    const subtotalHTBeforeDiscount = invoiceItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
 
     const documentInfo = [
@@ -185,7 +229,7 @@ const ViewInvoice: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {invoice.items.map(item => (
+                            {invoiceItems.map(item => (
                                 <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
                                     <td className="px-6 py-4">{item.id}</td>
                                     <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>

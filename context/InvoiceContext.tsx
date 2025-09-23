@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useMemo } from 'react';
-import type { Invoice, Order, Payment, InvoiceStatus, CartItem } from '../types';
+import type { Invoice, Order, Payment, InvoiceStatus, CartItem, CreditNote } from '../types';
 import { useOrders } from './OrderContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
@@ -117,19 +117,44 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         return;
     }
 
+    // --- DEBUT DE LA MODIFICATION ---
+
+    // 1. Récupérer tous les avoirs liés aux commandes à facturer
+    const orderIds = ordersToInvoice.map(o => o.id);
+    const { data: creditNotesData } = await supabase
+      .from('credit_notes')
+      .select('items, subtotal, tax_total, total')
+      .in('order_id', orderIds);
+
+    // 2. Calculer le total des avoirs
+    const creditNoteTotals = (creditNotesData || []).reduce((acc, cn) => {
+        acc.subtotal += cn.subtotal || 0;
+        acc.taxTotal += cn.tax_total || 0;
+        acc.total += cn.total || 0;
+        return acc;
+    }, { subtotal: 0, taxTotal: 0, total: 0 });
+
+    // 3. Calculer les totaux de la commande originale
+    const orderTotals = ordersToInvoice.reduce((acc, order) => {
+        acc.subtotal += order.subtotal;
+        acc.taxTotal += order.taxTotal;
+        acc.total += order.total;
+        return acc;
+    }, { subtotal: 0, taxTotal: 0, total: 0 });
+
+    // 4. Calculer les totaux finaux pour la facture en soustrayant les avoirs
+    const finalSubtotal = orderTotals.subtotal - creditNoteTotals.subtotal;
+    const finalTaxTotal = orderTotals.taxTotal - creditNoteTotals.taxTotal;
+    const finalTotal = orderTotals.total - creditNoteTotals.total;
+
+    // --- FIN DE LA MODIFICATION ---
+    
     let firstDeliveryNoteId: string | undefined = undefined;
     ordersToInvoice.forEach(order => {
         if (!firstDeliveryNoteId && order.deliveryNoteId) {
             firstDeliveryNoteId = order.deliveryNoteId;
         }
     });
-    
-    const { subtotal, taxTotal, total } = ordersToInvoice.reduce((acc, order) => {
-        acc.subtotal += order.subtotal;
-        acc.taxTotal += order.taxTotal;
-        acc.total += order.total;
-        return acc;
-    }, { subtotal: 0, taxTotal: 0, total: 0 });
     
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 30);
@@ -140,9 +165,9 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
       date: new Date().toISOString().split('T')[0],
       due_date: dueDate.toISOString().split('T')[0],
       client_id: firstClient.id,
-      subtotal,
-      tax_total: taxTotal,
-      total,
+      subtotal: finalSubtotal,
+      tax_total: finalTaxTotal,
+      total: finalTotal,
       status: 'Impayée' as InvoiceStatus,
       payments: [] as Payment[],
     };

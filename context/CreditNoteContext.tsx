@@ -20,7 +20,7 @@ const mapDbCreditNoteToApp = (cn: any): CreditNote => ({
     orderId: cn.order_id,
     date: cn.date,
     client: { ...cn.client, contactPerson: cn.client.contact_person, creationDate: cn.client.creation_date },
-    items: cn.items as CartItem[],
+    items: (cn.items || []) as CartItem[],
     subtotal: cn.subtotal,
     taxTotal: cn.tax_total,
     total: cn.total,

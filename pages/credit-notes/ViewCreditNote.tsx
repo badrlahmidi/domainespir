@@ -1,11 +1,11 @@
 import React from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useCreditNotes } from '../../context/CreditNoteContext';
 import { PrinterIcon } from '../../components/icons/Icons';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import autoTable from 'jspdf-autotable';
 
 const ViewCreditNote: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -15,40 +15,73 @@ const ViewCreditNote: React.FC = () => {
     
     const creditNote = getCreditNoteById(id!);
 
-    const generatePdf = async () => {
-        const input = document.getElementById('printable-document');
-        if (!input) {
-            console.error("Element with ID 'printable-document' not found.");
-            return;
-        }
+    const generatePdf = () => {
+        if (!creditNote) return;
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        
+        doc.addImage(settings.companyLogoUrl, 'PNG', 14, 15, 50, 20);
+        
+        doc.setFontSize(22);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("NOTE D'AVOIR", pageWidth - 14, 22, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(40);
+        doc.text(`Avoir N°: ${creditNote.id}`, pageWidth - 14, 30, { align: 'right' });
+        doc.text(`Date: ${creditNote.date}`, pageWidth - 14, 35, { align: 'right' });
+        doc.text(`Commande d'origine: ${creditNote.orderId}`, pageWidth - 14, 40, { align: 'right' });
 
-        const canvas = await html2canvas(input, {
-            scale: 2,
-            useCORS: true,
+        doc.setFontSize(10);
+        doc.setTextColor(settings.documentAccentColor);
+        doc.text("CLIENT", 14, 50);
+        doc.setTextColor(40);
+        doc.setFontSize(12).setFont(undefined, 'bold');
+        doc.text(creditNote.client.name, 14, 56);
+        doc.setFontSize(10).setFont(undefined, 'normal');
+        doc.text(`Ville: ${creditNote.client.city}`, 14, 61);
+
+        const tableColumn = ["Article", "Qté Retournée", "Valeur U. HT", "Total Ligne HT"];
+        const tableRows = (creditNote.items || []).map(item => {
+            const priceAfterDiscount = item.price * (1 - item.discount / 100);
+            const lineValue = priceAfterDiscount * item.quantity;
+            return [
+                item.name,
+                item.quantity,
+                priceAfterDiscount.toFixed(2),
+                lineValue.toFixed(2)
+            ];
         });
 
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 70,
+            headStyles: { fillColor: settings.documentAccentColor }
+        });
+
+        const finalY = (doc as any).lastAutoTable.finalY;
         
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        doc.setFontSize(10);
+        doc.text(`Total HT:`, 150, finalY + 10, { align: 'right' });
+        doc.text(`${creditNote.subtotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 10, { align: 'right' });
+        doc.text(`Total TVA:`, 150, finalY + 15, { align: 'right' });
+        doc.text(`${creditNote.taxTotal.toFixed(2)} MAD`, pageWidth - 14, finalY + 15, { align: 'right' });
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total Avoir TTC:`, 150, finalY + 20, { align: 'right' });
+        doc.text(`${creditNote.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 20, { align: 'right' });
 
-        let heightLeft = imgHeight;
-        let position = 0;
-
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position -= pdfHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
-        }
+        const footerY = pageHeight - 20;
+        doc.setFontSize(8).setTextColor(100);
+        const footerLine1 = `${settings.companyName} - ${settings.address}, ${settings.city}, ${settings.country}`;
+        const footerLine2 = `Tél: ${settings.phone} - Site Web: ${settings.website} - Email: ${settings.email}`;
+        const footerLine3 = `RC: ${settings.rc} - Patente: ${settings.patente} - IF: ${settings.taxId} - CNSS: ${settings.cnss}`;
+        doc.line(14, footerY - 2, pageWidth - 14, footerY - 2);
+        doc.text(footerLine1, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(footerLine2, pageWidth / 2, footerY + 5, { align: 'center' });
+        doc.text(footerLine3, pageWidth / 2, footerY + 10, { align: 'center' });
         
-        pdf.output('dataurlnewwindow');
+        doc.output('dataurlnewwindow');
     };
 
     if (!creditNote) {
@@ -69,7 +102,6 @@ const ViewCreditNote: React.FC = () => {
 
     return (
         <div className="container mx-auto">
-            {/* Header - HIDDEN ON PRINT */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 print:hidden">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Avoir</h1>
@@ -109,7 +141,7 @@ const ViewCreditNote: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {creditNote.items.map(item => {
+                            {(creditNote.items || []).map(item => {
                                 const priceAfterDiscount = item.price * (1 - item.discount / 100);
                                 const lineValue = priceAfterDiscount * item.quantity;
                                 return (

@@ -58,6 +58,7 @@ import { TaxProvider } from './context/TaxContext';
 import TaxManagementPage from './pages/settings/TaxManagementPage';
 import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext';
+import PermissionsPage from './pages/settings/PermissionsPage';
 
 const AppContent: React.FC = () => (
   <Layout>
@@ -109,6 +110,7 @@ const AppContent: React.FC = () => (
             <Routes>
                 <Route index element={<CompanyInfoPage />} />
                 <Route path="utilisateurs" element={<UserManagementPage />} />
+                <Route path="permissions" element={<PermissionsPage />} />
                 <Route path="taxes" element={<TaxManagementPage />} />
                 <Route path="paiements" element={<PaymentMethodsPage />} />
                 <Route path="numerotation" element={<DocumentNumberingPage />} />

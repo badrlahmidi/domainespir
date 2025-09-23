@@ -1,6 +1,10 @@
+import React, { createContext, useContext, ReactNode, useCallback, useState, useEffect } from 'react';
+import type { UserRole as AuthUserRole } from './AuthContext';
+import { supabase } from '../supabaseClient';
+import { useAuth } from './AuthContext';
+import { useNotification } from './NotificationContext';
 
-import React, { createContext, useContext, ReactNode, useCallback } from 'react';
-import type { UserRole } from './AuthContext';
+export type UserRole = AuthUserRole;
 
 export type Permission = 
   | 'dashboard.view'
@@ -23,65 +27,48 @@ export type Permission =
   | 'reports.view'
   | 'settings.view.company'
   | 'settings.view.users'
-  | 'settings.view.documents';
-
-const rolesPermissions: Record<UserRole, Permission[]> = {
-  Commercial: [
-    'pos.access',
-    'orders.view.own',
-  ],
-  Reception: [
-    'dashboard.view',
-    'clients.view',
-    'products.view',
-    'stock.view',
-    'orders.view.all',
-    'orders.manage',
-    'deliverynotes.view',
-    'deliverynotes.manage',
-    'invoices.view',
-    'invoices.manage',
-    'creditnotes.view',
-    'creditnotes.manage',
-  ],
-  Gérant: [
-    'dashboard.view',
-    'clients.view',
-    'clients.manage',
-    'products.view',
-    'products.manage',
-    'stock.view',
-    'stock.manage',
-    'pos.access',
-    'orders.view.all',
-    'orders.manage',
-    'deliverynotes.view',
-    'deliverynotes.manage',
-    'invoices.view',
-    'invoices.manage',
-    'creditnotes.view',
-    'creditnotes.manage',
-    'reports.view',
-    'settings.view.company',
-    'settings.view.documents',
-  ],
-  Admin: [
-    'dashboard.view', 'clients.view', 'clients.manage', 'products.view', 'products.manage',
-    'stock.view', 'stock.manage', 'pos.access', 'orders.view.own', 'orders.view.all', 'orders.manage',
-    'deliverynotes.view', 'deliverynotes.manage', 'invoices.view', 'invoices.manage',
-    'creditnotes.view', 'creditnotes.manage', 'reports.view', 'settings.view.company', 'settings.view.users', 'settings.view.documents'
-  ],
-};
+  | 'settings.view.documents'
+  | 'settings.view.permissions';
 
 interface PermissionsContextType {
+  permissionsMap: Record<UserRole, Permission[]>;
+  loading: boolean;
   hasPermission: (role: UserRole, permission: Permission | Permission[]) => boolean;
+  updateRolePermissions: (role: UserRole, permissions: Permission[]) => Promise<void>;
 }
 
 const PermissionsContext = createContext<PermissionsContextType | undefined>(undefined);
 
 export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [permissionsMap, setPermissionsMap] = useState<Record<UserRole, Permission[]>>({} as any);
+  const [loading, setLoading] = useState(true);
+  const { currentUser } = useAuth();
+  const { showNotification } = useNotification();
+
+  useEffect(() => {
+    const fetchPermissions = async () => {
+        setLoading(true);
+        const { data, error } = await supabase.from('role_permissions').select('*');
+        if (error) {
+            console.error("Error fetching permissions:", error);
+        } else if (data) {
+            const map = data.reduce((acc, record) => {
+                acc[record.role] = record.permissions;
+                return acc;
+            }, {} as Record<UserRole, Permission[]>);
+            setPermissionsMap(map);
+        }
+        setLoading(false);
+    };
+
+    if (currentUser) {
+        fetchPermissions();
+    }
+  }, [currentUser]);
+
   const hasPermission = useCallback((role: UserRole, requiredPermission: Permission | Permission[]): boolean => {
-    const userPermissions = rolesPermissions[role];
+    if (loading || !permissionsMap) return false;
+    const userPermissions = permissionsMap[role];
     if (!userPermissions) {
       return false;
     }
@@ -89,10 +76,23 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
       return requiredPermission.some(p => userPermissions.includes(p));
     }
     return userPermissions.includes(requiredPermission);
-  }, []);
+  }, [permissionsMap, loading]);
+
+  const updateRolePermissions = async (role: UserRole, permissions: Permission[]) => {
+    const { error } = await supabase
+        .from('role_permissions')
+        .update({ permissions })
+        .eq('role', role);
+    
+    if (error) {
+        showNotification(`Erreur lors de la mise à jour des permissions pour le rôle ${role}.`, "error");
+    } else {
+        setPermissionsMap(prev => ({ ...prev, [role]: permissions }));
+    }
+  };
 
   return (
-    <PermissionsContext.Provider value={{ hasPermission }}>
+    <PermissionsContext.Provider value={{ permissionsMap, loading, hasPermission, updateRolePermissions }}>
       {children}
     </PermissionsContext.Provider>
   );

@@ -12,6 +12,7 @@ const SettingsLayout: React.FC<{children: React.ReactNode}> = ({ children }) => 
     const allTabs: { name: string; path: string; exact: boolean; permission: Permission }[] = [
         { name: 'Informations', path: '/parametres', exact: true, permission: 'settings.view.company' },
         { name: 'Utilisateurs', path: '/parametres/utilisateurs', exact: false, permission: 'settings.view.users' },
+        { name: 'Rôles & Permissions', path: '/parametres/permissions', exact: false, permission: 'settings.view.permissions' },
         { name: 'Taxes', path: '/parametres/taxes', exact: false, permission: 'settings.view.documents' },
         { name: 'Paiements', path: '/parametres/paiements', exact: false, permission: 'settings.view.documents' },
         { name: 'Numérotation', path: '/parametres/numerotation', exact: false, permission: 'settings.view.documents' },

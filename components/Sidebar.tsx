@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon,
   TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
-  BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon, MapIcon
+  BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon, MapIcon, ShieldCheckIcon
 } from './icons/Icons';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions, Permission } from '../context/PermissionsContext';
@@ -82,10 +82,11 @@ const allMenuItems: MenuItemType[] = [
         { name: 'Rapport de Stock', path: '/rapports/stock', permission: 'reports.view' },
     ]
   },
-  { name: 'Paramètres', icon: Cog6ToothIcon, permission: ['settings.view.company', 'settings.view.users', 'settings.view.documents'],
+  { name: 'Paramètres', icon: Cog6ToothIcon, permission: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
      subItems: [
         { name: 'Informations', path: '/parametres', permission: 'settings.view.company' },
         { name: 'Utilisateurs', path: '/parametres/utilisateurs', permission: 'settings.view.users' },
+        { name: 'Rôles & Permissions', path: '/parametres/permissions', icon: ShieldCheckIcon, permission: 'settings.view.permissions' },
         { name: 'Taxes', path: '/parametres/taxes', icon: TagIcon, permission: 'settings.view.documents' },
         { name: 'Paiements', path: '/parametres/paiements', icon: BanknotesIcon, permission: 'settings.view.documents' },
         { name: 'Numérotation', path: '/parametres/numerotation', permission: 'settings.view.documents' },

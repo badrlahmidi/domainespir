@@ -11,6 +11,7 @@ interface CreditNoteContextType {
   creditNotes: CreditNote[];
   addCreditNote: (order: Order, itemsToReturn: CartItem[], reason: string, restock: boolean) => Promise<void>;
   getCreditNoteById: (id: string) => CreditNote | undefined;
+  deleteCreditNote: (id: string, orderId: string) => Promise<void>;
 }
 
 const CreditNoteContext = createContext<CreditNoteContextType | undefined>(undefined);
@@ -30,7 +31,7 @@ const mapDbCreditNoteToApp = (cn: any): CreditNote => ({
 
 export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [creditNotes, setCreditNotes] = useState<CreditNote[]>([]);
-  const { linkCreditNote } = useOrders();
+  const { linkCreditNote, unlinkCreditNote } = useOrders();
   const { addAdjustment } = useStock();
   const { settings, updateSettings } = useSettings();
   const { showNotification } = useNotification();
@@ -112,8 +113,19 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
     await linkCreditNote(order.id, newCreditNoteId);
   };
 
+  const deleteCreditNote = async (id: string, orderId: string) => {
+    const { error } = await supabase.from('credit_notes').delete().eq('id', id);
+    if (error) {
+        showNotification("Erreur lors de la suppression de l'avoir.", "error");
+    } else {
+        setCreditNotes(prev => prev.filter(cn => cn.id !== id));
+        await unlinkCreditNote(orderId);
+        showNotification("Avoir supprimé avec succès.", "success");
+    }
+  };
+
   return (
-    <CreditNoteContext.Provider value={{ creditNotes, addCreditNote, getCreditNoteById }}>
+    <CreditNoteContext.Provider value={{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote }}>
       {children}
     </CreditNoteContext.Provider>
   );

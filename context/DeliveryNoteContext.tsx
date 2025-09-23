@@ -12,14 +12,15 @@ interface DeliveryNoteContextType {
   deliveryNotes: DeliveryNote[];
   addDeliveryNoteFromOrder: (order: Order) => Promise<void>;
   getDeliveryNoteById: (id: string) => DeliveryNote | undefined;
+  deleteDeliveryNote: (deliveryNote: DeliveryNote) => Promise<void>;
 }
 
 const DeliveryNoteContext = createContext<DeliveryNoteContextType | undefined>(undefined);
 
 export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
-  const { fulfillSale } = useProducts();
-  const { orders, linkDeliveryNote } = useOrders();
+  const { fulfillSale, unfulfillSale } = useProducts();
+  const { orders, linkDeliveryNote, unlinkDeliveryNote } = useOrders();
   const { addAdjustment } = useStock();
   const { settings, updateSettings } = useSettings();
   const { showNotification } = useNotification();
@@ -49,20 +50,6 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
         setDeliveryNotes(formattedData);
     }
   }, [currentUser, ordersMap, orders.length]);
-
-
-  useEffect(() => {
-    if (!currentUser) return;
-    const channel = supabase.channel('public:delivery_notes', { config: { broadcast: { self: true } } })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_notes' }, 
-        (payload) => {
-            console.log('Changement temps réel détecté sur les BL, rechargement...', payload);
-            fetchDeliveryNotes();
-        }
-      ).subscribe();
-      
-    return () => { supabase.removeChannel(channel); };
-  }, [currentUser, fetchDeliveryNotes]);
 
 
   useEffect(() => {
@@ -108,6 +95,19 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
     updateSettings({ ...settings, deliveryNote: { ...settings.deliveryNote, counter: settings.deliveryNote.counter + 1 } });
     showNotification(`Bon de livraison ${newDeliveryNoteData.id} généré.`, 'success');
     await linkDeliveryNote(order.id, newDeliveryNoteData.id);
+    fetchDeliveryNotes();
+  };
+
+  const deleteDeliveryNote = async (deliveryNote: DeliveryNote) => {
+    const { error } = await supabase.from('delivery_notes').delete().eq('id', deliveryNote.id);
+    if (error) {
+        showNotification("Erreur lors de la suppression du bon de livraison.", "error");
+    } else {
+        await unfulfillSale(deliveryNote.items);
+        await unlinkDeliveryNote(deliveryNote.orderId);
+        showNotification("Bon de livraison supprimé.", "success");
+        fetchDeliveryNotes();
+    }
   };
 
   const getDeliveryNoteById = (id: string) => {
@@ -115,7 +115,7 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
   }
 
   return (
-    <DeliveryNoteContext.Provider value={{ deliveryNotes, addDeliveryNoteFromOrder, getDeliveryNoteById }}>
+    <DeliveryNoteContext.Provider value={{ deliveryNotes, addDeliveryNoteFromOrder, getDeliveryNoteById, deleteDeliveryNote }}>
       {children}
     </DeliveryNoteContext.Provider>
   );

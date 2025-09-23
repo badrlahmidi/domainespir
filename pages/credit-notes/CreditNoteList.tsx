@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreditNotes } from '../../context/CreditNoteContext';
-import type { CreditNoteStatus } from '../../types';
+import type { CreditNote, CreditNoteStatus } from '../../types';
+import ConfirmationModal from '../../components/ConfirmationModal';
+import { TrashIcon } from '../../components/icons/Icons';
 
 const CreditNoteList: React.FC = () => {
-    const { creditNotes } = useCreditNotes();
+    const { creditNotes, deleteCreditNote } = useCreditNotes();
     const navigate = useNavigate();
+    const [noteToDelete, setNoteToDelete] = useState<CreditNote | null>(null);
 
     const getStatusClass = (status: CreditNoteStatus) => {
         switch (status) {
@@ -16,55 +19,76 @@ const CreditNoteList: React.FC = () => {
         }
     };
 
+    const confirmDelete = () => {
+        if (noteToDelete) {
+            deleteCreditNote(noteToDelete.id, noteToDelete.orderId);
+            setNoteToDelete(null);
+        }
+    };
+
     return (
-        <div className="container mx-auto">
-            <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Liste des Avoirs</h1>
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-                        <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-                            <tr>
-                                <th scope="col" className="px-6 py-3">Avoir ID</th>
-                                <th scope="col" className="px-6 py-3">Commande Origine</th>
-                                <th scope="col" className="px-6 py-3">Date</th>
-                                <th scope="col" className="px-6 py-3">Client</th>
-                                <th scope="col" className="px-6 py-3">Total</th>
-                                <th scope="col" className="px-6 py-3">Statut</th>
-                                <th scope="col" className="px-6 py-3 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {creditNotes.map(cn => (
-                                <tr key={cn.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
-                                    <td className="px-6 py-4 font-bold text-yellow-600 dark:text-yellow-400">{cn.id}</td>
-                                    <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{cn.orderId}</td>
-                                    <td className="px-6 py-4">{cn.date}</td>
-                                    <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{cn.client.name}</td>
-                                    <td className="px-6 py-4 font-semibold">{cn.total.toFixed(2)} MAD</td>
-                                    <td className="px-6 py-4">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(cn.status)}`}>
-                                            {cn.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <button onClick={() => navigate(`/avoirs/consulter/${cn.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline">
-                                            Détails
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {creditNotes.length === 0 && (
+        <>
+            <div className="container mx-auto">
+                <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Liste des Avoirs</h1>
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                            <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                                 <tr>
-                                    <td colSpan={7} className="text-center py-10 text-gray-500 dark:text-gray-400">
-                                        Aucun avoir créé.
-                                    </td>
+                                    <th scope="col" className="px-6 py-3">Avoir ID</th>
+                                    <th scope="col" className="px-6 py-3">Commande Origine</th>
+                                    <th scope="col" className="px-6 py-3">Date</th>
+                                    <th scope="col" className="px-6 py-3">Client</th>
+                                    <th scope="col" className="px-6 py-3">Total</th>
+                                    <th scope="col" className="px-6 py-3">Statut</th>
+                                    <th scope="col" className="px-6 py-3 text-right">Actions</th>
                                 </tr>
-                            )}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {creditNotes.map(cn => (
+                                    <tr key={cn.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                                        <td className="px-6 py-4 font-bold text-yellow-600 dark:text-yellow-400">{cn.id}</td>
+                                        <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{cn.orderId}</td>
+                                        <td className="px-6 py-4">{cn.date}</td>
+                                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{cn.client.name}</td>
+                                        <td className="px-6 py-4 font-semibold">{cn.total.toFixed(2)} MAD</td>
+                                        <td className="px-6 py-4">
+                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(cn.status)}`}>
+                                                {cn.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="flex justify-end items-center gap-3">
+                                                <button onClick={() => navigate(`/avoirs/consulter/${cn.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline">
+                                                    Détails
+                                                </button>
+                                                <button onClick={() => setNoteToDelete(cn)} className="font-medium text-red-600 dark:text-red-500 hover:underline" title="Supprimer">
+                                                    <TrashIcon className="h-5 w-5"/>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {creditNotes.length === 0 && (
+                                    <tr>
+                                        <td colSpan={7} className="text-center py-10 text-gray-500 dark:text-gray-400">
+                                            Aucun avoir créé.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </div>
+            <ConfirmationModal
+                isOpen={!!noteToDelete}
+                onClose={() => setNoteToDelete(null)}
+                onConfirm={confirmDelete}
+                title="Confirmer la suppression"
+                message={`Êtes-vous sûr de vouloir supprimer l'avoir "${noteToDelete?.id}" ? Cette action est irréversible.`}
+            />
+        </>
     );
 };
 

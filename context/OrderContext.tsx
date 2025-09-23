@@ -19,6 +19,9 @@ interface OrderContextType {
   linkDeliveryNote: (orderId: string, deliveryNoteId: string) => Promise<void>;
   linkInvoice: (orderId: string, invoiceId: string) => Promise<void>;
   linkCreditNote: (orderId: string, creditNoteId: string) => Promise<void>;
+  unlinkDeliveryNote: (orderId: string) => Promise<void>;
+  unlinkInvoice: (orderIds: string[]) => Promise<void>;
+  unlinkCreditNote: (orderId: string) => Promise<void>;
 }
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -78,7 +81,6 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [currentUser, showNotification]);
 
-  // Chargement initial
   useEffect(() => {
     setLoading(true);
     if (currentUser) {
@@ -89,37 +91,21 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [currentUser, fetchOrders]);
 
-  // Écoute en temps réel
   useEffect(() => {
     if (!currentUser) return;
 
     const reloadOrders = () => {
-      console.log("[Realtime] Mise à jour détectée, rechargement...");
       fetchOrders();
     };
 
-    // Channel pour orders
     const ordersChannel = supabase
-      .channel("realtime-orders", {
-        config: { broadcast: { self: true } }
-      })
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
-        reloadOrders
-      )
+      .channel("realtime-orders")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, reloadOrders)
       .subscribe();
 
-    // Channel pour order_items
     const itemsChannel = supabase
-      .channel("realtime-order-items", {
-        config: { broadcast: { self: true } }
-      })
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "order_items" },
-        reloadOrders
-      )
+      .channel("realtime-order-items")
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, reloadOrders)
       .subscribe();
 
     return () => {
@@ -128,7 +114,6 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
   }, [currentUser, fetchOrders]);
 
-  // CRUD commandes
   const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
 
@@ -179,8 +164,17 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const getOrderById = (id: string) => orders.find(order => order.id === id);
+  
   const updateOrderStatus = async (orderId: string, status: OrderStatus, extra: object = {}) => {
-    await supabase.from('orders').update({ status, ...extra }).eq('id', orderId);
+    const { data, error } = await supabase.from('orders').update({ status, ...extra }).eq('id', orderId).select().single();
+    if (error) {
+        console.error(error);
+    } else {
+        const updatedOrder = mapRawDataToOrder(data);
+        if(updatedOrder) {
+            setOrders(prev => prev.map(o => o.id === orderId ? updatedOrder : o));
+        }
+    }
   };
 
   const deleteOrder = async (id: string) => {
@@ -189,6 +183,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       if (orderToDelete.status === 'Validée') {
         await releaseStock(orderToDelete.items);
       }
+      await supabase.from('order_items').delete().eq('order_id', id);
       await supabase.from('orders').delete().eq('id', id);
     }
   };
@@ -226,14 +221,29 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const linkDeliveryNote = async (orderId: string, deliveryNoteId: string) => {
     await updateOrderStatus(orderId, 'Livré', { delivery_note_id: deliveryNoteId });
   };
+  
+  const unlinkDeliveryNote = async (orderId: string) => {
+    await updateOrderStatus(orderId, 'Validée', { delivery_note_id: null });
+  };
 
   const linkInvoice = async (orderId: string, invoiceId: string) => {
     await updateOrderStatus(orderId, 'Facturé', { invoice_id: invoiceId });
+  };
+  
+  const unlinkInvoice = async (orderIds: string[]) => {
+    for (const orderId of orderIds) {
+        await updateOrderStatus(orderId, 'Livré', { invoice_id: null });
+    }
   };
 
   const linkCreditNote = async (orderId: string, creditNoteId: string) => {
     await updateOrderStatus(orderId, 'Facturé', { credit_note_id: creditNoteId });
   };
+  
+  const unlinkCreditNote = async (orderId: string) => {
+    await updateOrderStatus(orderId, 'Facturé', { credit_note_id: null });
+  };
+
 
   const updateOrder = async (updatedOrder: Order) => {
     showNotification(`La mise à jour de commande n'est pas complètement implémentée.`, 'info');
@@ -242,18 +252,9 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   return (
     <OrderContext.Provider
       value={{
-        orders,
-        loading,
-        addOrder,
-        getOrderById,
-        updateOrder,
-        deleteOrder,
-        validateOrder,
-        devalidateOrder,
-        cancelOrder,
-        linkDeliveryNote,
-        linkInvoice,
-        linkCreditNote
+        orders, loading, addOrder, getOrderById, updateOrder, deleteOrder,
+        validateOrder, devalidateOrder, cancelOrder, linkDeliveryNote,
+        linkInvoice, linkCreditNote, unlinkDeliveryNote, unlinkInvoice, unlinkCreditNote
       }}
     >
       {children}

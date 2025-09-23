@@ -166,14 +166,12 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const getOrderById = (id: string) => orders.find(order => order.id === id);
   
   const updateOrderStatus = async (orderId: string, status: OrderStatus, extra: object = {}) => {
-    const { data, error } = await supabase.from('orders').update({ status, ...extra }).eq('id', orderId).select().single();
+    const { error } = await supabase.from('orders').update({ status, ...extra }).eq('id', orderId);
     if (error) {
         console.error(error);
+        showNotification(`Erreur lors de la mise à jour du statut de la commande ${orderId}.`, "error");
     } else {
-        const updatedOrder = mapRawDataToOrder(data);
-        if(updatedOrder) {
-            setOrders(prev => prev.map(o => o.id === orderId ? updatedOrder : o));
-        }
+        fetchOrders();
     }
   };
 

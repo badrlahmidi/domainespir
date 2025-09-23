@@ -25,12 +25,9 @@ const ViewInvoice: React.FC = () => {
     const [paymentMethod, setPaymentMethod] = useState<Payment['method']>(settings.paymentMethods[0] || '');
     const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
     
-    // --- DEBUT DE LA MODIFICATION ---
-    
     const invoiceItems = useMemo(() => {
         if (!invoice) return [];
 
-        // 1. Agréger tous les articles des commandes originales
         const itemMap = new Map<number, CartItem>();
         invoice.orderIds.forEach(orderId => {
             const order = getOrderById(orderId);
@@ -44,10 +41,8 @@ const ViewInvoice: React.FC = () => {
             });
         });
 
-        // 2. Trouver tous les avoirs liés à ces commandes
         const relatedCreditNotes = creditNotes.filter(cn => invoice.orderIds.includes(cn.orderId));
 
-        // 3. Soustraire les quantités retournées
         relatedCreditNotes.forEach(cn => {
             cn.items.forEach(returnedItem => {
                 if (itemMap.has(returnedItem.id)) {
@@ -57,12 +52,8 @@ const ViewInvoice: React.FC = () => {
             });
         });
 
-        // 4. Retourner la liste finale des articles, en excluant ceux dont la quantité est nulle
         return Array.from(itemMap.values()).filter(item => item.quantity > 0);
     }, [invoice, getOrderById, creditNotes]);
-
-    // --- FIN DE LA MODIFICATION ---
-
 
     const generatePdf = () => {
         if (!invoice) return;
@@ -93,7 +84,6 @@ const ViewInvoice: React.FC = () => {
         doc.text(`Ville: ${invoice.client.city}`, 14, 66);
 
         const tableColumn = ["Référence", "Désignation", "Qté", "PU (HT)", "Montant (HT)"];
-        // Utiliser invoiceItems au lieu de invoice.items
         const tableRows = invoiceItems.map(item => [
             item.id,
             item.name,
@@ -170,7 +160,9 @@ const ViewInvoice: React.FC = () => {
     }
 
     const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
-    const balance = invoice.total - totalPaid;
+    // --- DEBUT DE LA MODIFICATION ---
+    const balance = parseFloat((invoice.total - totalPaid).toFixed(2));
+    // --- FIN DE LA MODIFICATION ---
     
     const subtotalHTBeforeDiscount = invoiceItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;

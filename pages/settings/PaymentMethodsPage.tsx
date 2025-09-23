@@ -4,7 +4,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { TagIcon, TrashIcon } from '../../components/icons/Icons';
 import { ClientType } from '../../types';
 
-const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
+const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
 
 const DiscountTierRow: React.FC<{
     tier: DiscountTier;

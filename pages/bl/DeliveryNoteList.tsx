@@ -17,6 +17,7 @@ const DeliveryNoteList: React.FC = () => {
     const [clientFilter, setClientFilter] = useState('');
     const [blIdFilter, setBlIdFilter] = useState('');
     const [dateFilter, setDateFilter] = useState({ start: '', end: '' });
+    const [statusFilter, setStatusFilter] = useState<'all' | 'Livré' | 'Facturé'>('all');
     const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
     const [noteToDelete, setNoteToDelete] = useState<DeliveryNote | null>(null);
 
@@ -35,6 +36,7 @@ const DeliveryNoteList: React.FC = () => {
             .filter(dn => blIdFilter === '' || dn.id.toLowerCase().includes(blIdFilter.toLowerCase()))
             .filter(dn => dateFilter.start === '' || dn.date >= dateFilter.start)
             .filter(dn => dateFilter.end === '' || dn.date <= dateFilter.end)
+            .filter(dn => statusFilter === 'all' || dn.order?.status === statusFilter)
             .sort((a, b) => {
                 const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
                 if (dateComparison !== 0) return dateComparison;
@@ -42,7 +44,7 @@ const DeliveryNoteList: React.FC = () => {
                 const idB = parseInt(b.id.split('-')[1] || '0');
                 return idB - idA;
             });
-    }, [deliveryNotesWithOrders, clientFilter, blIdFilter, dateFilter]);
+    }, [deliveryNotesWithOrders, clientFilter, blIdFilter, dateFilter, statusFilter]);
     
     const selectedBls = useMemo(() =>
         filteredDeliveryNotes.filter(dn => selectedBlIds.includes(dn.id)),
@@ -105,11 +107,22 @@ const DeliveryNoteList: React.FC = () => {
                 <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Liste des Bons de Livraison</h1>
                 
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-                     <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 border-b border-gray-200 dark:border-gray-700">
+                     <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
                         <input type="text" placeholder="Filtrer par client..." value={clientFilter} onChange={e => setClientFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
                         <input type="text" placeholder="Filtrer par ID de BL..." value={blIdFilter} onChange={e => setBlIdFilter(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
-                        <input type="date" value={dateFilter.start} onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
-                        <input type="date" value={dateFilter.end} onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                        <select 
+                            value={statusFilter} 
+                            onChange={e => setStatusFilter(e.target.value as any)}
+                            className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600"
+                        >
+                            <option value="all">Tous les statuts</option>
+                            <option value="Livré">À Facturer</option>
+                            <option value="Facturé">Facturé</option>
+                        </select>
+                        <div className="md:col-span-2 lg:col-span-3 grid grid-cols-2 gap-4">
+                            <input type="date" value={dateFilter.start} onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                            <input type="date" value={dateFilter.end} onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))} className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500" />
+                        </div>
                     </div>
                      {selectedBlIds.length > 0 && (
                         <div className="p-4 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between gap-4">

@@ -5,9 +5,8 @@ import {
   TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
   BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon, MapIcon, ShieldCheckIcon
 } from './icons/Icons';
-import { useAuth, UserRole } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { Permission } from '../context/PermissionsContext'; // On garde le type pour la compatibilité
 
 interface SidebarProps {
   sidebarOpen: boolean;
@@ -25,7 +24,6 @@ interface MenuItemType {
   }[];
 }
 
-// On retire les permissions de la définition ici, car on va gérer la logique directement.
 const allMenuItems: MenuItemType[] = [
   { name: 'Tableau de Bord', path: '/dashboard', icon: HomeIcon },
   { name: 'Clients', icon: UsersIcon,
@@ -181,34 +179,39 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     // --- DÉFINITION DES RÈGLES D'ACCÈS PAR RÔLE ---
     switch (role) {
         case 'Admin':
-            // L'admin a accès à tout
             allowedModules = allMenuItems.map(item => item.name);
             break;
         case 'Gérant':
-            // Le gérant a accès à tout sauf aux paramètres
             allowedModules = allMenuItems
                 .map(item => item.name)
                 .filter(name => name !== 'Paramètres');
             break;
         case 'Reception':
-            // La réception a accès à tout sauf aux rapports et aux paramètres
             allowedModules = allMenuItems
                 .map(item => item.name)
                 .filter(name => name !== 'Rapports' && name !== 'Paramètres');
             break;
         case 'Commercial':
-            // Le commercial n'a accès qu'à son tableau de bord, ses clients et ses commandes.
-            // On inclut les Articles pour qu'il puisse les voir dans le POS.
-            allowedModules = ['Tableau de Bord', 'Clients', 'Articles', 'Commandes'];
+            allowedModules = ['Clients', 'Commandes'];
             break;
         default:
-            // Par défaut (si un rôle inconnu est assigné), on n'affiche que le tableau de bord.
             allowedModules = ['Tableau de Bord'];
             break;
     }
     
-    // On filtre la liste complète des menus pour ne garder que ceux autorisés pour le rôle.
-    return allMenuItems.filter(item => allowedModules.includes(item.name));
+    // On filtre la liste complète des menus
+    return allMenuItems
+        .filter(item => allowedModules.includes(item.name))
+        .map(item => {
+            // Pour le rôle Commercial, on filtre les sous-menus de "Clients"
+            if (role === 'Commercial' && item.name === 'Clients' && item.subItems) {
+                return {
+                    ...item,
+                    subItems: item.subItems.filter(subItem => subItem.name !== 'Importer des clients')
+                };
+            }
+            return item;
+        });
 
   }, [currentUser]);
 

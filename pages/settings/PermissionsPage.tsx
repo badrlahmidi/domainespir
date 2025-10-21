@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { usePermissions, Permission, UserRole } from '../../context/PermissionsContext';
 import { useNotification } from '../../context/NotificationContext';
-import { ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon, ExclamationTriangleIcon } from '../../components/icons/Icons';
+import { ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon, ExclamationTriangleIcon, TemplateIcon } from '../../components/icons/Icons';
+import RoleTemplatesModal from '../../components/RoleTemplatesModal';
 
 interface PermissionGroup {
   group: string;
@@ -136,6 +137,7 @@ const PermissionsPage: React.FC = () => {
     const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
     const [hasChanges, setHasChanges] = useState(false);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+    const [showTemplateModal, setShowTemplateModal] = useState(false);
     const { showNotification } = useNotification();
 
     useEffect(() => {
@@ -181,6 +183,14 @@ const PermissionsPage: React.FC = () => {
         setLocalPermissions(permissionsMap);
         setHasChanges(false);
         setShowConfirmDialog(false);
+    };
+
+    const handleApplyTemplate = (permissions: Permission[]) => {
+        setLocalPermissions(prev => ({
+            ...prev,
+            [selectedRole]: permissions
+        }));
+        setHasChanges(true);
     };
 
     const getPermissionCount = (role: UserRole) => {
@@ -277,12 +287,21 @@ const PermissionsPage: React.FC = () => {
             {/* Permissions Table */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
                 <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center space-x-3">
-                        <span className="text-2xl">{roleDescriptions[selectedRole].icon}</span>
-                        <div>
-                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Permissions pour {selectedRole}</h2>
-                            <p className="text-gray-600 dark:text-gray-400">{roleDescriptions[selectedRole].description}</p>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                            <span className="text-2xl">{roleDescriptions[selectedRole].icon}</span>
+                            <div>
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Permissions pour {selectedRole}</h2>
+                                <p className="text-gray-600 dark:text-gray-400">{roleDescriptions[selectedRole].description}</p>
+                            </div>
                         </div>
+                        <button
+                            onClick={() => setShowTemplateModal(true)}
+                            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition duration-300"
+                        >
+                            <TemplateIcon className="h-4 w-4" />
+                            <span>Modèles</span>
+                        </button>
                     </div>
                 </div>
                 
@@ -387,6 +406,15 @@ const PermissionsPage: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Template Modal */}
+            <RoleTemplatesModal
+                isOpen={showTemplateModal}
+                onClose={() => setShowTemplateModal(false)}
+                selectedRole={selectedRole}
+                onApplyTemplate={handleApplyTemplate}
+                currentPermissions={localPermissions[selectedRole] || []}
+            />
         </div>
     );
 };

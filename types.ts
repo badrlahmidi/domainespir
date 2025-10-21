@@ -27,7 +27,8 @@ export interface Product {
   estimatedDailyConsumption?: number;
 }
 
-export type ClientType = 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
+// Updated client types: split Pharmacie into Pharmacie 1, Pharmacie 2, Pharmacie 3
+export type ClientType = 'Pharmacie 1' | 'Pharmacie 2' | 'Pharmacie 3' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
 
 export interface Client {
   id: number;

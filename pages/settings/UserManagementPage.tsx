@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useClients } from '@/context/ClientContext';
 import type { ClientType } from '@/types';
 import { useAuth, User, UserRole } from '../../context/AuthContext';
@@ -6,6 +6,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import MultiSelectDropdown from '../../components/MultiSelectDropdown';
+import CitySelectorModal from '../../components/CitySelectorModal';
 
 const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
@@ -19,6 +20,8 @@ const UserManagementPage: React.FC = () => {
     const [newUser, setNewUser] = useState(initialNewUserState);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
+
+    const [cityModalOpen, setCityModalOpen] = useState(false);
 
     const handleAddUser = (e: React.FormEvent) => {
         e.preventDefault();
@@ -79,15 +82,16 @@ const UserManagementPage: React.FC = () => {
                                                         {roles.map(r => <option key={r} value={r}>{r}</option>)}
                                                     </select>
                                                 </td>
-                                                <td className="px-2 py-2 align-top min-w-[200px]">
-                                                    <MultiSelectDropdown
-                                                        label="Villes"
-                                                        options={allCities}
-                                                        selectedOptions={editingUser.assignedCities || []}
-                                                        onChange={(selected) => setEditingUser({...editingUser, assignedCities: selected})}
-                                                    />
+                                                <td className="px-2 py-2 align-top min-w-[220px]">
+                                                    {/* Trigger modal instead of small dropdown */}
+                                                    <button
+                                                      onClick={() => setCityModalOpen(true)}
+                                                      className="w-full px-3 py-2 text-left bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
+                                                    >
+                                                      {editingUser.assignedCities?.length ? `${editingUser.assignedCities.length}/${allCities.length} sélectionnée(s)` : 'Sélectionner des villes'}
+                                                    </button>
                                                 </td>
-                                                <td className="px-2 py-2 align-top min-w-[200px]">
+                                                <td className="px-2 py-2 align-top min-w-[220px]">
                                                     <MultiSelectDropdown
                                                         label="Types"
                                                         options={allClientTypes}
@@ -149,6 +153,16 @@ const UserManagementPage: React.FC = () => {
                      </form>
                 </div>
             </div>
+
+            <CitySelectorModal
+              isOpen={cityModalOpen}
+              onClose={() => setCityModalOpen(false)}
+              allCities={allCities}
+              selected={editingUser?.assignedCities || []}
+              onApply={(next)=> editingUser && setEditingUser({...editingUser, assignedCities: next})}
+              title={`Villes assignées — ${editingUser?.name || ''}`}
+            />
+
             <ConfirmationModal
                 isOpen={!!userToDelete}
                 onClose={() => setUserToDelete(null)}

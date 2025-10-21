@@ -12,7 +12,7 @@ const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
 	const { clients } = useClients(); 
 	const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
-    const allClientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
+    const allClientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
 
     const { showNotification } = useNotification();
     
@@ -83,7 +83,6 @@ const UserManagementPage: React.FC = () => {
                                                     </select>
                                                 </td>
                                                 <td className="px-2 py-2 align-top min-w-[220px]">
-                                                    {/* Trigger modal instead of small dropdown */}
                                                     <button
                                                       onClick={() => setCityModalOpen(true)}
                                                       className="w-full px-3 py-2 text-left bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"

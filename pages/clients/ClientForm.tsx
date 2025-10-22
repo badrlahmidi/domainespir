@@ -8,7 +8,7 @@ interface ClientFormProps {
   isSubmitting?: boolean;
 }
 
-const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie','Divers'];
+const clientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie','Divers'];
 
 const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmitting }) => {
   const [client, setClient] = useState<NewClient | Client>(
@@ -18,7 +18,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
       phone: '',
       address: '',
       city: '',
-      type: 'Pharmacie',
+      type: 'Pharmacie 1',
     }
   );
 

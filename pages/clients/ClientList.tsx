@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import type { Client, ClientType } from '../../types';
@@ -11,8 +11,17 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
-
-const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
+// Multi-select options with colors
+const clientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
+const typeColors: Record<ClientType, string> = {
+  'Pharmacie 1': 'bg-green-100 text-green-800',
+  'Pharmacie 2': 'bg-amber-100 text-amber-800',
+  'Pharmacie 3': 'bg-red-100 text-red-800',
+  'Parapharmacie': 'bg-blue-100 text-blue-800',
+  'Grossiste Pharmacie': 'bg-purple-100 text-purple-800',
+  'Grossiste Parapharmacie': 'bg-violet-100 text-violet-800',
+  'Divers': 'bg-gray-100 text-gray-800',
+};
 
 const ClientList: React.FC = () => {
   const { currentUser } = useAuth();
@@ -23,46 +32,38 @@ const ClientList: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [cityFilter, setCityFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState<ClientType[]>([]);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const filteredClients = clients.filter(client => {
+    const typeOK = typeFilter.length === 0 || typeFilter.includes(client.type);
     const matchesFilters =
-        client.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-        client.city.toLowerCase().includes(cityFilter.toLowerCase()) &&
-        (typeFilter === 'all' || client.type === typeFilter);
+      client.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+      client.city.toLowerCase().includes(cityFilter.toLowerCase()) &&
+      typeOK;
 
     if (!matchesFilters) return false;
 
     if (currentUser && currentUser.role === 'Commercial') {
-        const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
-        const assignedTypes = currentUser.assignedClientTypes || [];
-        
-        const hasCityAssignment = assignedCities.length > 0;
-        const hasTypeAssignment = assignedTypes.length > 0;
-
-        if (!hasCityAssignment && !hasTypeAssignment) {
-            return false;
-        }
-
-        const inAssignedCity = hasCityAssignment ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
-        const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.type) : false;
-
-        if (hasCityAssignment && hasTypeAssignment) {
-            return inAssignedCity && inAssignedType;
-        }
-        if (hasCityAssignment) {
-            return inAssignedCity;
-        }
-        if (hasTypeAssignment) {
-            return inAssignedType;
-        }
-        return false;
+      const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
+      const assignedTypes = currentUser.assignedClientTypes || [];
+      const hasCityAssignment = assignedCities.length > 0;
+      const hasTypeAssignment = assignedTypes.length > 0;
+      if (!hasCityAssignment && !hasTypeAssignment) return false;
+      const inAssignedCity = hasCityAssignment ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
+      const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.type) : false;
+      if (hasCityAssignment && hasTypeAssignment) return inAssignedCity && inAssignedType;
+      if (hasCityAssignment) return inAssignedCity;
+      if (hasTypeAssignment) return inAssignedType;
+      return false;
     }
-
     return true;
   });
+
+  const toggleTypeFilter = (t: ClientType) => {
+    setTypeFilter(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
+  };
 
   const handleDeleteClick = (client: Client) => {
     const clientHasOrders = orders.some(order => order.client.id === client.id);
@@ -85,16 +86,16 @@ const ClientList: React.FC = () => {
     setIsExporting(true);
     showNotification("Préparation de l'export PDF...", 'info');
     setTimeout(() => {
-        const doc = new jsPDF();
-        doc.text("Liste des Clients", 14, 15);
-        autoTable(doc, {
-            head: [['ID', 'Nom', 'Contact', 'Email', 'Téléphone', 'Adresse', 'Ville', 'Type']],
-            body: filteredClients.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.address, c.city, c.type]),
-            startY: 20,
-        });
-        doc.save('liste_clients.pdf');
-        setIsExporting(false);
-        showNotification('Export PDF généré avec succès.', 'success');
+      const doc = new jsPDF();
+      doc.text("Liste des Clients", 14, 15);
+      autoTable(doc, {
+        head: [['ID', 'Nom', 'Contact', 'Email', 'Téléphone', 'Adresse', 'Ville', 'Type']],
+        body: filteredClients.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.address, c.city, c.type]),
+        startY: 20,
+      });
+      doc.save('liste_clients.pdf');
+      setIsExporting(false);
+      showNotification('Export PDF généré avec succès.', 'success');
     }, 100);
   };
 
@@ -102,12 +103,12 @@ const ClientList: React.FC = () => {
     setIsExporting(true);
     showNotification("Préparation de l'export Excel...", 'info');
     setTimeout(() => {
-        const worksheet = XLSX.utils.json_to_sheet(filteredClients);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
-        XLSX.writeFile(workbook, "liste_clients.xlsx");
-        setIsExporting(false);
-        showNotification('Export Excel généré avec succès.', 'success');
+      const worksheet = XLSX.utils.json_to_sheet(filteredClients);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
+      XLSX.writeFile(workbook, "liste_clients.xlsx");
+      setIsExporting(false);
+      showNotification('Export Excel généré avec succès.', 'success');
     }, 100);
   };
 
@@ -118,10 +119,10 @@ const ClientList: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Liste des Clients</h1>
           <div className="flex gap-2">
             <button onClick={exportToXLSX} disabled={isExporting} className="bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 flex items-center gap-2 disabled:bg-gray-400">
-                <DocumentArrowDownIcon className="h-5 w-5" /> {isExporting ? 'Export...' : 'Excel'}
+              <DocumentArrowDownIcon className="h-5 w-5" /> {isExporting ? 'Export...' : 'Excel'}
             </button>
             <button onClick={exportToPDF} disabled={isExporting} className="bg-red-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-600 flex items-center gap-2 disabled:bg-gray-400">
-                <DocumentArrowDownIcon className="h-5 w-5" /> {isExporting ? 'Export...' : 'PDF'}
+              <DocumentArrowDownIcon className="h-5 w-5" /> {isExporting ? 'Export...' : 'PDF'}
             </button>
             <button onClick={() => navigate('/clients/ajouter')} className="bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
               Ajouter un Client
@@ -130,31 +131,33 @@ const ClientList: React.FC = () => {
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
-            <input 
-              type="text" 
-              placeholder="Rechercher par nom..." 
+          <div className="p-4 grid grid-cols-1 md:grid-cols-[1fr,1fr,2fr] gap-4 border-b border-gray-200 dark:border-gray-700">
+            <input
+              type="text"
+              placeholder="Rechercher par nom..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
             />
-            <input 
-              type="text" 
-              placeholder="Filtrer par ville..." 
+            <input
+              type="text"
+              placeholder="Filtrer par ville..."
               value={cityFilter}
               onChange={e => setCityFilter(e.target.value)}
               className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
             />
-            <select 
-              value={typeFilter} 
-              onChange={e => setTypeFilter(e.target.value)}
-              className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
-            >
-              <option value="all">Tous les types</option>
-              {clientTypes.map(type => (
-                <option key={type} value={type}>{type}</option>
+            <div className="flex flex-wrap items-center gap-2">
+              {clientTypes.map(t => (
+                <button key={t} type="button" onClick={() => toggleTypeFilter(t)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border ${typeColors[t]} ${typeFilter.includes(t) ? 'ring-2 ring-offset-1 ring-lime-400' : 'opacity-80 hover:opacity-100'} border-transparent`}
+                >{t}</button>
               ))}
-            </select>
+              {typeFilter.length > 0 && (
+                <button type="button" onClick={() => setTypeFilter([])} className="px-2 py-1 text-xs bg-gray-200 text-gray-800 rounded">
+                  Effacer filtres
+                </button>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
@@ -172,43 +175,45 @@ const ClientList: React.FC = () => {
                 {filteredClients.map((client) => (
                   <tr key={client.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 align-top">
                     <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-normal dark:text-white">
-                       <div className="flex items-start">
+                      <div className="flex items-start">
                         <UserCircleIcon className="h-8 w-8 text-gray-400 mr-3 flex-shrink-0 mt-1" />
                         <div>
-                           <div className="font-semibold">{client.name}</div>
-                           {client.notes && <div className="text-xs text-gray-500 mt-1 font-normal whitespace-pre-wrap">{client.notes}</div>}
+                          <div className="font-semibold">{client.name}</div>
+                          {client.notes && <div className="text-xs text-gray-500 mt-1 font-normal whitespace-pre-wrap">{client.notes}</div>}
                         </div>
                       </div>
                     </th>
                     <td className="px-6 py-4">{client.address}</td>
                     <td className="px-6 py-4">
-                        {client.contactPerson && <div className="font-semibold text-gray-800 dark:text-white">{client.contactPerson}</div>}
-                        <div className="text-sm text-gray-600 dark:text-gray-300">{client.email}</div>
-                        <div className="text-xs text-gray-500">{client.phone}</div>
+                      {client.contactPerson && <div className="font-semibold text-gray-800 dark:text-white">{client.contactPerson}</div>}
+                      <div className="text-sm text-gray-600 dark:text-gray-300">{client.email}</div>
+                      <div className="text-xs text-gray-500">{client.phone}</div>
                     </td>
                     <td className="px-6 py-4">{client.city}</td>
-                    <td className="px-6 py-4">{client.type}</td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${typeColors[client.type]}`}>{client.type}</span>
+                    </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end items-center gap-3">
                         <button onClick={() => navigate(`/clients/details/${client.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline" title="Consulter">
-                          <EyeIcon className="h-5 w-5"/>
+                          <EyeIcon className="h-5 w-5" />
                         </button>
                         <button onClick={() => navigate(`/clients/modifier/${client.id}`)} className="font-medium text-blue-600 dark:text-blue-500 hover:underline" title="Modifier">
-                          <PencilSquareIcon className="h-5 w-5"/>
+                          <PencilSquareIcon className="h-5 w-5" />
                         </button>
                         <button onClick={() => handleDeleteClick(client)} className="font-medium text-red-600 dark:text-red-500 hover:underline" title="Supprimer">
-                          <TrashIcon className="h-5 w-5"/>
+                          <TrashIcon className="h-5 w-5" />
                         </button>
                       </div>
                     </td>
                   </tr>
                 ))}
                 {filteredClients.length === 0 && (
-                    <tr>
-                        <td colSpan={6} className="text-center py-10 text-gray-500 dark:text-gray-400">
-                            Aucun client trouvé.
-                        </td>
-                    </tr>
+                  <tr>
+                    <td colSpan={6} className="text-center py-10 text-gray-500 dark:text-gray-400">
+                      Aucun client trouvé.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>

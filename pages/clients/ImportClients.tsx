@@ -4,6 +4,19 @@ import * as XLSX from 'xlsx';
 import { useClients, NewClient } from '../../context/ClientContext';
 import { useNotification } from '../../context/NotificationContext';
 import { DocumentArrowUpIcon } from '../../components/icons/Icons';
+import type { ClientType } from '../../types';
+
+const normalizeType = (raw: any): ClientType => {
+  const v = String(raw || '').trim().toLowerCase();
+  if (v === 'pharmacie' || v === 'pharmacy') return 'Pharmacie 1';
+  if (v === 'pharmacie 1') return 'Pharmacie 1';
+  if (v === 'pharmacie 2') return 'Pharmacie 2';
+  if (v === 'pharmacie 3') return 'Pharmacie 3';
+  if (v === 'parapharmacie') return 'Parapharmacie';
+  if (v.includes('grossiste') && v.includes('paraph')) return 'Grossiste Parapharmacie';
+  if (v.includes('grossiste')) return 'Grossiste Pharmacie';
+  return 'Divers';
+};
 
 const ImportClients: React.FC = () => {
   const [importedClients, setImportedClients] = useState<NewClient[]>([]);
@@ -32,7 +45,7 @@ const ImportClients: React.FC = () => {
             }
             return {
                 name: row.nom,
-                type: row.categorie || 'Pharmacie',
+                type: normalizeType(row.categorie),
                 city: row.ville,
                 phone: String(row.telephone || ''),
                 address: row.adresse || '',
@@ -86,7 +99,7 @@ const ImportClients: React.FC = () => {
   const downloadTemplate = () => {
     const templateData = [{
         nom: 'Pharmacie Exemple',
-        categorie: 'Pharmacie',
+        categorie: 'Pharmacie 1',
         ville: 'Casablanca',
         telephone: '0522000000',
         adresse: '123 Rue de la Liberté, Casablanca',
@@ -112,7 +125,7 @@ const ImportClients: React.FC = () => {
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>nom, ville</b>. Les autres colonnes sont optionnelles.</p>
+        <p className="text-gray-600 dark:text-gray-300 mb-4">Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>nom, ville</b>. Les autres colonnes sont optionnelles. La colonne <b>categorie</b> peut être "Pharmacie 1", "Pharmacie 2", "Pharmacie 3", "Parapharmacie", "Grossiste Pharmacie", "Grossiste Parapharmacie" ou sera mappée automatiquement.</p>
         <button onClick={downloadTemplate} className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700">
             Télécharger le modèle
         </button>
@@ -143,6 +156,7 @@ const ImportClients: React.FC = () => {
                   <th className="px-4 py-2">Nom</th>
                   <th className="px-4 py-2">Adresse</th>
                   <th className="px-4 py-2">Ville</th>
+                  <th className="px-4 py-2">Type</th>
                   <th className="px-4 py-2">Gérant</th>
                 </tr>
               </thead>
@@ -152,6 +166,7 @@ const ImportClients: React.FC = () => {
                     <td className="px-4 py-2">{client.name}</td>
                     <td className="px-4 py-2">{client.address}</td>
                     <td className="px-4 py-2">{client.city}</td>
+                    <td className="px-4 py-2">{client.type}</td>
                     <td className="px-4 py-2">{client.managerName}</td>
                   </tr>
                 ))}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import type { Client, ClientType } from '../../types';
@@ -12,11 +12,12 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 const clientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
-const PAGE_SIZE = 100;
+
+const DEFAULT_PAGE_SIZE = Number(localStorage.getItem('clients_page_size') || 100);
 
 const ClientList: React.FC = () => {
   const { currentUser } = useAuth();
-  const { clients, deleteClient } = useClients();
+  const { listClients, deleteClient } = useClients();
   const { orders } = useOrders();
   const { showNotification } = useNotification();
   const navigate = useNavigate();
@@ -27,38 +28,24 @@ const ClientList: React.FC = () => {
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [rows, setRows] = useState<Client[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  const filtered = useMemo(() => {
-    return clients.filter(client => {
-      const typeOK = typeFilter === 'all' || client.type === typeFilter;
-      const matches =
-        client.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-        client.city.toLowerCase().includes(cityFilter.toLowerCase()) &&
-        typeOK;
+  const reload = async () => {
+    setLoading(true);
+    const { rows, total } = await listClients({ page, pageSize, search: searchTerm, city: cityFilter, type: typeFilter });
+    setRows(rows);
+    setTotal(total);
+    setLoading(false);
+  };
 
-      if (!matches) return false;
+  useEffect(() => { reload(); /* eslint-disable-next-line */ }, [page, pageSize]);
+  useEffect(() => { setPage(1); reload(); /* eslint-disable-next-line */ }, [searchTerm, cityFilter, typeFilter]);
 
-      if (currentUser && currentUser.role === 'Commercial') {
-        const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
-        const assignedTypes = currentUser.assignedClientTypes || [];
-        const hasCity = assignedCities.length > 0;
-        const hasType = assignedTypes.length > 0;
-        if (!hasCity && !hasType) return false;
-        const inCity = hasCity ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
-        const inType = hasType ? assignedTypes.includes(client.type) : false;
-        if (hasCity && hasType) return inCity && inType;
-        if (hasCity) return inCity;
-        if (hasType) return inType;
-        return false;
-      }
-      return true;
-    });
-  }, [clients, searchTerm, cityFilter, typeFilter, currentUser]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const visible = filtered.slice(start, start + PAGE_SIZE);
 
   const exportToPDF = () => {
     setIsExporting(true);
@@ -68,7 +55,7 @@ const ClientList: React.FC = () => {
       doc.text("Liste des Clients", 14, 15);
       autoTable(doc, {
         head: [['ID', 'Nom', 'Contact', 'Email', 'Téléphone', 'Adresse', 'Ville', 'Type']],
-        body: filtered.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.address, c.city, c.type]),
+        body: rows.map(c => [c.id, c.name, c.contactPerson ?? '', c.email, c.phone, c.address, c.city, c.type]),
         startY: 20,
       });
       doc.save('liste_clients.pdf');
@@ -81,7 +68,7 @@ const ClientList: React.FC = () => {
     setIsExporting(true);
     showNotification("Préparation de l'export Excel...", 'info');
     setTimeout(() => {
-      const worksheet = XLSX.utils.json_to_sheet(filtered);
+      const worksheet = XLSX.utils.json_to_sheet(rows);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
       XLSX.writeFile(workbook, "liste_clients.xlsx");
@@ -99,12 +86,19 @@ const ClientList: React.FC = () => {
     setClientToDelete(client);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (clientToDelete) {
-      deleteClient(clientToDelete.id);
+      await deleteClient(clientToDelete.id);
       showNotification(`Client \"${clientToDelete.name}\" supprimé avec succès.`, 'success');
       setClientToDelete(null);
+      reload();
     }
+  };
+
+  const onChangePageSize = (val: number) => {
+    setPageSize(val);
+    localStorage.setItem('clients_page_size', String(val));
+    setPage(1);
   };
 
   return (
@@ -126,31 +120,19 @@ const ClientList: React.FC = () => {
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
-            <input
-              type="text"
-              placeholder="Rechercher par nom..."
-              value={searchTerm}
-              onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
-              className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
-            />
-            <input
-              type="text"
-              placeholder="Filtrer par ville..."
-              value={cityFilter}
-              onChange={e => { setCityFilter(e.target.value); setPage(1); }}
-              className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
-            />
-            <select 
-              value={typeFilter} 
-              onChange={e => { setTypeFilter(e.target.value as any); setPage(1); }}
-              className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40"
-            >
+          <div className="p-4 grid grid-cols-1 md:grid-cols-[1fr,1fr,1fr,auto] gap-4 border-b border-gray-200 dark:border-gray-700">
+            <input type="text" placeholder="Rechercher par nom..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40" />
+            <input type="text" placeholder="Filtrer par ville..." value={cityFilter} onChange={e => setCityFilter(e.target.value)} className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40" />
+            <select value={typeFilter} onChange={e => setTypeFilter(e.target.value as any)} className="w-full py-2 px-4 text-gray-700 bg-gray-100 border border-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 focus:outline-none focus:ring focus:ring-lime-300 focus:ring-opacity-40">
               <option value="all">Tous les types</option>
-              {clientTypes.map(type => (
-                <option key={type} value={type}>{type}</option>
-              ))}
+              {clientTypes.map(type => (<option key={type} value={type}>{type}</option>))}
             </select>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-600 dark:text-gray-300">Par page</span>
+              <select value={pageSize} onChange={e => onChangePageSize(Number(e.target.value))} className="py-2 px-3 text-sm bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
+                {[50,100,200].map(n => (<option key={n} value={n}>{n}</option>))}
+              </select>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -166,67 +148,56 @@ const ClientList: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((client) => (
-                  <tr key={client.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 align-top">
-                    <th className="px-6 py-4 font-medium text-gray-900 whitespace-normal dark:text-white">
-                      <div className="flex items-start">
-                        <UserCircleIcon className="h-8 w-8 text-gray-400 mr-3 flex-shrink-0 mt-1" />
-                        <div>
-                          <div className="font-semibold">{client.name}</div>
-                          {client.notes && <div className="text-xs text-gray-500 mt-1 font-normal whitespace-pre-wrap">{client.notes}</div>}
+                {loading ? (
+                  <tr><td colSpan={6} className="py-10 text-center text-gray-500">Chargement...</td></tr>
+                ) : rows.length > 0 ? (
+                  rows.map((client) => (
+                    <tr key={client.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 align-top">
+                      <th className="px-6 py-4 font-medium text-gray-900 whitespace-normal dark:text-white">
+                        <div className="flex items-start">
+                          <UserCircleIcon className="h-8 w-8 text-gray-400 mr-3 flex-shrink-0 mt-1" />
+                          <div>
+                            <div className="font-semibold">{client.name}</div>
+                            {client.notes && <div className="text-xs text-gray-500 mt-1 font-normal whitespace-pre-wrap">{client.notes}</div>}
+                          </div>
                         </div>
-                      </div>
-                    </th>
-                    <td className="px-6 py-4">{client.address}</td>
-                    <td className="px-6 py-4">
-                      {client.contactPerson && <div className="font-semibold text-gray-800 dark:text-white">{client.contactPerson}</div>}
-                      <div className="text-sm text-gray-600 dark:text-gray-300">{client.email}</div>
-                      <div className="text-xs text-gray-500">{client.phone}</div>
-                    </td>
-                    <td className="px-6 py-4">{client.city}</td>
-                    <td className="px-6 py-4">{client.type}</td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end items-center gap-3">
-                        <button onClick={() => navigate(`/clients/details/${client.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline" title="Consulter">
-                          <EyeIcon className="h-5 w-5" />
-                        </button>
-                        <button onClick={() => navigate(`/clients/modifier/${client.id}`)} className="font-medium text-blue-600 dark:text-blue-500 hover:underline" title="Modifier">
-                          <PencilSquareIcon className="h-5 w-5" />
-                        </button>
-                        <button onClick={() => handleDeleteClick(client)} className="font-medium text-red-600 dark:text-red-500 hover:underline" title="Supprimer">
-                          <TrashIcon className="h-5 w-5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {visible.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="text-center py-10 text-gray-500 dark:text-gray-400">Aucun client trouvé.</td>
-                  </tr>
+                      </th>
+                      <td className="px-6 py-4">{client.address}</td>
+                      <td className="px-6 py-4">
+                        {client.contactPerson && <div className="font-semibold text-gray-800 dark:text-white">{client.contactPerson}</div>}
+                        <div className="text-sm text-gray-600 dark:text-gray-300">{client.email}</div>
+                        <div className="text-xs text-gray-500">{client.phone}</div>
+                      </td>
+                      <td className="px-6 py-4">{client.city}</td>
+                      <td className="px-6 py-4">{client.type}</td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex justify-end items-center gap-3">
+                          <button onClick={() => navigate(`/clients/details/${client.id}`)} className="font-medium text-lime-600 dark:text-lime-500 hover:underline" title="Consulter"><EyeIcon className="h-5 w-5" /></button>
+                          <button onClick={() => navigate(`/clients/modifier/${client.id}`)} className="font-medium text-blue-600 dark:text-blue-500 hover:underline" title="Modifier"><PencilSquareIcon className="h-5 w-5" /></button>
+                          <button onClick={() => handleDeleteClick(client)} className="font-medium text-red-600 dark:text-red-500 hover:underline" title="Supprimer"><TrashIcon className="h-5 w-5" /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr><td colSpan={6} className="py-10 text-center text-gray-500">Aucun client trouvé.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
 
           <div className="flex items-center justify-between p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-sm text-gray-600 dark:text-gray-300">Page {currentPage} / {totalPages} — {filtered.length} client(s)</div>
+            <div className="text-sm text-gray-600 dark:text-gray-300">Page {currentPage} / {Math.max(1, Math.ceil(total / pageSize))} — {total} client(s)</div>
             <div className="flex items-center gap-2">
               <button onClick={() => setPage(1)} disabled={currentPage === 1} className="px-3 py-1 rounded border disabled:opacity-50">«</button>
               <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1 rounded border disabled:opacity-50">‹</button>
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="px-3 py-1 rounded border disabled:opacity-50">›</button>
-              <button onClick={() => setPage(totalPages)} disabled={currentPage === totalPages} className="px-3 py-1 rounded border disabled:opacity-50">»</button>
+              <button onClick={() => setPage(p => Math.min(Math.max(1, Math.ceil(total / pageSize)), p + 1))} disabled={currentPage >= Math.ceil(total / pageSize)} className="px-3 py-1 rounded border disabled:opacity-50">›</button>
+              <button onClick={() => setPage(Math.max(1, Math.ceil(total / pageSize)))} disabled={currentPage >= Math.ceil(total / pageSize)} className="px-3 py-1 rounded border disabled:opacity-50">»</button>
             </div>
           </div>
         </div>
       </div>
-      <ConfirmationModal
-        isOpen={!!clientToDelete}
-        onClose={() => setClientToDelete(null)}
-        onConfirm={confirmDelete}
-        title="Confirmer la suppression"
-        message={`Êtes-vous sûr de vouloir supprimer le client \"${clientToDelete?.name}\" ? Cette action est irréversible.`}
-      />
+      <ConfirmationModal isOpen={!!clientToDelete} onClose={() => setClientToDelete(null)} onConfirm={confirmDelete} title="Confirmer la suppression" message={`Êtes-vous sûr de vouloir supprimer le client \"${clientToDelete?.name}\" ? Cette action est irréversible.`}/>
     </>
   );
 };

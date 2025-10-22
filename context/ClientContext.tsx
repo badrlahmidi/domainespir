@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { Client } from '../types';
+import type { Client, ClientType } from '../types';
 import { supabase } from '../supabaseClient';
 import { useNotification } from './NotificationContext';
 import { useAuth } from './AuthContext';
@@ -14,6 +14,7 @@ interface ClientContextType {
   updateClient: (updatedClient: Client) => Promise<void>;
   deleteClient: (id: number) => Promise<void>;
   importClients: (newClients: NewClient[]) => Promise<void>;
+  normalizePharmacieToV1: () => Promise<{ updated: number }>;
 }
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
@@ -190,8 +191,33 @@ export const ClientProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       }
   }
 
+  const normalizePharmacieToV1 = async () => {
+    // Met à jour toutes les lignes où type = 'Pharmacie' vers 'Pharmacie 1'
+    const { data, error } = await supabase
+      .from('clients')
+      .update({ type: 'Pharmacie 1' as ClientType })
+      .eq('type', 'Pharmacie')
+      .select('id');
+
+    if (error) {
+      showNotification("Erreur lors de la normalisation des types.", 'error');
+      console.error(error);
+      return { updated: 0 };
+    }
+
+    // Rafraîchir le cache local
+    const { data: refreshed } = await supabase.from('clients').select('*').order('name', { ascending: true });
+    if (refreshed) setClients(refreshed.map(mapDbClientToAppClient));
+
+    const count = data?.length || 0;
+    if (count > 0) showNotification(`${count} enregistrements mis à jour en "Pharmacie 1".`, 'success');
+    else showNotification(`Aucune ligne avec type = "Pharmacie".`, 'info');
+
+    return { updated: count };
+  };
+
   return (
-    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients }}>
+    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients, normalizePharmacieToV1 }}>
       {children}
     </ClientContext.Provider>
   );

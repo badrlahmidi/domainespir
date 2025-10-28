@@ -25,30 +25,26 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
   onClearCart,
   onValidateOrder
 }) => {
+  const safeGlobal = Number.isFinite(globalDiscount) ? globalDiscount : 0;
+
   const { subtotal, subtotalAfterDiscounts, taxTotal, total } = useMemo(() => {
-    // Calcul du sous-total HT avant toute remise
     const subtotalHT = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    
-    // Calcul du sous-total après les remises PAR ARTICLE
     const subtotalAfterItemDiscounts = cart.reduce((acc, item) => {
         return acc + (item.price * item.quantity * (1 - item.discount / 100));
     }, 0);
-    
-    // Calcul du montant de la remise globale
-    const globalDiscountAmount = subtotalAfterItemDiscounts * (globalDiscount / 100);
+    const globalDiscountAmount = subtotalAfterItemDiscounts * (safeGlobal / 100);
     const subtotalAfterGlobalDiscount = subtotalAfterItemDiscounts - globalDiscountAmount;
 
-    // Calcul de la TVA sur le montant final après TOUTES les remises
     const taxTotal = cart.reduce((acc, item) => {
         const itemTotalAfterItemDiscount = item.price * item.quantity * (1 - item.discount / 100);
-        const itemTotalAfterAllDiscounts = itemTotalAfterItemDiscount * (1 - globalDiscount / 100);
+        const itemTotalAfterAllDiscounts = itemTotalAfterItemDiscount * (1 - safeGlobal / 100);
         return acc + (itemTotalAfterAllDiscounts * (item.taxRate / 100));
     }, 0);
 
     const finalTotal = subtotalAfterGlobalDiscount + taxTotal;
 
     return { subtotal: subtotalHT, subtotalAfterDiscounts: subtotalAfterGlobalDiscount, taxTotal, total: finalTotal };
-  }, [cart, globalDiscount]);
+  }, [cart, safeGlobal]);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col h-full">
@@ -100,7 +96,7 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
                                 <p className="font-medium text-gray-800 dark:text-white truncate" title={item.name}>{item.name}</p>
                              </div>
                              <div className="w-8 text-center text-gray-800 dark:text-white">{item.quantity}</div>
-                             <div className="w-14 text-right text-gray-500 dark:text-gray-400">{item.price.toFixed(2)}</div>
+                             <div className="w-14 text-right text-gray-5 00 dark:text-gray-400">{item.price.toFixed(2)}</div>
                              <div className="w-12 text-right text-red-500">{item.discount > 0 ? `${item.discount}%` : '-'}</div>
                              <div className="w-16 text-right font-semibold text-gray-800 dark:text-white">{lineTotal.toFixed(2)}</div>
                              <div className="w-10 text-right flex">
@@ -132,8 +128,12 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
                 <input
                     id="global-discount"
                     type="number"
-                    value={globalDiscount}
-                    onChange={(e) => setGlobalDiscount(Math.max(0, Math.min(100, Number(e.target.value))))}
+                    value={safeGlobal}
+                    onChange={(e) => {
+                        const v = e.target.value === '' ? 0 : Number(e.target.value);
+                        const clamped = Math.max(0, Math.min(100, isNaN(v) ? 0 : v));
+                        setGlobalDiscount(clamped);
+                    }}
                     className="w-20 p-1 text-right border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-1 focus:ring-lime-500"
                     placeholder="0"
                 />
@@ -153,7 +153,7 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
       {/* Action Buttons */}
       <div className="mt-6 flex flex-col space-y-3">
         <button 
-            onClick={() => onValidateOrder(subtotalAfterDiscounts, taxTotal, total, globalDiscount)}
+            onClick={() => onValidateOrder(subtotalAfterDiscounts, taxTotal, total, safeGlobal)}
             className="w-full bg-lime-600 text-white py-3 rounded-lg font-semibold text-lg hover:bg-lime-700 disabled:bg-gray-400" 
             disabled={cart.length === 0 || !selectedClient}>
           Valider la Commande

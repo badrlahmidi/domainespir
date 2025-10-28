@@ -1,6 +1,7 @@
 import React from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
 import Dashboard from './pages/Dashboard';
 import ClientList from './pages/clients/ClientList';
 import ProductList from './pages/products/ProductList';
@@ -61,109 +62,113 @@ import { GlobalNotificationProvider } from './context/GlobalNotificationContext'
 import PermissionsPage from './pages/settings/PermissionsPage';
 
 const AppContent: React.FC = () => (
-  <Layout>
-    <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      
-      <Route path="/clients/liste" element={<ClientList />} />
-      <Route path="/clients/ajouter" element={<AddClient />} />
-      <Route path="/clients/modifier/:id" element={<EditClient />} />
-      <Route path="/clients/details/:id" element={<ClientDetail />} />
-      <Route path="/clients/importer" element={<ImportClients />} />
-      <Route path="/clients/carte" element={<ClientsMapPage />} />
+  <ErrorBoundary>
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        
+        <Route path="/clients/liste" element={<ClientList />} />
+        <Route path="/clients/ajouter" element={<AddClient />} />
+        <Route path="/clients/modifier/:id" element={<EditClient />} />
+        <Route path="/clients/details/:id" element={<ClientDetail />} />
+        <Route path="/clients/importer" element={<ImportClients />} />
+        <Route path="/clients/carte" element={<ClientsMapPage />} />
 
-      <Route path="/articles/liste" element={<ProductList />} />
-      <Route path="/articles/ajouter" element={<AddProduct />} />
-      <Route path="/articles/modifier/:id" element={<EditProduct />} />
-      <Route path="/articles/categories" element={<CategoryManager />} />
-      <Route path="/articles/importer" element={<ImportProducts />} />
+        <Route path="/articles/liste" element={<ProductList />} />
+        <Route path="/articles/ajouter" element={<AddProduct />} />
+        <Route path="/articles/modifier/:id" element={<EditProduct />} />
+        <Route path="/articles/categories" element={<CategoryManager />} />
+        <Route path="/articles/importer" element={<ImportProducts />} />
 
-      <Route path="/stock/liste" element={<StockList />} />
-      <Route path="/stock/ajustement" element={<StockAdjustmentPage />} />
-      <Route path="/stock/ajustement/:productId" element={<StockAdjustmentPage />} />
+        <Route path="/stock/liste" element={<StockList />} />
+        <Route path="/stock/ajustement" element={<StockAdjustmentPage />} />
+        <Route path="/stock/ajustement/:productId" element={<StockAdjustmentPage />} />
 
-      <Route path="/commandes/pos" element={<POS />} />
-      <Route path="/commandes/liste" element={<OrderList />} />
-      <Route path="/commandes/consulter/:id" element={<ViewOrderDetail />} />
-      <Route path="/commandes/details/:id" element={<OrderDetail />} />
-      <Route path="/commandes/rappels" element={<FollowUpListPage />} />
-      <Route path="/commandes/configurer-rappels" element={<ConfigureRemindersPage />} />
+        <Route path="/commandes/pos" element={<POS />} />
+        <Route path="/commandes/liste" element={<OrderList />} />
+        <Route path="/commandes/consulter/:id" element={<ViewOrderDetail />} />
+        <Route path="/commandes/details/:id" element={<OrderDetail />} />
+        <Route path="/commandes/rappels" element={<FollowUpListPage />} />
+        <Route path="/commandes/configurer-rappels" element={<ConfigureRemindersPage />} />
 
-      <Route path="/bl/liste" element={<DeliveryNoteList />} />
-      <Route path="/bl/consulter/:id" element={<ViewDeliveryNote />} />
-      
-      <Route path="/factures/liste" element={<InvoiceList />} />
-      <Route path="/factures/consulter/:id" element={<ViewInvoice />} />
-      
-      <Route path="/avoirs/liste" element={<CreditNoteList />} />
-      <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
-      <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
+        <Route path="/bl/liste" element={<DeliveryNoteList />} />
+        <Route path="/bl/consulter/:id" element={<ViewDeliveryNote />} />
+        
+        <Route path="/factures/liste" element={<InvoiceList />} />
+        <Route path="/factures/consulter/:id" element={<ViewInvoice />} />
+        
+        <Route path="/avoirs/liste" element={<CreditNoteList />} />
+        <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
+        <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-      <Route path="/rapports" element={<ReportsDashboard />} />
-      <Route path="/rapports/ventes" element={<SalesReport />} />
-      <Route path="/rapports/paiements" element={<PaymentsReport />} />
-      <Route path="/rapports/stock" element={<StockReport />} />
+        <Route path="/rapports" element={<ReportsDashboard />} />
+        <Route path="/rapports/ventes" element={<SalesReport />} />
+        <Route path="/rapports/paiements" element={<PaymentsReport />} />
+        <Route path="/rapports/stock" element={<StockReport />} />
 
-      <Route path="/parametres/*" element={
-        <SettingsLayout>
-            <Routes>
-                <Route index element={<CompanyInfoPage />} />
-                <Route path="utilisateurs" element={<UserManagementPage />} />
-                <Route path="permissions" element={<PermissionsPage />} />
-                <Route path="taxes" element={<TaxManagementPage />} />
-                <Route path="paiements" element={<PaymentMethodsPage />} />
-                <Route path="numerotation" element={<DocumentNumberingPage />} />
-                <Route path="apparence" element={<DocumentAppearancePage />} />
-            </Routes>
-        </SettingsLayout>
-      } />
-      
-      <Route path="*" element={<PlaceholderPage title="404 - Page non trouvée" />} />
-    </Routes>
-  </Layout>
+        <Route path="/parametres/*" element={
+          <SettingsLayout>
+              <Routes>
+                  <Route index element={<CompanyInfoPage />} />
+                  <Route path="utilisateurs" element={<UserManagementPage />} />
+                  <Route path="permissions" element={<PermissionsPage />} />
+                  <Route path="taxes" element={<TaxManagementPage />} />
+                  <Route path="paiements" element={<PaymentMethodsPage />} />
+                  <Route path="numerotation" element={<DocumentNumberingPage />} />
+                  <Route path="apparence" element={<DocumentAppearancePage />} />
+              </Routes>
+          </SettingsLayout>
+        } />
+        
+        <Route path="*" element={<PlaceholderPage title="404 - Page non trouvée" />} />
+      </Routes>
+    </Layout>
+  </ErrorBoundary>
 );
 
 const App: React.FC = () => {
   return (
-    <ThemeProvider>
-      <NotificationProvider>
-        <AuthProvider>
-          <PermissionsProvider>
-            <SettingsProvider>
-              <TaxProvider>
-                <ClientProvider>
-                  <ProductProvider>
-                    <CategoryProvider>
-                      <StockProvider>
-                        <FollowUpProvider>
-                          <OrderProvider>
-                            <DeliveryNoteProvider>
-                              <InvoiceProvider>
-                                <CreditNoteProvider>
-                                  <GlobalNotificationProvider>
-                                    <HashRouter>
-                                      <Routes>
-                                        <Route path="/login" element={<LoginPage />} />
-                                        <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
-                                      </Routes>
-                                    </HashRouter>
-                                  </GlobalNotificationProvider>
-                                </CreditNoteProvider>
-                              </InvoiceProvider>
-                            </DeliveryNoteProvider>
-                          </OrderProvider>
-                        </FollowUpProvider>
-                      </StockProvider>
-                    </CategoryProvider>
-                  </ProductProvider>
-                </ClientProvider>
-              </TaxProvider>
-            </SettingsProvider>
-          </PermissionsProvider>
-        </AuthProvider>
-      </NotificationProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <NotificationProvider>
+          <AuthProvider>
+            <PermissionsProvider>
+              <SettingsProvider>
+                <TaxProvider>
+                  <ClientProvider>
+                    <ProductProvider>
+                      <CategoryProvider>
+                        <StockProvider>
+                          <FollowUpProvider>
+                            <OrderProvider>
+                              <DeliveryNoteProvider>
+                                <InvoiceProvider>
+                                  <CreditNoteProvider>
+                                    <GlobalNotificationProvider>
+                                      <HashRouter>
+                                        <Routes>
+                                          <Route path="/login" element={<LoginPage />} />
+                                          <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
+                                        </Routes>
+                                      </HashRouter>
+                                    </GlobalNotificationProvider>
+                                  </CreditNoteProvider>
+                                </InvoiceProvider>
+                              </DeliveryNoteProvider>
+                            </OrderProvider>
+                          </FollowUpProvider>
+                        </StockProvider>
+                      </CategoryProvider>
+                    </ProductProvider>
+                  </ClientProvider>
+                </TaxProvider>
+              </SettingsProvider>
+            </PermissionsProvider>
+          </AuthProvider>
+        </NotificationProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 };
 

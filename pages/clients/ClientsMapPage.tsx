@@ -5,27 +5,30 @@ import { MarkerClusterer } from '@googlemaps/markerclusterer';
 import type { Client, ClientType } from '../../types';
 import { Link } from 'react-router-dom';
 
-const clientTypes: ClientType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie'];
+// Nouveaux types alignés avec l'app
+const clientTypes: ClientType[] = ['Pharmacie 1','Pharmacie 2','Pharmacie 3','Parapharmacie 1','Parapharmacie 2','Grossiste Pharmacie','Grossiste Parapharmacie','Divers'];
 
+// Palette regroupée par famille pour garder une légende simple
 const getPinStyle = (clientType: ClientType) => {
-    switch (clientType) {
-        case 'Pharmacie':
-            return { background: '#16a34a', borderColor: '#15803d', glyphColor: '#ffffff' }; // Green
-        case 'Parapharmacie':
-            return { background: '#2563eb', borderColor: '#1d4ed8', glyphColor: '#ffffff' }; // Blue
-        case 'Grossiste Pharmacie':
-        case 'Grossiste Parapharmacie':
-            return { background: '#f59e0b', borderColor: '#d97706', glyphColor: '#ffffff' }; // Amber
-        default:
-            return { background: '#4b5563', borderColor: '#374151', glyphColor: '#ffffff' }; // Gray
+    if (clientType.startsWith('Pharmacie')) {
+        return { background: '#16a34a', borderColor: '#15803d', glyphColor: '#ffffff' }; // Vert
     }
+    if (clientType.startsWith('Parapharmacie')) {
+        return { background: '#2563eb', borderColor: '#1d4ed8', glyphColor: '#ffffff' }; // Bleu
+    }
+    if (clientType.startsWith('Grossiste')) {
+        return { background: '#f59e0b', borderColor: '#d97706', glyphColor: '#ffffff' }; // Ambre
+    }
+    return { background: '#4b5563', borderColor: '#374151', glyphColor: '#ffffff' }; // Gris
 };
 
 const MapLegend: React.FC = () => {
     const legendData = [
-        { type: 'Pharmacie', style: getPinStyle('Pharmacie') },
-        { type: 'Parapharmacie', style: getPinStyle('Parapharmacie') },
-        { type: 'Grossiste', style: getPinStyle('Grossiste Pharmacie') },
+        { type: 'Pharmacie (1,2,3)', style: getPinStyle('Pharmacie 1' as ClientType) },
+        { type: 'Parapharmacie (1,2)', style: getPinStyle('Parapharmacie 1' as ClientType) },
+        { type: 'Grossiste Pharmacie', style: getPinStyle('Grossiste Pharmacie' as ClientType) },
+        { type: 'Grossiste Parapharmacie', style: getPinStyle('Grossiste Parapharmacie' as ClientType) },
+        { type: 'Divers', style: getPinStyle('Divers' as ClientType) },
     ];
 
     return (
@@ -152,7 +155,7 @@ const ClientsMapPage: React.FC = () => {
 
     return (
         <div className="container mx-auto">
-            <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Carte des Clients</h1>
+            <h1 className="text-3xl font-bold text-gray-800 dark:text_white mb-6">Carte des Clients</h1>
             
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 mb-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

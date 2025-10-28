@@ -23,6 +23,7 @@ const OrderDetail: React.FC = () => {
     const [order, setOrder] = useState<Order | null>(null);
     const [cart, setCart] = useState<CartItem[]>([]);
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+    const [globalDiscount, setGlobalDiscount] = useState<number>(0);
     
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
@@ -43,6 +44,7 @@ const OrderDetail: React.FC = () => {
             setOrder(orderData);
             setCart(orderData.items);
             setSelectedClient(orderData.client);
+            setGlobalDiscount(orderData.globalDiscount || 0);
         } else {
             showNotification("Commande non trouvée", 'error');
             navigate('/commandes/liste');
@@ -83,7 +85,7 @@ const OrderDetail: React.FC = () => {
         setIsQuantityModalOpen(true);
     };
 
-    const handleSaveChanges = (subtotal: number, taxTotal: number, total: number) => {
+    const handleSaveChanges = (subtotal: number, taxTotal: number, total: number, globalDisc: number) => {
         if (!selectedClient || !order) {
             showNotification("Les informations de la commande sont incomplètes.", 'error');
             return;
@@ -95,6 +97,7 @@ const OrderDetail: React.FC = () => {
             subtotal,
             taxTotal,
             total,
+            globalDiscount: globalDisc,
         });
         showNotification("Commande mise à jour avec succès !", 'success');
         navigate('/commandes/liste');
@@ -151,11 +154,13 @@ const OrderDetail: React.FC = () => {
                     <OrderSummary
                         cart={cart}
                         selectedClient={selectedClient}
+                        globalDiscount={globalDiscount}
+                        setGlobalDiscount={setGlobalDiscount}
                         onClientChangeClick={() => setIsClientModalOpen(true)}
                         onEditItem={handleEditCartItem}
                         onRemoveItem={handleRemoveItem}
                         onClearCart={() => setCart([])}
-                        onValidateOrder={handleSaveChanges}
+                        onValidateOrder={(subtotal, taxTotal, total, global) => handleSaveChanges(subtotal, taxTotal, total, global)}
                     />
                 </div>
             </div>

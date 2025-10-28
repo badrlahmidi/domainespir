@@ -8,7 +8,7 @@ interface ClientFormProps {
   isSubmitting?: boolean;
 }
 
-const clientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie','Divers'];
+const clientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie 1', 'Parapharmacie 2', 'Grossiste Pharmacie', 'Grossiste Parapharmacie','Divers'];
 
 const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmitting }) => {
   const [client, setClient] = useState<NewClient | Client>(
@@ -84,8 +84,8 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
                     <input type="tel" name="managerPhone" id="managerPhone" value={client.managerPhone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                  <div>
-                    <label htmlFor="buyer1Name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 1</label>
-                    <input type="text" name="buyer1Name" id="buyer1Name" value={client.buyer1Name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <label htmlFor="buyer1Name" className="block text_sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 1</label>
+                    <input type="text" name="buyer1Name" id="buyer1Name" value={client.buyer1Name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg_white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                 <div>
                     <label htmlFor="buyer1Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 1</label>
@@ -97,7 +97,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
                 </div>
                 <div>
                     <label htmlFor="buyer2Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 2</label>
-                    <input type="tel" name="buyer2Phone" id="buyer2Phone" value={client.buyer2Phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                    <input type="tel" name="buyer2Phone" id="buyer2Phone" value={client.buyer2Phone || ''} onChange={handleChange} className="mt-1 block w_full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
             </div>
         </div>

@@ -113,7 +113,7 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateClient = async (updatedClient: Client) => {
-    const allowedTypes: ClientType[] = ['Pharmacie 1','Pharmacie 2','Pharmacie 3','Parapharmacie','Grossiste Pharmacie','Grossiste Parapharmacie','Divers'];
+    const allowedTypes: ClientType[] = ['Pharmacie 1','Pharmacie 2','Pharmacie 3','Parapharmacie 1','Parapharmacie 2','Grossiste Pharmacie','Grossiste Parapharmacie','Divers'];
     const { id, creationDate, ...rest } = updatedClient;
 
     if (rest.type && !allowedTypes.includes(rest.type)) {

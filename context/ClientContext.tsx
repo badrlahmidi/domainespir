@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Client, ClientType } from '../types';
 import { supabase } from '../supabaseClient';
 import { useNotification } from './NotificationContext';
@@ -29,6 +29,21 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+const clean = <T extends Record<string, any>>(obj: T) => {
+  const out: Record<string, any> = {};
+  Object.entries(obj).forEach(([k, v]) => {
+    if (v === undefined || v === null) return;
+    if (typeof v === 'string') {
+      const t = v.trim();
+      if (t.length === 0) return;
+      out[k] = t;
+    } else {
+      out[k] = v;
+    }
+  });
+  return out;
+};
+
 const mapDbClientToAppClient = (c: any): Client => ({
   id: c.id,
   name: c.name,
@@ -50,7 +65,7 @@ const mapDbClientToAppClient = (c: any): Client => ({
   buyer2Phone: c.buyer_2_phone || undefined,
 });
 
-const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => ({
+const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => clean({
   name: client.name,
   email: client.email,
   phone: client.phone,
@@ -91,16 +106,30 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const getClientById = (id: number) => clients.find(c => c.id === id);
 
   const addClient = async (client: NewClient) => {
-    const { data, error } = await supabase.from('clients').insert([mapAppClientToDbClient(client)]).select();
+    const payload = mapAppClientToDbClient(client);
+    const { data, error } = await supabase.from('clients').insert([payload]).select();
     if (error) showNotification("Erreur lors de l'ajout du client.", 'error');
     else if (data) setClients(prev => [...prev, mapDbClientToAppClient(data[0])].sort((a, b) => a.name.localeCompare(b.name)));
   };
 
   const updateClient = async (updatedClient: Client) => {
+    const allowedTypes: ClientType[] = ['Pharmacie 1','Pharmacie 2','Pharmacie 3','Parapharmacie','Grossiste Pharmacie','Grossiste Parapharmacie','Divers'];
     const { id, creationDate, ...rest } = updatedClient;
-    const { data, error } = await supabase.from('clients').update(mapAppClientToDbClient(rest)).eq('id', id).select();
-    if (error) showNotification("Erreur lors de la mise à jour.", 'error');
-    else if (data) setClients(prev => prev.map(c => (c.id === id ? mapDbClientToAppClient(data[0]) : c)));
+
+    if (rest.type && !allowedTypes.includes(rest.type)) {
+      showNotification('Type de client invalide', 'error');
+      return;
+    }
+
+    const payload = mapAppClientToDbClient(rest);
+    const { data, error } = await supabase.from('clients').update(payload).eq('id', id).select();
+
+    if (error) {
+      console.error('Supabase update error', error);
+      showNotification("Erreur lors de la mise à jour.", 'error');
+    } else if (data) {
+      setClients(prev => prev.map(c => (c.id === id ? mapDbClientToAppClient(data[0]) : c)));
+    }
   };
 
   const deleteClient = async (id: number) => {

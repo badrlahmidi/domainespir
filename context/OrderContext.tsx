@@ -244,7 +244,79 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
 
   const updateOrder = async (updatedOrder: Order) => {
-    showNotification(`La mise à jour de commande n'est pas complètement implémentée.`, 'info');
+    try {
+      // 1) Update header
+      const { error: orderErr } = await supabase
+        .from('orders')
+        .update({
+          client_id: updatedOrder.client.id,
+          subtotal: updatedOrder.subtotal,
+          tax_total: updatedOrder.taxTotal,
+          total: updatedOrder.total,
+          global_discount: updatedOrder.globalDiscount ?? 0,
+        })
+        .eq('id', updatedOrder.id);
+
+      if (orderErr) {
+        console.error(orderErr);
+        showNotification('Erreur mise à jour commande (entête).', 'error');
+        return;
+      }
+
+      // 2) Load existing items
+      const { data: dbItems, error: loadErr } = await supabase
+        .from('order_items')
+        .select('*')
+        .eq('order_id', updatedOrder.id);
+
+      if (loadErr) {
+        console.error(loadErr);
+        showNotification('Erreur chargement articles commande.', 'error');
+        return;
+      }
+
+      const incomingIds = new Set(updatedOrder.items.map(i => i.id));
+      const dbIds = new Set((dbItems ?? []).map(oi => oi.product_id));
+
+      const toDelete = [...dbIds].filter(id => !incomingIds.has(id));
+      const toUpsert = updatedOrder.items.map(i => ({
+        order_id: updatedOrder.id,
+        product_id: i.id,
+        quantity: i.quantity,
+        discount: i.discount,
+        price_at_order: i.price,
+        tax_rate_at_order: i.taxRate,
+        tax_name_at_order: i.taxName,
+      }));
+
+      if (toDelete.length > 0) {
+        const { error: delErr } = await supabase
+          .from('order_items')
+          .delete()
+          .eq('order_id', updatedOrder.id)
+          .in('product_id', toDelete);
+        if (delErr) {
+          console.error(delErr);
+          showNotification('Erreur suppression articles.', 'error');
+          return;
+        }
+      }
+
+      const { error: upsertErr } = await supabase
+        .from('order_items')
+        .upsert(toUpsert, { onConflict: 'order_id,product_id' });
+      if (upsertErr) {
+        console.error(upsertErr);
+        showNotification('Erreur mise à jour des articles.', 'error');
+        return;
+      }
+
+      showNotification(`Commande ${updatedOrder.id} mise à jour.`, 'success');
+      await fetchOrders();
+    } catch (e) {
+      console.error(e);
+      showNotification('Erreur inattendue lors de la mise à jour.', 'error');
+    }
   };
 
   return (

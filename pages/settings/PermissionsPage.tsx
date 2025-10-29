@@ -1,68 +1,73 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePermissions, Permission, UserRole } from '../../context/PermissionsContext';
 import { useNotification } from '../../context/NotificationContext';
-import { ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon, ExclamationTriangleIcon, TemplateIcon } from '../../components/icons/Icons';
+import { ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon, ExclamationTriangleIcon, TemplateIcon, RefreshIcon } from '../../components/icons/Icons';
 import RoleTemplatesModal from '../../components/RoleTemplatesModal';
 
-/* NOTE: UX Improvements
- - Auto-scroll to the permissions table after selecting a role
- - Clear inline info when a role has no permissions loaded
-*/
+interface PermissionGroup {
+  group: string;
+  icon: React.ComponentType<any>;
+  description: string;
+  permissions: { id: Permission, label: string, description?: string, critical?: boolean }[];
+}
 
-// ... keep all previous code, only show diffs for clarity ...
+const GROUPS: PermissionGroup[] = [
+  { group: 'Tableau de Bord', icon: ShieldCheckIcon, description: 'Accès et visualisation du tableau de bord principal', permissions: [ { id: 'dashboard.view', label: 'Voir le tableau de bord' } ] },
+  { group: 'Clients', icon: UserGroupIcon, description: 'Gestion des clients et relations commerciales', permissions: [ { id: 'clients.view', label: 'Consulter' }, { id: 'clients.manage', label: 'Gérer', critical: true } ] },
+  { group: 'Articles', icon: ClipboardCheckIcon, description: 'Gestion du catalogue produits', permissions: [ { id: 'products.view', label: 'Consulter' }, { id: 'products.manage', label: 'Gérer', critical: true } ] },
+  { group: 'Stock', icon: ClipboardCheckIcon, description: 'Gestion et suivi des stocks', permissions: [ { id: 'stock.view', label: 'Consulter' }, { id: 'stock.manage', label: 'Ajuster', critical: true } ] },
+  { group: 'Point de Vente', icon: ShieldCheckIcon, description: 'Accès au système de caisse', permissions: [ { id: 'pos.access', label: 'Accéder au POS' } ] },
+  { group: 'Commandes', icon: ClipboardCheckIcon, description: 'Gestion des commandes clients', permissions: [ { id: 'orders.view.own', label: 'Ses commandes' }, { id: 'orders.view.all', label: 'Toutes les commandes' }, { id: 'orders.manage', label: 'Gérer', critical: true } ] },
+  { group: 'Bons de Livraison', icon: ClipboardCheckIcon, description: 'Gestion des documents de livraison', permissions: [ { id: 'deliverynotes.view', label: 'Consulter' }, { id: 'deliverynotes.manage', label: 'Gérer' } ] },
+  { group: 'Factures', icon: ClipboardCheckIcon, description: 'Gestion de la facturation', permissions: [ { id: 'invoices.view', label: 'Consulter' }, { id: 'invoices.manage', label: 'Gérer', critical: true } ] },
+  { group: 'Avoirs', icon: ClipboardCheckIcon, description: 'Gestion des avoirs et remboursements', permissions: [ { id: 'creditnotes.view', label: 'Consulter' }, { id: 'creditnotes.manage', label: 'Gérer', critical: true } ] },
+  { group: 'Rapports', icon: ClipboardCheckIcon, description: 'Accès aux analyses et statistiques', permissions: [ { id: 'reports.view', label: 'Consulter les rapports' } ] },
+  { group: 'Paramètres', icon: ShieldCheckIcon, description: 'Configuration du système', permissions: [ { id: 'settings.view.company', label: 'Infos Société' }, { id: 'settings.view.documents', label: 'Documents & Apparence' }, { id: 'settings.view.users', label: 'Utilisateurs', critical: true }, { id: 'settings.view.permissions', label: 'Permissions', critical: true } ] },
+];
+
+const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Logistique'];
 
 const PermissionsPage: React.FC = () => {
   const { permissionsMap, updateRolePermissions, loading } = usePermissions();
-  const [localPermissions, setLocalPermissions] = useState(permissionsMap);
+  const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({} as any);
   const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const [hasChanges, setHasChanges] = useState(false);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const { showNotification } = useNotification();
-
   const tableRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setLocalPermissions(permissionsMap);
-    setHasChanges(false);
-  }, [permissionsMap]);
+    if (!loading) {
+      setLocalPermissions(permissionsMap);
+    }
+  }, [permissionsMap, loading]);
 
-  const handlePermissionChange = (role: UserRole, permission: Permission, checked: boolean) => {
+  const totalPermissions = useMemo(() => GROUPS.reduce((acc, g) => acc + g.permissions.length, 0), []);
+
+  const permissionCount = (role: UserRole) => (localPermissions[role]?.length || 0);
+
+  const onToggle = (role: UserRole, perm: Permission, checked: boolean) => {
     setLocalPermissions(prev => {
-      const currentPermissions = prev[role] || [];
-      const newPermissions = checked ? [...currentPermissions, permission] : currentPermissions.filter(p => p !== permission);
-      return { ...prev, [role]: [...new Set(newPermissions)] };
+      const current = new Set(prev[role] || []);
+      if (checked) current.add(perm); else current.delete(perm);
+      return { ...prev, [role]: Array.from(current) };
     });
     setHasChanges(true);
   };
 
-  const handleSave = async () => {
-    setShowConfirmDialog(false);
+  const onSave = async () => {
     try {
-      for (const role in localPermissions) {
-        if (role !== 'Admin') {
-          await updateRolePermissions(role as UserRole, localPermissions[role as UserRole]);
-        }
-      }
-      showNotification('Permissions mises à jour avec succès.', 'success');
+      if (!selectedRole) return;
+      await updateRolePermissions(selectedRole, localPermissions[selectedRole] || []);
       setHasChanges(false);
-    } catch (error) {
-      showNotification("Erreur lors de la mise à jour des permissions.", 'error');
+    } catch (e) {
+      showNotification('Erreur lors de la sauvegarde.', 'error');
     }
   };
 
-  const handleRoleSelect = (role: UserRole) => {
-    if (hasChanges) { setShowConfirmDialog(true); return; }
+  const onSelectRole = (role: UserRole) => {
     setSelectedRole(role);
     setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-  };
-
-  const roles: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Logistique'];
-
-  const getPermissionCount = (role: UserRole) => localPermissions[role]?.length || 0;
-  const getTotalPermissions = () => {
-    // 22 total in current groups (kept from original logic)
-    return Object.values(localPermissions).reduce((acc, arr) => acc, 22);
   };
 
   if (loading) {
@@ -76,19 +81,98 @@ const PermissionsPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ... header & role cards unchanged ... */}
+      {/* Sélection de rôle */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Sélectionner un Rôle</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {ROLES.map(role => {
+            const count = permissionCount(role);
+            const pct = Math.round((count / totalPermissions) * 100);
+            return (
+              <div key={role} onClick={() => onSelectRole(role)} className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${selectedRole === role ? 'border-lime-500 bg-lime-50 dark:bg-lime-900/20' : 'border-gray-200 dark:border-gray-700 hover:border-gray-400'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="font-semibold text-gray-900 dark:text-white">{role}</div>
+                  <span className="px-2 py-1 rounded-full text-xs font-medium border bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200">{count}/{totalPermissions}</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div className="bg-lime-600 h-2 rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{pct}% des permissions</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
-      {/* Permissions Table */}
-      <div ref={tableRef} className="bg-white dark:bg-gray-800 rounded-lg shadow">
-        {/* existing header + button Modèles */}
-        {/* existing table rendering */}
-
+      {/* Table des permissions */}
+      <div ref={tableRef} className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <ShieldCheckIcon className="h-6 w-6 text-lime-600" />
+            <div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Permissions pour {selectedRole}</h3>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">Cochez les accès à accorder au rôle sélectionné</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowTemplateModal(true)} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2"><TemplateIcon className="h-4 w-4" /> Modèles</button>
+            <button onClick={onSave} disabled={!hasChanges} className={`px-4 py-2 rounded-lg ${hasChanges ? 'bg-lime-600 hover:bg-lime-700 text-white' : 'bg-gray-300 text-gray-600 cursor-not-allowed'}`}>Enregistrer</button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="py-4 px-6 text-left font-semibold text-gray-700 dark:text-gray-200">Module</th>
+                <th className="py-4 px-6 text-left font-semibold text-gray-700 dark:text-gray-200">Permission</th>
+                <th className="py-4 px-6 text-center font-semibold text-gray-700 dark:text-gray-200">Accordée</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              {GROUPS.map(group => (
+                <React.Fragment key={group.group}>
+                  {group.permissions.map((perm, idx) => {
+                    const isChecked = (localPermissions[selectedRole] || []).includes(perm.id);
+                    const Icon = group.icon;
+                    return (
+                      <tr key={perm.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        {idx === 0 && (
+                          <td rowSpan={group.permissions.length} className="py-4 px-6 border-r border-gray-200 dark:border-gray-700 align-top">
+                            <div className="flex items-center space-x-3">
+                              <Icon className="h-5 w-5 text-gray-500" />
+                              <div>
+                                <div className="font-semibold text-gray-900 dark:text-white">{group.group}</div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">{group.description}</div>
+                              </div>
+                            </div>
+                          </td>
+                        )}
+                        <td className="py-4 px-6">
+                          <div className="font-medium text-gray-900 dark:text-white">{perm.label}</div>
+                        </td>
+                        <td className="py-4 px-6 text-center">
+                          <label className="inline-flex items-center">
+                            <input type="checkbox" className="form-checkbox h-5 w-5 text-lime-600 rounded focus:ring-lime-500" checked={isChecked} onChange={(e) => onToggle(selectedRole, perm.id, e.target.checked)} />
+                            <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">{isChecked ? 'Accordée' : 'Refusée'}</span>
+                          </label>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!localPermissions[selectedRole]?.length && (
           <div className="p-4 text-sm text-amber-700 bg-amber-50 dark:bg-amber-900/30">
             Aucune permission chargée pour {selectedRole}. Vérifiez la table role_permissions et rechargez la page.
           </div>
         )}
       </div>
+
+      {/* Templates */}
+      <RoleTemplatesModal isOpen={showTemplateModal} onClose={() => setShowTemplateModal(false)} selectedRole={selectedRole} onApplyTemplate={(perms) => { setLocalPermissions(prev => ({ ...prev, [selectedRole]: perms })); setHasChanges(true); }} currentPermissions={localPermissions[selectedRole] || []} />
     </div>
   );
 };

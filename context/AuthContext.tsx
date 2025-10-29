@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import type { AuthUser } from '@supabase/supabase-js';
 import type { ClientType } from '../types';
 
-export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Admin';
+export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Logistique' | 'Admin';
 
 export interface User {
   id: string;

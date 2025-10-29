@@ -57,13 +57,16 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
                 return acc;
             }, {} as Record<UserRole, Permission[]>);
 
-            // Valeurs par défaut pour le nouveau rôle Logistique s'il n'existe pas encore en base
+            // Valeurs par défaut pour Logistique
             if (!map['Logistique' as UserRole]) {
               map['Logistique' as UserRole] = [
                 'orders.view.all',
                 'deliverynotes.manage',
-                'deliverynotes.view'
+                'deliverynotes.view',
+                'stock.view'
               ];
+              // Persister immédiatement en base pour que Paramètres reflète le rôle
+              await supabase.from('role_permissions').upsert({ role: 'Logistique', permissions: map['Logistique' as UserRole] }, { onConflict: 'role' });
             }
 
             setPermissionsMap(map);
@@ -89,7 +92,6 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
   }, [permissionsMap, loading]);
 
   const updateRolePermissions = async (role: UserRole, permissions: Permission[]) => {
-    // upsert pour créer la ligne si absente
     const { error } = await supabase
         .from('role_permissions')
         .upsert({ role, permissions }, { onConflict: 'role' });

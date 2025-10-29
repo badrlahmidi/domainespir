@@ -6,6 +6,7 @@ import {
   BuildingStorefrontIcon, ArrowUturnLeftIcon, BoltIcon, BanknotesIcon, TagIcon, MapIcon, ShieldCheckIcon
 } from './icons/Icons';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../context/PermissionsContext';
 import { useSettings } from '../context/SettingsContext';
 
 interface SidebarProps {
@@ -17,76 +18,105 @@ interface MenuItemType {
   name: string;
   path?: string;
   icon: React.ElementType;
+  requiredPermissions?: string[];
   subItems?: {
     name: string;
     path: string;
     icon?: React.ElementType;
+    requiredPermissions?: string[];
   }[];
 }
 
 const allMenuItems: MenuItemType[] = [
-  { name: 'Tableau de Bord', path: '/dashboard', icon: HomeIcon },
-  { name: 'Clients', icon: UsersIcon,
+  { name: 'Tableau de Bord', path: '/dashboard', icon: HomeIcon, requiredPermissions: ['dashboard.view'] },
+  { 
+    name: 'Clients', 
+    icon: UsersIcon,
+    requiredPermissions: ['clients.view', 'clients.manage'],
     subItems: [
-      { name: 'Liste des Clients', path: '/clients/liste' },
-      { name: 'Carte des Clients', path: '/clients/carte', icon: MapIcon },
-      { name: 'Ajouter un client', path: '/clients/ajouter' },
-      { name: 'Importer des clients', path: '/clients/importer' },
+      { name: 'Liste des Clients', path: '/clients/liste', requiredPermissions: ['clients.view'] },
+      { name: 'Carte des Clients', path: '/clients/carte', icon: MapIcon, requiredPermissions: ['clients.view'] },
+      { name: 'Ajouter un client', path: '/clients/ajouter', requiredPermissions: ['clients.manage'] },
+      { name: 'Importer des clients', path: '/clients/importer', requiredPermissions: ['clients.manage'] },
     ]
   },
-  { name: 'Articles', icon: ArchiveBoxIcon,
+  { 
+    name: 'Articles', 
+    icon: ArchiveBoxIcon,
+    requiredPermissions: ['products.view', 'products.manage'],
     subItems: [
-      { name: 'Liste des Produits', path: '/articles/liste' },
-      { name: 'Ajouter un produit', path: '/articles/ajouter' },
-      { name: 'Gestion des Catégories', path: '/articles/categories' },
-      { name: 'Importer des produits', path: '/articles/importer' },
+      { name: 'Liste des Produits', path: '/articles/liste', requiredPermissions: ['products.view'] },
+      { name: 'Ajouter un produit', path: '/articles/ajouter', requiredPermissions: ['products.manage'] },
+      { name: 'Gestion des Catégories', path: '/articles/categories', requiredPermissions: ['products.manage'] },
+      { name: 'Importer des produits', path: '/articles/importer', requiredPermissions: ['products.manage'] },
     ]
   },
-  { name: 'Stock', icon: BuildingStorefrontIcon,
+  { 
+    name: 'Stock', 
+    icon: BuildingStorefrontIcon,
+    requiredPermissions: ['stock.view', 'stock.manage'],
     subItems: [
-      { name: 'Liste de Stock', path: '/stock/liste' },
-      { name: 'Ajustement de Stock', path: '/stock/ajustement' },
+      { name: 'Liste de Stock', path: '/stock/liste', requiredPermissions: ['stock.view'] },
+      { name: 'Ajustement de Stock', path: '/stock/ajustement', requiredPermissions: ['stock.manage'] },
     ]
   },
-  { name: 'Commandes', icon: ShoppingCartIcon,
+  { 
+    name: 'Commandes', 
+    icon: ShoppingCartIcon,
+    requiredPermissions: ['orders.view.own', 'orders.view.all', 'orders.manage', 'pos.access'],
     subItems: [
-      { name: 'Point de Vente', path: '/commandes/pos' },
-      { name: 'Liste des commandes', path: '/commandes/liste' },
-      { name: 'Rappels de Suivi', path: '/commandes/rappels', icon: BoltIcon },
+      { name: 'Point de Vente', path: '/commandes/pos', requiredPermissions: ['pos.access'] },
+      { name: 'Liste des commandes', path: '/commandes/liste', requiredPermissions: ['orders.view.own', 'orders.view.all'] },
+      { name: 'Rappels de Suivi', path: '/commandes/rappels', icon: BoltIcon, requiredPermissions: ['orders.manage'] },
     ]
   },
-  { name: 'Bons de livraison', icon: TruckIcon,
+  { 
+    name: 'Bons de livraison', 
+    icon: TruckIcon,
+    requiredPermissions: ['deliverynotes.view', 'deliverynotes.manage'],
     subItems: [
-      { name: 'Liste des BL', path: '/bl/liste' },
+      { name: 'Liste des BL', path: '/bl/liste', requiredPermissions: ['deliverynotes.view'] },
     ]
   },
-  { name: 'Factures', icon: DocumentTextIcon,
+  { 
+    name: 'Factures', 
+    icon: DocumentTextIcon,
+    requiredPermissions: ['invoices.view', 'invoices.manage'],
     subItems: [
-      { name: 'Liste des factures', path: '/factures/liste' },
+      { name: 'Liste des factures', path: '/factures/liste', requiredPermissions: ['invoices.view'] },
     ]
   },
-  { name: 'Avoirs', icon: ArrowUturnLeftIcon,
+  { 
+    name: 'Avoirs', 
+    icon: ArrowUturnLeftIcon,
+    requiredPermissions: ['creditnotes.view', 'creditnotes.manage'],
     subItems: [
-      { name: 'Liste des avoirs', path: '/avoirs/liste' },
+      { name: 'Liste des avoirs', path: '/avoirs/liste', requiredPermissions: ['creditnotes.view'] },
     ]
   },
-  { name: 'Rapports', icon: ChartPieIcon,
+  { 
+    name: 'Rapports', 
+    icon: ChartPieIcon,
+    requiredPermissions: ['reports.view'],
     subItems: [
-        { name: 'Tableau de bord', path: '/rapports' },
-        { name: 'Rapport des Ventes', path: '/rapports/ventes' },
-        { name: 'Rapport des Paiements', path: '/rapports/paiements' },
-        { name: 'Rapport de Stock', path: '/rapports/stock' },
+        { name: 'Tableau de bord', path: '/rapports', requiredPermissions: ['reports.view'] },
+        { name: 'Rapport des Ventes', path: '/rapports/ventes', requiredPermissions: ['reports.view'] },
+        { name: 'Rapport des Paiements', path: '/rapports/paiements', requiredPermissions: ['reports.view'] },
+        { name: 'Rapport de Stock', path: '/rapports/stock', requiredPermissions: ['reports.view'] },
     ]
   },
-  { name: 'Paramètres', icon: Cog6ToothIcon,
-     subItems: [
-        { name: 'Informations', path: '/parametres' },
-        { name: 'Utilisateurs', path: '/parametres/utilisateurs' },
-        { name: 'Rôles & Permissions', path: '/parametres/permissions', icon: ShieldCheckIcon },
-        { name: 'Taxes', path: '/parametres/taxes', icon: TagIcon },
-        { name: 'Paiements', path: '/parametres/paiements', icon: BanknotesIcon },
-        { name: 'Numérotation', path: '/parametres/numerotation' },
-        { name: 'Apparence', path: '/parametres/apparence' },
+  { 
+    name: 'Paramètres', 
+    icon: Cog6ToothIcon,
+    requiredPermissions: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
+    subItems: [
+        { name: 'Informations', path: '/parametres', requiredPermissions: ['settings.view.company'] },
+        { name: 'Utilisateurs', path: '/parametres/utilisateurs', requiredPermissions: ['settings.view.users'] },
+        { name: 'Rôles & Permissions', path: '/parametres/permissions', icon: ShieldCheckIcon, requiredPermissions: ['settings.view.permissions'] },
+        { name: 'Taxes', path: '/parametres/taxes', icon: TagIcon, requiredPermissions: ['settings.view.company'] },
+        { name: 'Paiements', path: '/parametres/paiements', icon: BanknotesIcon, requiredPermissions: ['settings.view.company'] },
+        { name: 'Numérotation', path: '/parametres/numerotation', requiredPermissions: ['settings.view.documents'] },
+        { name: 'Apparence', path: '/parametres/apparence', requiredPermissions: ['settings.view.documents'] },
     ]
   },
 ];
@@ -162,6 +192,7 @@ const NavItem: React.FC<{ item: MenuItemType; closeSidebar: () => void }> = ({ i
 
 const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const { currentUser } = useAuth();
+  const { hasPermission } = usePermissions();
   const { settings } = useSettings();
   
   const closeSidebar = () => {
@@ -170,51 +201,41 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     }
   };
   
+  // Afficher les permissions en console pour debug
+  useEffect(() => {
+    if (currentUser?.role) {
+      console.log(`[DEBUG] Rôle actuel: ${currentUser.role}`);
+      console.log('[DEBUG] Permissions vérifiées:', {
+        'dashboard.view': hasPermission(currentUser.role, 'dashboard.view'),
+        'orders.view.all': hasPermission(currentUser.role, 'orders.view.all'),
+        'deliverynotes.view': hasPermission(currentUser.role, 'deliverynotes.view'),
+        'deliverynotes.manage': hasPermission(currentUser.role, 'deliverynotes.manage'),
+        'stock.view': hasPermission(currentUser.role, 'stock.view'),
+      });
+    }
+  }, [currentUser?.role, hasPermission]);
+  
   const menuItems = useMemo(() => {
     if (!currentUser) return [];
 
     const role = currentUser.role;
-    let allowedModules: string[] = [];
 
-    // --- DÉFINITION DES RÈGLES D'ACCÈS PAR RÔLE ---
-    switch (role) {
-        case 'Admin':
-            allowedModules = allMenuItems.map(item => item.name);
-            break;
-        case 'Gérant':
-            allowedModules = allMenuItems
-                .map(item => item.name)
-                .filter(name => name !== 'Paramètres');
-            break;
-        case 'Reception':
-            allowedModules = allMenuItems
-                .map(item => item.name)
-                .filter(name => name !== 'Rapports' && name !== 'Paramètres');
-            break;
-        case 'Commercial':
-            allowedModules = ['Clients', 'Commandes'];
-            break;
-        default:
-            allowedModules = ['Tableau de Bord'];
-            break;
-    }
-    
-    // On filtre la liste complète des menus
+    // Filtrer les items du menu selon les permissions
     return allMenuItems
-        .filter(item => allowedModules.includes(item.name))
-        .map(item => {
-            // Pour le rôle Commercial, on filtre les sous-menus de "Clients"
-            if (role === 'Commercial' && item.name === 'Clients' && item.subItems) {
-                return {
-                    ...item,
-                    subItems: item.subItems.filter(subItem => subItem.name !== 'Importer des clients')
-                };
-            }
-            return item;
-        });
+      .filter(item => {
+        if (!item.requiredPermissions) return true;
+        return hasPermission(role, item.requiredPermissions);
+      })
+      .map(item => ({
+        ...item,
+        subItems: item.subItems?.filter(subItem => {
+          if (!subItem.requiredPermissions) return true;
+          return hasPermission(role, subItem.requiredPermissions);
+        })
+      }))
+      .filter(item => !item.subItems || item.subItems.length > 0); // Masquer les menus sans sous-items visibles
 
-  }, [currentUser]);
-
+  }, [currentUser, hasPermission]);
 
   return (
     <>

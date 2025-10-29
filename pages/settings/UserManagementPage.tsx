@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useClients } from '@/context/ClientContext';
-import type { ClientType } from '@/types';
+import { useClients } from '../../context/ClientContext';
+import type { ClientType } from '../../types';
 import { useAuth, User, UserRole } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
@@ -12,7 +12,7 @@ const UserManagementPage: React.FC = () => {
     const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
 	const { clients } = useClients(); 
 	const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
-    const allClientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
+    const allClientTypes: ClientType[] = ['Pharmacie 1', 'Pharmacie 2', 'Pharmacie 3', 'Parapharmacie 1', 'Parapharmacie 2', 'Grossiste Pharmacie', 'Grossiste Parapharmacie', 'Divers'];
 
     const { showNotification } = useNotification();
     
@@ -40,7 +40,8 @@ const UserManagementPage: React.FC = () => {
         }
     };
 
-    const roles: UserRole[] = ['Commercial', 'Reception', 'Gérant', 'Admin'];
+    // Tous les rôles disponibles incluant le nouveau Logistique
+    const roles: UserRole[] = ['Commercial', 'Reception', 'Logistique', 'Gérant', 'Admin'];
     
     const inputClass = "block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-lime-500 focus:border-lime-500";
 

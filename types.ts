@@ -60,6 +60,15 @@ export interface CartItem extends Product {
 
 export type OrderStatus = 'En attente' | 'Validée' | 'Livré' | 'Facturé' | 'Annulée';
 
+// Types pour les notes de commande
+export type PaymentMethod = 'Espèces' | 'Virement' | 'Chèque' | 'Chèque contre espèces';
+
+export interface OrderNote {
+  paymentMethods: PaymentMethod[];
+  desiredDeliveryDate?: string;
+  additionalNotes: string;
+}
+
 export interface Order {
   id: string;
   date: string;
@@ -74,6 +83,7 @@ export interface Order {
   deliveryNoteId?: string;
   invoiceId?: string;
   creditNoteId?: string;
+  orderNote?: OrderNote;
 }
 
 export interface StockAdjustment {

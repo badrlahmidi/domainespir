@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import type { Product, CartItem, Client, TaxRate } from '../../types';
+import type { Product, CartItem, Client, TaxRate, OrderNote } from '../../types';
 import ProductCard from './ProductCard';
 import OrderSummary from './OrderSummary';
 import QuantityModal from './QuantityModal';
@@ -116,12 +116,12 @@ const POS: React.FC = () => {
     setGlobalDiscount(0);
   };
 
-  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number) => {
+  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number, orderNote?: OrderNote) => {
     if (!selectedClient) {
       showNotification("Veuillez sélectionner un client.", 'error');
       return;
     }
-    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount);
+    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount, orderNote);
     clearCart();
   };
 

@@ -252,6 +252,7 @@ export interface Database {
           delivery_note_id: string | null
           id: string
           invoice_id: string | null
+          order_note: Json | null
           salesperson: string
           status: string
           subtotal: number
@@ -265,6 +266,7 @@ export interface Database {
           delivery_note_id?: string | null
           id: string
           invoice_id?: string | null
+          order_note?: Json | null
           salesperson: string
           status: string
           subtotal: number
@@ -278,6 +280,7 @@ export interface Database {
           delivery_note_id?: string | null
           id?: string
           invoice_id?: string | null
+          order_note?: Json | null
           salesperson?: string
           status?: string
           subtotal?: number

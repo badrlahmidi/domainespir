@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useOrders } from '../../context/OrderContext';
-import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon } from '../../components/icons/Icons';
+import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon, DocumentTextIcon, CreditCardIcon } from '../../components/icons/Icons';
 import type { Order, OrderStatus } from '../../types';
 import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
@@ -149,6 +149,26 @@ const ViewOrderDetail: React.FC = () => {
         doc.setFont(undefined, 'bold');
         doc.text(`Total TTC:`, 150, finalY + 30, { align: 'right' });
         doc.text(`${order.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
+
+        // Notes de commande (si présentes)
+        if (order.orderNote) {
+          let noteY = finalY + 40;
+          doc.setFontSize(11).setTextColor(settings.documentAccentColor).setFont(undefined, 'bold');
+          doc.text('Notes de commande', 14, noteY);
+          doc.setFont(undefined, 'normal').setTextColor(40);
+          noteY += 6;
+          const pm = order.orderNote.paymentMethods?.length ? order.orderNote.paymentMethods.join(', ') : 'Aucun';
+          doc.text(`Paiement: ${pm}`, 14, noteY);
+          noteY += 5;
+          if (order.orderNote.desiredDeliveryDate) {
+            doc.text(`Livraison souhaitée: ${order.orderNote.desiredDeliveryDate}`, 14, noteY);
+            noteY += 5;
+          }
+          if (order.orderNote.additionalNotes) {
+            const split = doc.splitTextToSize(order.orderNote.additionalNotes, pageWidth - 28);
+            doc.text(split, 14, noteY);
+          }
+        }
         
         const footerY = pageHeight - 20;
         doc.setFontSize(8).setTextColor(100);
@@ -223,6 +243,37 @@ const ViewOrderDetail: React.FC = () => {
             <div className="print:hidden">
                 <LifecycleTracker order={order} />
             </div>
+
+            {/* Bloc Notes de commande si présent */}
+            {order.orderNote && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-3 flex items-center">
+                  <DocumentTextIcon className="h-5 w-5 mr-2 text-lime-600" />
+                  Notes de commande
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="flex items-start">
+                    <CreditCardIcon className="h-4 w-4 mr-2 text-gray-600 dark:text-gray-300 mt-0.5" />
+                    <div>
+                      <p className="text-gray-600 dark:text-gray-300">Paiement</p>
+                      <p className="font-medium text-gray-900 dark:text-white">{order.orderNote.paymentMethods?.length ? order.orderNote.paymentMethods.join(', ') : 'Aucun'}</p>
+                    </div>
+                  </div>
+                  {order.orderNote.desiredDeliveryDate && (
+                    <div>
+                      <p className="text-gray-600 dark:text-gray-300">Livraison souhaitée</p>
+                      <p className="font-medium text-gray-900 dark:text-white">{order.orderNote.desiredDeliveryDate}</p>
+                    </div>
+                  )}
+                  {order.orderNote.additionalNotes && (
+                    <div className="md:col-span-2">
+                      <p className="text-gray-600 dark:text-gray-300">Notes supplémentaires</p>
+                      <div className="mt-1 whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-3 rounded text-gray-700 dark:text-gray-200">{order.orderNote.additionalNotes}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <DocumentWrapper
                 title="Bon de Commande"

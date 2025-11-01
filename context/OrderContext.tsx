@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
-import type { Order, CartItem, Client, OrderStatus } from '../types';
+import type { Order, CartItem, Client, OrderStatus, OrderNote } from '../types';
 import { useProducts } from './ProductContext';
 import { useSettings } from './SettingsContext';
 import { useNotification } from './NotificationContext';
@@ -9,7 +9,7 @@ import { useAuth } from './AuthContext';
 interface OrderContextType {
   orders: Order[];
   loading: boolean;
-  addOrder: (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number) => Promise<void>;
+  addOrder: (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number, orderNote?: OrderNote) => Promise<void>;
   getOrderById: (id: string) => Order | undefined;
   updateOrder: (updatedOrder: Order) => Promise<void>;
   deleteOrder: (id: string) => Promise<void>;
@@ -31,6 +31,18 @@ const mapRawDataToOrder = (o: any): Order | null => {
     console.error(`Commande ${o.id} a des données incomplètes et ne sera pas chargée.`);
     return null;
   }
+  
+  // Parse order note if it exists
+  let orderNote: OrderNote | undefined;
+  if (o.order_note) {
+    try {
+      orderNote = typeof o.order_note === 'string' ? JSON.parse(o.order_note) : o.order_note;
+    } catch (error) {
+      console.error(`Erreur lors du parsing de la note de commande pour ${o.id}:`, error);
+      orderNote = undefined;
+    }
+  }
+  
   return {
     id: o.id,
     date: o.date,
@@ -44,6 +56,7 @@ const mapRawDataToOrder = (o: any): Order | null => {
     deliveryNoteId: o.delivery_note_id,
     invoiceId: o.invoice_id,
     creditNoteId: o.credit_note_id,
+    orderNote,
     items: o.order_items.map((oi: any) => ({
       ...oi.product,
       reservedStock: oi.product.reserved_stock,
@@ -114,8 +127,11 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     };
   }, [currentUser, fetchOrders]);
 
-  const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number) => {
+  const addOrder = async (cart: CartItem[], client: Client, subtotal: number, taxTotal: number, total: number, salesperson: string, globalDiscount: number, orderNote?: OrderNote) => {
     const newOrderId = `${settings.order.prefix}${String(settings.order.counter).padStart(4, '0')}`;
+
+    // Prepare order note for database (serialize to JSON)
+    const orderNoteJson = orderNote ? JSON.stringify(orderNote) : null;
 
     const { data: orderData, error: orderError } = await supabase
       .from('orders')
@@ -128,7 +144,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         total,
         salesperson,
         status: 'En attente',
-        global_discount: globalDiscount
+        order_note: orderNoteJson
       })
       .select()
       .single();
@@ -245,6 +261,9 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Fallback robuste: delete-all + insert-all pour éviter les conflits d'upsert
   const updateOrder = async (updatedOrder: Order) => {
     try {
+      // Prepare order note for database
+      const orderNoteJson = updatedOrder.orderNote ? JSON.stringify(updatedOrder.orderNote) : null;
+      
       const { error: orderErr } = await supabase
         .from('orders')
         .update({
@@ -253,6 +272,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           tax_total: updatedOrder.taxTotal,
           total: updatedOrder.total,
           global_discount: updatedOrder.globalDiscount ?? 0,
+          order_note: orderNoteJson,
         })
         .eq('id', updatedOrder.id);
 

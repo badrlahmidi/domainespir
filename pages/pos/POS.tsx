@@ -72,6 +72,13 @@ const POS: React.FC = () => {
     }
   }, [clientsForCommercial, selectedClient]);
 
+  // Réinitialiser la note quand on change de client sélectionné
+  useEffect(() => {
+    if (selectedClient) {
+      setOrderNote(undefined);
+    }
+  }, [selectedClient?.id]);
+
   const handleProductSelect = (product: Product) => {
     const availableStock = product.stock - product.reservedStock;
     if (availableStock <= 0) {
@@ -162,7 +169,7 @@ const POS: React.FC = () => {
           </div>
 
           <div className="flex-grow overflow-y-auto -mr-2 pr-2">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl-grid-cols-5 gap-4">
                 {filteredProducts.map(product => (
                   <ProductCard key={product.id} product={product} onProductSelect={handleProductSelect} />
                 ))}
@@ -197,7 +204,7 @@ const POS: React.FC = () => {
         isOpen={isClientModalOpen}
         onClose={() => setIsClientModalOpen(false)}
         clients={clientsForCommercial}
-        onSelectClient={setSelectedClient}
+        onSelectClient={(c) => { setSelectedClient(c); setOrderNote(undefined); }}
       />
     </>
   );

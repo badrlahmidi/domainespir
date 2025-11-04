@@ -26,6 +26,7 @@ const POS: React.FC = () => {
   const [modalProductTax, setModalProductTax] = useState<TaxRate | null>(null);
   
   const [globalDiscount, setGlobalDiscount] = useState(0);
+  const [orderNote, setOrderNote] = useState<OrderNote | undefined>(undefined);
 
   const { addOrder } = useOrders();
   const { currentUser } = useAuth();
@@ -114,14 +115,16 @@ const POS: React.FC = () => {
   const clearCart = () => {
     setCart([]);
     setGlobalDiscount(0);
+    setOrderNote(undefined); // vider la note si on annule
   };
 
-  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number, orderNote?: OrderNote) => {
+  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number, note?: OrderNote) => {
     if (!selectedClient) {
       showNotification("Veuillez sélectionner un client.", 'error');
       return;
     }
-    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount, orderNote);
+    const finalNote = note ?? orderNote;
+    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount, finalNote);
     clearCart();
   };
 
@@ -177,7 +180,7 @@ const POS: React.FC = () => {
             onEditItem={handleEditCartItem}
             onRemoveItem={handleRemoveItem}
             onClearCart={clearCart}
-            onValidateOrder={handleValidateOrder}
+            onValidateOrder={(s, t, tot, d, n) => { setOrderNote(n); handleValidateOrder(s, t, tot, d, n); }}
           />
         </div>
       </div>

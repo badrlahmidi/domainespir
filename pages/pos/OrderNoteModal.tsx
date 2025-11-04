@@ -16,8 +16,8 @@ const OrderNoteModal: React.FC<OrderNoteModalProps> = ({
   onSave,
   initialNote
 }) => {
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(
-    initialNote?.paymentMethods || []
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | undefined>(
+    (initialNote?.paymentMethods && initialNote.paymentMethods[0]) || undefined
   );
   const [desiredDeliveryDate, setDesiredDeliveryDate] = useState(
     initialNote?.desiredDeliveryDate || ''
@@ -33,17 +33,9 @@ const OrderNoteModal: React.FC<OrderNoteModalProps> = ({
     'Chèque contre espèces'
   ];
 
-  const handlePaymentMethodToggle = (method: PaymentMethod) => {
-    setPaymentMethods(prev => 
-      prev.includes(method)
-        ? prev.filter(m => m !== method)
-        : [...prev, method]
-    );
-  };
-
   const handleSave = () => {
     const orderNote: OrderNote = {
-      paymentMethods,
+      paymentMethods: paymentMethod ? [paymentMethod] : [],
       desiredDeliveryDate: desiredDeliveryDate || undefined,
       additionalNotes
     };
@@ -52,7 +44,7 @@ const OrderNoteModal: React.FC<OrderNoteModalProps> = ({
   };
 
   const handleClose = () => {
-    setPaymentMethods(initialNote?.paymentMethods || []);
+    setPaymentMethod((initialNote?.paymentMethods && initialNote.paymentMethods[0]) || undefined);
     setDesiredDeliveryDate(initialNote?.desiredDeliveryDate || '');
     setAdditionalNotes(initialNote?.additionalNotes || '');
     onClose();
@@ -79,12 +71,18 @@ const OrderNoteModal: React.FC<OrderNoteModalProps> = ({
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <CreditCardIcon className="h-4 w-4 mr-2" />
-              Modes de paiement acceptés
+              Mode de paiement (choix unique)
             </label>
             <div className="space-y-2">
               {availablePaymentMethods.map(method => (
                 <label key={method} className="flex items-center">
-                  <input type="checkbox" checked={paymentMethods.includes(method)} onChange={() => handlePaymentMethodToggle(method)} className="h-4 w-4 text-lime-600 focus:ring-lime-500 border-gray-300 rounded" />
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === method}
+                    onChange={() => setPaymentMethod(method)}
+                    className="h-4 w-4 text-lime-600 focus:ring-lime-500 border-gray-300"
+                  />
                   <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">{method}</span>
                 </label>
               ))}

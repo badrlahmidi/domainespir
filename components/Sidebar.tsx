@@ -95,7 +95,7 @@ const allMenuItems: MenuItemType[] = [
     ]
   },
    { 
-    name: 'Visites Médicales', 
+    name: 'Visites DPD', 
     icon: ClipboardDocumentCheckIcon,
     subItems: [
       { name: 'Liste des Visites', path/'/visits'' },

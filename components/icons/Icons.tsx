@@ -254,3 +254,5 @@ export const MapIcon: React.FC<{ className?: string }> = ({ className }) => (
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m0 0v2.25m0-2.25h1.5m-1.5 0H5.625M17.25 6H6.75a3.375 3.375 0 00-3.375 3.375v1.5a3.375 3.375 0 003.375 3.375h10.5a3.375 3.375 0 003.375-3.375v-1.5a3.375 3.375 0 00-3.375-3.375z" />
     </svg>
 );
+
+export const ClipboardDocumentCheckIcon = ClipboardCheckIcon;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
-import VisitForm from './components/VisitForm';
+import { supabase } from '../../../supabaseClient'
+  ;import VisitForm from './components/VisitForm';
 import { MedicalVisit } from '../types';
 
 const CreateVisitPage: React.FC = () => {

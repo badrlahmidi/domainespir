@@ -65,7 +65,8 @@ import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext';
 import PermissionsPage from './pages/settings/PermissionsPage';
 
-const AppContent: React.FC = () => (
+68
+  : React.FC = () => (
   <ErrorBoundary>
     <Layout>
       <Routes>
@@ -124,6 +125,10 @@ const AppContent: React.FC = () => (
               </Routes>
           </SettingsLayout>
         } />
+         
+ <Route path="/visits" element={<MedicalVisitsPage />} />
+ <Route path="/visits/create" element={<CreateVisitPage />} />
+ <Route path="/visits/:id" element={<VisitDetailsPage />} />
         
         <Route path="*" element={<PlaceholderPage title="404 - Page non trouvée" />} />
       </Routes>
@@ -154,10 +159,7 @@ const App: React.FC = () => {
                                         <Routes>
                                           <Route path="/login" element={<LoginPage />} />
                                           <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
-                                                      <Route path="/visits" element={<MedicalVisitsPage />} />
-            <Route path="/visits/create" element={<CreateVisitPage />} />
-            <Route path="/visits/:id" element={<VisitDetailsPage />} />
-                                        </Routes>
+                                                      
                                       </HashRouter>
                                     </GlobalNotificationProvider>
                                   </CreditNoteProvider>

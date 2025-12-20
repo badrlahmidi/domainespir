@@ -8,6 +8,9 @@ import ProductList from './pages/products/ProductList';
 import OrderList from './pages/orders/OrderList';
 import POS from './pages/pos/POS';
 import PlaceholderPage from './pages/PlaceholderPage';
+import MedicalVisitsPage from './pages/visits/MedicalVisitsPage';
+import CreateVisitPage from './pages/visits/CreateVisitPage';
+import VisitDetailsPage from './pages/visits/VisitDetailsPage';
 import { OrderProvider } from './context/OrderContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext';
@@ -150,6 +153,9 @@ const App: React.FC = () => {
                                         <Routes>
                                           <Route path="/login" element={<LoginPage />} />
                                           <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
+                                                      <Route path="/visits" element={<MedicalVisitsPage />} />
+            <Route path="/visits/create" element={<CreateVisitPage />} />
+            <Route path="/visits/:id" element={<VisitDetailsPage />} />
                                         </Routes>
                                       </HashRouter>
                                     </GlobalNotificationProvider>

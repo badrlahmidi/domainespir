@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '../../../supabaseClient';
-import { MedicalVisit } from '../types';
+import { supabase } from '../../supabaseClient'
+  ;import { MedicalVisit } from '../types';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 const VisitDetailsPage: React.FC = () => {

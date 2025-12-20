@@ -98,7 +98,7 @@ const allMenuItems: MenuItemType[] = [
     name: 'Visites DPD', 
     icon: ClipboardDocumentCheckIcon,
     subItems: [
-      { name: 'Liste des Visites', path/'/visits'' },
+      { name: 'Liste des Visites', path: '/visits'',
       { name: 'Nouvelle Visite', path: '/visits/create' },
     ]
   },

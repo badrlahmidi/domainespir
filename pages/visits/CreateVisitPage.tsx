@@ -1,8 +1,36 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../../supabaseClient'; 
-;import VisitForm from './components/VisitForm';
+import { supabase } from '../../supabaseClient';
+import VisitForm from './components/VisitForm';
 import { MedicalVisit } from '../types';
+
+// Fonction pour mapper les champs du formulaire (camelCase) aux colonnes Supabase (snake_case)
+const mapFormDataToDatabase = (formData: Partial<MedicalVisit>) => {
+  return {
+    delegate_name: formData.delegateName || '',
+    pv_name: formData.pvName || '',
+    pv_address: '', // Champ manquant dans le formulaire
+    pv_quarter: '', // Champ manquant dans le formulaire
+    pv_type: formData.pvType || '',
+    pv_status: formData.pvStatus || '',
+    buyer_name: formData.buyerName || '',
+    buyer_function: '', // Champ manquant dans le formulaire
+    buyer_present: false, // Par défaut
+    buyer_availability: formData.buyerAvailability || '',
+    dealer_name: formData.dealerName || '',
+    dealer_schedule: [], // Tableau vide par défaut
+    dealer_influence: formData.dealerInfluence || '',
+    dealer_motivation: formData.dealerMotivation || '',
+    dealer_has_contract: false, // Par défaut
+    current_stock: formData.currentStock || '',
+    photo_taken: false, // Par défaut
+    activation_type: formData.activationType || '',
+    wholesaler_name: '', // Champ manquant dans le formulaire
+    selected_pack: null, // Par défaut
+    notes: formData.notes || '',
+    visit_date: new Date().toISOString(),
+  };
+};
 
 const CreateVisitPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,18 +42,23 @@ const CreateVisitPage: React.FC = () => {
       setLoading(true);
       setError(null);
 
+      // Mapper les données du formulaire aux colonnes de la base de données
+      const dbData = mapFormDataToDatabase(formData);
+
       const { error: insertError } = await supabase
         .from('medical_visits')
-        .insert([{
-          ...formData,
-          visit_date: new Date().toISOString(),
-        }]);
+        .insert([dbData]);
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        console.error('Erreur Supabase:', insertError);
+        throw new Error(`Erreur base de données: ${insertError.message}`);
+      }
 
       navigate('/visits');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de l\'enregistrement');
+      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de l\'enregistrement';
+      console.error('Erreur complète:', errorMessage);
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -38,13 +71,12 @@ const CreateVisitPage: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">Nouvelle Visite Médicale</h1>
           <p className="text-gray-600 mt-2">Enregistrez une visite de délégué médical auprès d'un point de vente</p>
         </div>
-
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
-            {error}
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-800 font-semibold">Erreur:</p>
+            <p className="text-red-700 text-sm mt-1">{error}</p>
           </div>
         )}
-
         <VisitForm onSubmit={handleSubmit} loading={loading} />
       </div>
     </div>

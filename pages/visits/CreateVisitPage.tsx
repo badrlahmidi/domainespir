@@ -44,14 +44,24 @@ const CreateVisitPage: React.FC = () => {
 
       // Mapper les données du formulaire aux colonnes de la base de données
       const dbData = mapFormDataToDatabase(formData);
+      
+      console.log('Données à envoyer à Supabase:', JSON.stringify(dbData, null, 2));
 
       const { error: insertError } = await supabase
         .from('medical_visits')
         .insert([dbData]);
 
       if (insertError) {
-        console.error('Erreur Supabase:', insertError);
-        throw new Error(`Erreur base de données: ${insertError.message}`);
+        console.error('Erreur Supabase complète:', insertError);
+        // Afficher plus de détails sur l'erreur
+        const errorDetails = {
+          message: insertError.message,
+          code: insertError.code,
+          details: insertError.details,
+          hint: insertError.hint,
+        };
+        console.error('Détails de l\'erreur:', JSON.stringify(errorDetails, null, 2));
+        throw new Error(`Erreur 400 Supabase: ${insertError.message}${insertError.details ? ' - ' + insertError.details : ''}`);
       }
 
       navigate('/visits');
@@ -73,8 +83,9 @@ const CreateVisitPage: React.FC = () => {
         </div>
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-800 font-semibold">Erreur:</p>
-            <p className="text-red-700 text-sm mt-1">{error}</p>
+            <p className="text-red-800 font-semibold mb-2">Erreur:</p>
+            <p className="text-red-700 text-sm whitespace-pre-wrap break-words">{error}</p>
+            <p className="text-red-600 text-xs mt-2">Vérifiez la console du navigateur (F12) pour les détails complets</p>
           </div>
         )}
         <VisitForm onSubmit={handleSubmit} loading={loading} />

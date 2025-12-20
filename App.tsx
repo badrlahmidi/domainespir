@@ -180,4 +180,6 @@ const App: React.FC = () => {
   );
 };
 
+// Force rebuild - Icon alias update (2025-12-20)
+
 export default App;

@@ -162,3 +162,48 @@ export interface FollowUp {
   reminderDate: string;
   status: 'En attente' | 'Contacté' | 'Injoignable' | 'Annulé';
 }
+
+// Types pour Visites Médicales des Délégués
+export type PVType = 'Pharmacie' | 'Parapharmacie';
+export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
+export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
+export type DealerSchedule = 'Matin' | 'Après-midi' | 'Journée';
+export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
+export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
+export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
+export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
+
+export interface SelectedPack {
+  packName: string;
+  products: { id: number; name: string; quantity: number }[];
+  totalValue: number;
+}
+
+export interface MedicalVisit {
+  id?: string;
+  visitDate?: string;
+  delegateName: string;
+  pvName: string;
+  pvAddress?: string;
+  pvQuarter?: string;
+  pvType: PVType;
+  pvStatus: PVStatus;
+  buyerName?: string;
+  buyerFunction?: string;
+  buyerPresent?: boolean;
+  buyerAvailability?: BuyerAvailability;
+  dealerName?: string;
+  dealerSchedule?: DealerSchedule[];
+  dealerInfluence?: DealerInfluence;
+  dealerMotivation?: DealerMotivation;
+  dealerHasContract?: boolean;
+  currentStock: CurrentStock;
+  photoTaken?: boolean;
+  activationType?: ActivationType;
+  wholesalerName?: string;
+  selectedPack?: SelectedPack;
+  clientId?: number;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}

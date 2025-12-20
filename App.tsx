@@ -65,8 +65,7 @@ import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext';
 import PermissionsPage from './pages/settings/PermissionsPage';
 
-68
-  : React.FC = () => (
+const AppContent  : React.FC = () => (
   <ErrorBoundary>
     <Layout>
       <Routes>

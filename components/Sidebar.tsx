@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon,
   TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
+ BoltIcon, ArrowUturnLeftIcon, ShieldCheckIcon, TagIcon, BanknotesIcon, MapIcon,
 ClipboardCheckIcon} from './icons/Icons';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../context/PermissionsContext';
@@ -95,7 +96,7 @@ const allMenuItems: MenuItemType[] = [
   },
    { 
     name: 'Visites DPD', 
-    icon: ClipboardDocumentCheckIcon,
+    icon: ClipboardCheckIcon,
     subItems: [
   { name: 'Liste des Visites', path: '/visits' },
   { name: 'Nouvelle Visite', path: '/visits/create' }

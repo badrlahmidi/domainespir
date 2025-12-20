@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon,
+  HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon, BuildingStorefrontIcon,
   TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
  BoltIcon, ArrowUturnLeftIcon, ShieldCheckIcon, TagIcon, BanknotesIcon, MapIcon,
 ClipboardCheckIcon} from './icons/Icons';

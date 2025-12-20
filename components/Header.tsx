@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bars3Icon, BellIcon, UserCircleIcon, ChevronDownIcon, ClipboardDocumentCheckIcon } from './icons/Icons';import { useAuth } from '../context/AuthContext';
+import { Bars3Icon, BellIcon, UserCircleIcon, ChevronDownIcon, ClipboardCheckIcon } from './icons/Icons';import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
 import { useNavigate } from 'react-router-dom';
 import { useGlobalNotification } from '../context/GlobalNotificationContext';

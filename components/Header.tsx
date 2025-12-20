@@ -104,7 +104,7 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
 
       <div className="flex items-center">
         <ThemeToggle />
-           <button onClick={() => navigate('/visits')} title="Visites Médicales" className="mx-4 text-gray-600 dark:text-gray-300 hover:text-lime-600 dark:hover:text-lime-400 focus:outline-none transition-colors"><ClipboardDocumentCheckIcon className="h-6 w-6" /></button>
+           <button onClick={() => navigate('/visits')} title="Visites Médicales" className="mx-4 text-gray-600 dark:text-gray-300 hover:text-lime-600 dark:hover:text-lime-400 focus:outline-none transition-colors"><ClipboardCheckIcon className="h-6 w-6" /></button>
         <div className="relative">
           <button
             id="notification-bell"

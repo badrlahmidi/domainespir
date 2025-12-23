@@ -50,7 +50,7 @@ WITH CHECK (true);
 
 **Important**: Adapter cette politique selon votre modèle de sécurité (par exemple, vérifier l'ID utilisateur)
 
-- [ ] Politiques RLS configurées pour UPDATE
+- [x] Politiques RLS configurées poux UPDATE
 - [ ] Test de permission avec utilisateur authentifié
 
 ## ✅ Phase 4: Test en Développement

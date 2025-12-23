@@ -1,5 +1,6 @@
 # Checklist d'Intégration - TransferToClientButton
 
+
 ## ✅ Phase 1: Vérification des Fichiers
 
 - [x] **Hook créé**: `pages/visits/hooks/useTransferToClientFile.ts`

@@ -11,6 +11,7 @@ const mapFormDataToDatabase = (formData: Partial<MedicalVisit>) => {
   
   // Add fields only if they have values
   if (formData.delegateName) data.delegate_name = formData.delegateName;
+   if (formData.buyerName) data.delegate_name = formData.buyerName;
   if (formData.pvName) data.pv_name = formData.pvName;
   if (formData.pvType) data.pv_type = formData.pvType;
   if (formData.pvStatus) data.pv_status = formData.pvStatus;

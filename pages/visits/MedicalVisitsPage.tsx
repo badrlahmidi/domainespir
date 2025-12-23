@@ -67,7 +67,8 @@ const MedicalVisitsPage: React.FC = () => {
 
         {/* Filtres */}
         <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div 103
+          grid-cols-1 md:grid-cols-3 gap-4">
             {/* Recherche */}
             <div className="relative">
               <MagnifyingGlassIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
@@ -100,29 +101,72 @@ const MedicalVisitsPage: React.FC = () => {
         ) : filteredVisits.length === 0 ? (
           <div className="text-center py-8 text-gray-600">Aucune visite trouvée</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+{/* Liste des visites - Table View */}
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse border border-gray-300">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="border border-gray-300 px-4 py-2 text-left">Nom du Client</th>
+              <th className="border border-gray-300 px-4 py-2 text-left">Type</th>
+              <th className="border border-gray-300 px-4 py-2 text-left">Ville</th>
+              <th className="border border-gray-300 px-4 py-2 text-left">Délégué</th>
+              <th className="border border-gray-300 px-4 py-2 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
             {filteredVisits.map((visit: any) => (
-              <div
-                key={visit.id}
-                onClick={() => navigate(`/visits/${visit.id}`)}
-                className="bg-white rounded-lg shadow hover:shadow-lg cursor-pointer p-6 transition"
-              >
-                <div className="mb-4">
-                  <h3 className="font-bold text-lg text-gray-900">{visit.pv_name}</h3>
-                  <p className="text-sm text-gray-600">{visit.pv_type}</p>
-                </div>
-                
-                <div className="space-y-2 text-sm">
-                  <p><strong>Délégué:</strong> {visit.delegate_name}</p>
-                  <p><strong>Statut PV:</strong> {visit.pv_status}</p>
-                  <p><strong>Activation:</strong> {visit.activation_type || 'Non définie'}</p>
-                  <p className="text-gray-500">
-                    {new Date(visit.visit_date).toLocaleDateString('fr-FR')}
-                  </p>
-                </div>
-              </div>
+              <tr key={visit.id} className="hover:bg-gray-50 border border-gray-300">
+                <td className="border border-gray-300 px-4 py-2">{visit.pv_name || '-'}</td>
+                <td className="border border-gray-300 px-4 py-2">{visit.pv_type || '-'}</td>
+                <td className="border border-gray-300 px-4 py-2">{visit.pv_city || '-'}</td>
+                <td className="border border-gray-300 px-4 py-2">{visit.delegate_name || '-'}</td>
+                <td className="border border-gray-300 px-4 py-2">
+                  <div className="flex gap-2 justify-center flex-wrap">
+                    <button
+                      onClick={() => navigate(`/visits/${visit.id}`)}
+                      className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm whitespace-nowrap"
+                    >
+                      Consulter
+                    </button>
+                    <button
+                      onClick={() => navigate(`/visits/${visit.id}/edit`)}
+                      className="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-sm whitespace-nowrap"
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (window.confirm('Supprimer cette visite ?')) {
+                          try {
+                            const { error } = await supabase
+                              .from('medical_visits')
+                              .delete()
+                              .eq('id', visit.id);
+                            if (!error) {
+                              setVisits(visits.filter(v => v.id !== visit.id));
+                            }
+                          } catch (err) {
+                            console.error('Erreur suppression:', err);
+                          }
+                        }
+                      }}
+                      className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm whitespace-nowrap"
+                    >
+                      Supprimer
+                    </button>
+                    <button
+                      onClick={() => navigate(`/visits/${visit.id}?transferToClient=true`)}
+                      className="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-sm whitespace-nowrap"
+                    >
+                      Transférer
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ))}
-          </div>
+          </tbody>
+        </table>
+      </div>
         )}
       </div>
     </div>

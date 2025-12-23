@@ -8,7 +8,8 @@ import { TransferToClientButton } from './components/TransferToClientButton';
 const VisitDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [visit, setVisit] = useState<MedicalVisit | null>(null);
+  const [visit, 34
+        ] = useState<MedicalVisit | null>(null);
   const [loading, setLoading] = useState(true);
    const [clientId, setClientId] = useState<number | null>(null);
 
@@ -24,7 +25,7 @@ const VisitDetailsPage: React.FC = () => {
           .single();
         
         if (error) throw error;
-        setVisit(data);
+        setVisit({...data, pvName: data.pv_name || data.pvName, delegateName: data.delegate_name, pvType: data.pv_type, pvStatus: data.pv_status, visitDate: data.visit_date, buyerName: data.buyer_name, buyerAvailability: data.buyer_availability, dealerName: data.dealer_name, dealerInfluence: data.dealer_influence, dealerMotivation: data.dealer_motivation, currentStock: data.current_stock, activationType: data.activation_type, notes: data.notes});
                // Search for client by pvName
        if (data?.pvName) {
         const { data: clientData } = await supabase

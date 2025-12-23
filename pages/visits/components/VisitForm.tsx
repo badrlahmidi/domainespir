@@ -21,8 +21,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
     activationType: 'Pack vendu' as const,
     notes: '',
           pvPhone: '',
-          pvCity: '',, });
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    pvCity: ''
+  });  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };

@@ -12,7 +12,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
     pvName: '',
     pvType: 'Pharmacie' as const,
     pvStatus: 'Nouveau' as const,
-    buyerName: '',
+    delegateName: '',
     buyerAvailability: 'Immédiate' as const,
     dealerName: '',
     dealerInfluence: 'Moyenne' as const,
@@ -86,8 +86,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
             <label className="block text-sm font-medium text-gray-700 mb-2">Nom Décideur</label>
             <input
               type="text"
-              name="buyerName"
-              value={formData.buyerName}
+              name="delegateName"
+              value={formData.delegateName}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             />

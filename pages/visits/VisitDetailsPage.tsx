@@ -10,6 +10,7 @@ const VisitDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const [visit, setVisit] = useState<MedicalVisit | null>(null);
   const [loading, setLoading] = useState(true);
+   const [clientId, setClientId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -24,6 +25,17 @@ const VisitDetailsPage: React.FC = () => {
         
         if (error) throw error;
         setVisit(data);
+               // Search for client by pvName
+       if (data?.pvName) {
+        const { data: clientData } = await supabase
+          .from('clients')
+          .select('id')
+          .eq('name', data.pvName)
+          .single();
+        if (clientData?.id) {
+          setClientId(clientData.id);
+        }
+       }
       } catch (error) {
         console.error('Erreur:', error);
       } finally {
@@ -89,7 +101,7 @@ const VisitDetailsPage: React.FC = () => {
             <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
               <TransferToClientButton
                 visitData={visit}
-                clientId={visit.id} // Using visit.id as fallback; consider linking to actual client ID
+                clientId={clientId.id} // Using visit.id as fallback; consider linking to actual client ID
                 pvName={visit.pvName || 'Point de Vente'}
                 onSuccess={() => {
                   console.log('Coordonnées transférées avec succès');

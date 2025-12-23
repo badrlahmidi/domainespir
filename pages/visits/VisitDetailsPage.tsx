@@ -101,7 +101,7 @@ const VisitDetailsPage: React.FC = () => {
             <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
               <TransferToClientButton
                 visitData={visit}
-                clientId={clientId.id} // Using visit.id as fallback; consider linking to actual client ID
+                clientId={clientId} // Using visit.id as fallback; consider linking to actual client ID
                 pvName={visit.pvName || 'Point de Vente'}
                 onSuccess={() => {
                   console.log('Coordonnées transférées avec succès');

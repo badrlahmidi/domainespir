@@ -11,6 +11,7 @@ import PlaceholderPage from './pages/PlaceholderPage';
 import MedicalVisitsPage from './pages/visits/MedicalVisitsPage';
 import CreateVisitPage from './pages/visits/CreateVisitPage';
 import VisitDetailsPage from './pages/visits/VisitDetailsPage';
+import VisitEditPage from './pages/visits/VisitEditPage';
 import { OrderProvider } from './context/OrderContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext';
@@ -126,6 +127,7 @@ const AppContent  : React.FC = () => (
          
  <Route path="/visits" element={<MedicalVisitsPage />} />
  <Route path="/visits/create" element={<CreateVisitPage />} />
+                <Route path="/visits/:id/edit" element={<VisitEditPage />} />
  <Route path="/visits/:id" element={<VisitDetailsPage />} />
         
         <Route path="*" element={<PlaceholderPage title="404 - Page non trouvée" />} />

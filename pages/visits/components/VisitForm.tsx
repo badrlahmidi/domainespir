@@ -20,6 +20,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
     currentStock: '1-5' as const,
     activationType: 'Pack vendu' as const,
     notes: '',
+          pvPhone: '',
+          pvCity: '','
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -198,6 +200,30 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           rows={4}
           className="w-full px-4 py-2 border border-gray-300 rounded-lg"
         />
+        
+        {/* Phone */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone du PV</label>
+          <input
+            type="tel"
+            name="pvPhone"
+            value={formData.pvPhone}
+            onChange={handleChange}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+          />
+        </div>
+
+        {/* City */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Ville du PV</label>
+          <input
+            type="text"
+            name="pvCity"
+            value={formData.pvCity}
+            onChange={handleChange}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+          />
+        </div>
       </div>
 
       {/* Submit */}

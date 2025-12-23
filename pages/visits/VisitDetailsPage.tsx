@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient'
   ;import { MedicalVisit } from '../types';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { TransferToClientButton } from './components/TransferToClientButton';
 
 const VisitDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -80,6 +81,21 @@ const VisitDetailsPage: React.FC = () => {
               <h2 className="text-lg font-bold text-gray-700 mb-2">Notes</h2>
               <p>{visit.notes}</p>
             </div>
+      
+          {/* Button to transfer coordinates to client file */}
+          {visit && (
+            <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
+              <TransferToClientButton
+                visitData={visit}
+                clientId={visit.id} // Using visit.id as fallback; consider linking to actual client ID
+                pvName={visit.pvName || 'Point de Vente'}
+                onSuccess={() => {
+                  console.log('Coordonnées transférées avec succès');
+                  // Optional: refresh data or show toast notification
+                }}
+              />
+            </div>
+          )}
           )}
         </div>
       </div>

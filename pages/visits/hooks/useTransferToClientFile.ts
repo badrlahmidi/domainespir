@@ -21,8 +21,8 @@ export const useTransferToClientFile = () => {
       const { visitData, clientId } = transferData;
       const clientUpdateData: any = {};
 
-      if (visitData.buyerName) {
-        clientUpdateData.buyer_name = visitData.buyerName;
+      if (visitData.delegateName) {
+        clientUpdateData.buyer_name = visitData.delegateName;
       }
       if (visitData.buyerAvailability) {
         clientUpdateData.buyer_availability = visitData.buyerAvailability;

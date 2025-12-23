@@ -97,7 +97,7 @@ const VisitDetailsPage: React.FC = () => {
           
       
           {/* Button to transfer coordinates to client file */}
-          {visit && (
+          {visit && ( clientId &&
             <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
               <TransferToClientButton
                 visitData={visit}

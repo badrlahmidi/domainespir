@@ -67,7 +67,7 @@ const MedicalVisitsPage: React.FC = () => {
 
         {/* Filtres */}
         <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div 103
+          <div className="
           grid-cols-1 md:grid-cols-3 gap-4">
             {/* Recherche */}
             <div className="relative">

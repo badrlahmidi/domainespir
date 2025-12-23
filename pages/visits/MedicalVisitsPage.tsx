@@ -100,9 +100,7 @@ const MedicalVisitsPage: React.FC = () => {
           <div className="text-center py-8">Chargement...</div>
         ) : filteredVisits.length === 0 ? (
           <div className="text-center py-8 text-gray-600">Aucune visite trouvée</div>
-        ) : (
-{/* Liste des visites - Table View */}
-      <div className="overflow-x-auto">
+        ) : (      <div className="overflow-x-auto">
         <table className="w-full border-collapse border border-gray-300">
           <thead className="bg-gray-100">
             <tr>

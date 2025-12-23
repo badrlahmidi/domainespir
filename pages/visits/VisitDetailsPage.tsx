@@ -81,6 +81,8 @@ const VisitDetailsPage: React.FC = () => {
               <h2 className="text-lg font-bold text-gray-700 mb-2">Notes</h2>
               <p>{visit.notes}</p>
             </div>
+            )}
+          
       
           {/* Button to transfer coordinates to client file */}
           {visit && (

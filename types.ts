@@ -207,3 +207,16 @@ export interface MedicalVisit {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface MedicalVisit {
+    id: string;
+    delegateName: string;
+    pvName: string;
+    pvAddress?: string;
+    pvPhone?: string;
+    pvCity?: string;
+    dealerName?: string;
+    dealerPhone?: string;
+    notes?: string;
+    createdAt: string;
+  }

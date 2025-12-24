@@ -8,20 +8,20 @@ interface VisitFormProps {
 
 const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
   const [formData, setFormData] = useState({
-    delegateName: '',
-    pvName: '',
-    pvType: 'Pharmacie' as const,
-    pvStatus: 'Nouveau' as const,
-    delegateName: '',
-    buyerAvailability: 'Immédiate' as const,
-    dealerName: '',
-    dealerInfluence: 'Moyenne' as const,
-    dealerMotivation: 'Tiède' as const,
-    currentStock: '1-5' as const,
-    activationType: 'Pack vendu' as const,
+    delegate_name: '',
+    pv_name: '',
+    pv_type: 'Pharmacie' as const,
+    pv_status: 'Nouveau' as const,
+    delegate_name: '',
+    buyer_availability: 'Immédiate' as const,
+    dealer_name: '',
+    dealer_influence: 'Moyenne' as const,
+    dealer_motivation: 'Tiède' as const,
+    current_stock: '1-5' as const,
+    activation_type: 'Pack vendu' as const,
     notes: '',
-          pvPhone: '',
-    pvCity: ''
+          pv_phone: '',
+    pv_city: ''
   });  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -42,8 +42,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
             <label className="block text-sm font-medium text-gray-700 mb-2">Nom Point de Vente *</label>
             <input
               type="text"
-              name="pvName"
-              value={formData.pvName}
+              name="pv_name"
+              value={formData.pv_name}
               onChange={handleChange}
               required
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
@@ -52,8 +52,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Type de PV *</label>
             <select
-              name="pvType"
-              value={formData.pvType}
+              name="pv_type"
+              value={formData.pv_type}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             >
@@ -64,8 +64,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Statut PV *</label>
             <select
-              name="pvStatus"
-              value={formData.pvStatus}
+              name="pv_status"
+              value={formData.pv_status}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             >
@@ -86,8 +86,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
             <label className="block text-sm font-medium text-gray-700 mb-2">Nom Décideur</label>
             <input
               type="text"
-              name="delegateName"
-              value={formData.delegateName}
+              name="delegate_name"
+              value={formData.delegate_name}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             />
@@ -95,8 +95,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Disponibilité</label>
             <select
-              name="buyerAvailability"
-              value={formData.buyerAvailability}
+              name="buyer_availability"
+              value={formData.buyer_availability}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             >
@@ -116,8 +116,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
             <label className="block text-sm font-medium text-gray-700 mb-2">Nom Dealer</label>
             <input
               type="text"
-              name="dealerName"
-              value={formData.dealerName}
+              name="dealer_name"
+              value={formData.dealer_name}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             />
@@ -125,8 +125,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Influence</label>
             <select
-              name="dealerInfluence"
-              value={formData.dealerInfluence}
+              name="dealer_influence"
+              value={formData.dealer_influence}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             >
@@ -138,8 +138,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Motivation</label>
             <select
-              name="dealerMotivation"
-              value={formData.dealerMotivation}
+              name="dealer_motivation"
+              value={formData.dealer_motivation}
               onChange={handleChange}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             >
@@ -157,8 +157,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">Quantité en Stock *</label>
           <select
-            name="currentStock"
-            value={formData.currentStock}
+            name="current_stock"
+            value={formData.current_stock}
             onChange={handleChange}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg"
           >
@@ -176,8 +176,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">Activation *</label>
           <select
-            name="activationType"
-            value={formData.activationType}
+            name="activation_type"
+            value={formData.activation_type}
             onChange={handleChange}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg"
           >
@@ -204,8 +204,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone du PV</label>
           <input
             type="tel"
-            name="pvPhone"
-            value={formData.pvPhone}
+            name="pv_phone"
+            value={formData.pv_phone}
             onChange={handleChange}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg"
           />
@@ -216,8 +216,8 @@ const VisitForm: React.FC<VisitFormProps> = ({ onSubmit, loading = false }) => {
           <label className="block text-sm font-medium text-gray-700 mb-2">Ville du PV</label>
           <input
             type="text"
-            name="pvCity"
-            value={formData.pvCity}
+            name="pv_city"
+            value={formData.pv_city}
             onChange={handleChange}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg"
           />

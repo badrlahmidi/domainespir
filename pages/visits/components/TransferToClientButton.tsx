@@ -9,8 +9,7 @@ interface TransferToClientButtonProps {
   onSuccess?: () => void;
 }
 
-export const TransferToClientButton: React.FC<TransferToClientButtonProps> = ({
-  visitData,
+export default const TransferToClientButton: React.FC<TransferToClientButtonProps> = ({  visitData,
   clientId,
   pvName,
   onSuccess,

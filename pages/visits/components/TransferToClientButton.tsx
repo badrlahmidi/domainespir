@@ -98,5 +98,7 @@ const TransferToClientButton: React.FC<TransferToClientButtonProps> = ({
       )}
     </div>
   );
+  
+export default TransferToClientButton;
 
 export default TransferToClientButton;

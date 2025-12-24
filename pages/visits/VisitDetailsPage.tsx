@@ -9,7 +9,6 @@ const VisitDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const [visit, setVisit] = useState<MedicalVisit | null>(null);
   const [loading, setLoading] = useState(true);
-  const [clientId, setClientId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -34,11 +33,6 @@ const VisitDetailsPage: React.FC = () => {
     fetchVisit();
   }, [id]);
 
-  const handleTransferSuccess = () => {
-    setTimeout(() => {
-      navigate('/clients');
-    }, 1000);
-  };
 
   if (loading) {
     return (
@@ -193,20 +187,6 @@ const VisitDetailsPage: React.FC = () => {
           )}
         </div>
 
-        {/* Transfer to Client Button */}
-        <div className="bg-teal-50 border border-teal-200 rounded-lg p-6">
-          <h2 className="text-lg font-semibold text-teal-900 mb-4">Transférer vers Fiche Client</h2>
-          <p className="text-teal-800 mb-4">
-            Vous pouvez transférer les informations de cette visite vers la fiche client pour enregistrer le client.
-          </p>
-          <TransferToClientButton
-            visitData={visit}
-            clientId={clientId || ''}
-            pvName={visit.pv_name || ''}
-            onSuccess={handleTransferSuccess}
-          />
-        </div>
-      </div>
     </div>
   );
 };

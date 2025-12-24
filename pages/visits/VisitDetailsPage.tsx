@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { MedicalVisit } from '../types';
 import { ArrowLeftIcon, PencilIcon } from '@heroicons/react/24/outline';
-import TransferToClientButton from './components/TransferToClientButton';
 
 const VisitDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();

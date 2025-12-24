@@ -80,8 +80,7 @@ const CreateVisitPage: React.FC = () => {
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Nouvelle Visite Médicale</h1>
-          <p className="text-gray-600 mt-2">Enregistrez une visite de délégué médical auprès d'un point de vente</p>
+Nouvelle Visite DPD          <p className="text-gray-600 mt-2">Enregistrez une visite de délégué médical auprès d'un point de vente</p>
         </div>
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">

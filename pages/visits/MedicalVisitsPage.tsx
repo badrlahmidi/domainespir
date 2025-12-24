@@ -40,8 +40,6 @@ const MedicalVisitsPage: React.FC = () => {
   };
 
   const handleDeleteVisit = async (visitId: string) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette visite ?')) return;
-
     try {
       const { error } = await supabase
         .from('medical_visits')

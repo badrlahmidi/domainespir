@@ -165,11 +165,11 @@ export interface FollowUp {
 
 // Types pour Visites Médicales des Délégués
 export type PVType = 'Pharmacie' | 'Parapharmacie';
-export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
+export type pv_status = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
 export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
-export type DealerSchedule = 'Matin' | 'Après-midi' | 'Journée';
-export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
-export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
+export type dealer_schedule = 'Matin' | 'Après-midi' | 'Journée';
+export type dealer_influence = 'Forte' | 'Moyenne' | 'Faible';
+export type dealer_motivation = 'Chaude' | 'Tiède' | 'Froide';
 export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
 export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
 
@@ -184,19 +184,19 @@ export interface MedicalVisit {
   visitDate?: string;
   delegateName: string;
   pvName: string;
-  pvAddress?: string;
-  pvQuarter?: string;
-  pvType: PVType;
-  pvStatus: PVStatus;
+  pv_address?: string;
+  pv_quarter?: string;
+  pv_type: PVType;
+  pv_status: pv_status;
   buyerName?: string;
   buyerFunction?: string;
   buyerPresent?: boolean;
   buyerAvailability?: BuyerAvailability;
-  dealerName?: string;
-  dealerSchedule?: DealerSchedule[];
-  dealerInfluence?: DealerInfluence;
-  dealerMotivation?: DealerMotivation;
-  dealerHasContract?: boolean;
+  dealer_name?: string;
+  dealer_schedule?: dealer_schedule[];
+  dealer_influence?: dealer_influence;
+  dealer_motivation?: dealer_motivation;
+  dealer_has_contract?: boolean;
   currentStock: CurrentStock;
   photoTaken?: boolean;
   activationType?: ActivationType;
@@ -212,11 +212,11 @@ export interface MedicalVisit {
     id: string;
     delegateName: string;
     pvName: string;
-    pvAddress?: string;
-    pvPhone?: string;
-    pvCity?: string;
-    dealerName?: string;
-    dealerPhone?: string;
+    pv_address?: string;
+    pv_phone?: string;
+    pv_city?: string;
+    dealer_name?: string;
+    dealer_phone?: string;
     notes?: string;
     createdAt: string;
   }

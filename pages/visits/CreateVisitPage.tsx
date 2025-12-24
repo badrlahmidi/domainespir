@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import VisitForm from './components/VisitForm';
-import TransferToClientButton from './components/TransferToClientButton';
 import { MedicalVisit } from '../types';
 
 // Interface for dealer from users table

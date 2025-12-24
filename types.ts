@@ -151,7 +151,7 @@ export interface CreditNote {
 
 export interface FollowUp {
   id: string;
-  clientId: number;
+  client_id: number;
   clientName: string;
   productId: number;
   productName: string;
@@ -166,14 +166,14 @@ export interface FollowUp {
 // Types pour Visites Médicales des Délégués
 export type PVType = 'Pharmacie' | 'Parapharmacie';
 export type pv_status = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
-export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
+export type buyer_availability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
 export type dealer_schedule = 'Matin' | 'Après-midi' | 'Journée';
 export type dealer_influence = 'Forte' | 'Moyenne' | 'Faible';
 export type dealer_motivation = 'Chaude' | 'Tiède' | 'Froide';
-export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
-export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
+export type current_stock = '0' | '1-5' | '5-10' | '10+';
+export type activation_type = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
 
-export interface SelectedPack {
+export interface selected_pack {
   packName: string;
   products: { id: number; name: string; quantity: number }[];
   totalValue: number;
@@ -181,42 +181,42 @@ export interface SelectedPack {
 
 export interface MedicalVisit {
   id?: string;
-  visitDate?: string;
-  delegateName: string;
-  pvName: string;
+  visit_date?: string;
+  delegate_name: string;
+  pv_name: string;
   pv_address?: string;
   pv_quarter?: string;
   pv_type: PVType;
   pv_status: pv_status;
-  buyerName?: string;
-  buyerFunction?: string;
-  buyerPresent?: boolean;
-  buyerAvailability?: BuyerAvailability;
+  buyer_name?: string;
+  buyer_function?: string;
+  buyer_present?: boolean;
+  buyer_availability?: buyer_availability;
   dealer_name?: string;
   dealer_schedule?: dealer_schedule[];
   dealer_influence?: dealer_influence;
   dealer_motivation?: dealer_motivation;
   dealer_has_contract?: boolean;
-  currentStock: CurrentStock;
-  photoTaken?: boolean;
-  activationType?: ActivationType;
-  wholesalerName?: string;
-  selectedPack?: SelectedPack;
-  clientId?: number;
+  current_stock: current_stock;
+  photo_taken?: boolean;
+  activation_type?: activation_type;
+  wholesaler_name?: string;
+  selected_pack?: selected_pack;
+  client_id?: number;
   notes?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface MedicalVisit {
     id: string;
-    delegateName: string;
-    pvName: string;
+    delegate_name: string;
+    pv_name: string;
     pv_address?: string;
     pv_phone?: string;
     pv_city?: string;
     dealer_name?: string;
     dealer_phone?: string;
     notes?: string;
-    createdAt: string;
+    created_at: string;
   }

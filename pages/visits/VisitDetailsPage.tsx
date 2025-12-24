@@ -8,8 +8,7 @@ import { TransferToClientButton } from './components/TransferToClientButton';
 const VisitDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [visit, 34
-        ] = useState<MedicalVisit | null>(null);
+const [visit, setVisit] = useState<MedicalVisit | null>(null); 
   const [loading, setLoading] = useState(true);
    const [clientId, setClientId] = useState<number | null>(null);
 

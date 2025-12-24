@@ -136,18 +136,24 @@ const MedicalVisitsPage: React.FC = () => {
                       onClick={async () => {
                         if (window.confirm('Supprimer cette visite ?')) {
                           try {
-                            const { error } = await supabase
-                              .from('medical_visits')
-                              .delete()
-                              .eq('id', visit.id);
-                            if (!error) {
-                              setVisits(visits.filter(v => v.id !== visit.id));
-                            }
-                          } catch (err) {
-                            console.error('Erreur suppression:', err);
-                          }
-                        }
-                      }}
+                            try {
+                      const { error } = await supabase
+                        .from('medical_visits')
+                        .delete()
+                        .eq('id', visit.id);
+                      
+                      if (error) {
+                        alert(`Erreur lors de la suppression: ${error.message}`);
+                        console.error('Erreur suppression:', error);
+                      } else {
+                        // Suppression réussie - mettre à jour l'état
+                        setVisits(visits.filter(v => v.id !== visit.id));
+                        alert('Visite supprimée avec succès!');
+                      }
+                    } catch (err: any) {
+                      alert(`Erreur: ${err.message || 'Impossible de supprimer la visite'}`);
+                      console.error('Erreur suppression:', err);
+                    }
                       className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm whitespace-nowrap"
                     >
                       Supprimer

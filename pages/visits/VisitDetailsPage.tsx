@@ -25,12 +25,12 @@ const [visit, setVisit] = useState<MedicalVisit | null>(null);
         
         if (error) throw error;
               setVisit(data);
-               // Search for client by pvName
-       if (data?.pvName) {
+               // Search for client by pv_name
+       if (data?.pv_name) {
         const { data: clientData } = await supabase
           .from('clients')
           .select('id')
-          .eq('name', data.pvName)
+          .eq('name', data.pv_name)
           .single();
         if (clientData?.id) {
           setClientId(clientData.id);
@@ -61,30 +61,30 @@ const [visit, setVisit] = useState<MedicalVisit | null>(null);
         </button>
 
         <div className="bg-white rounded-lg shadow-md p-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">{visit.pvName}</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-8">{visit.pv_name}</h1>
 
           <div className="grid grid-cols-2 gap-8">
             <div>
               <h2 className="text-xl font-bold text-gray-700 mb-4">Point de Vente</h2>
-              <p><strong>Nom:</strong> {visit.pvName}</p>
-              <p><strong>Type:</strong> {visit.pvType}</p>
-              <p><strong>Statut:</strong> {visit.pvStatus}</p>
+              <p><strong>Nom:</strong> {visit.pv_name}</p>
+              <p><strong>Type:</strong> {visit.pv_type}</p>
+              <p><strong>Statut:</strong> {visit.pv_status}</p>
             </div>
             <div>
               <h2 className="text-xl font-bold text-gray-700 mb-4">Délégué</h2>
-              <p><strong>Nom:</strong> {visit.delegateName}</p>
-              <p><strong>Date:</strong> {visit.visitDate ? new Date(visit.visitDate).toLocaleDateString('fr-FR') : 'N/A'}</p>
+              <p><strong>Nom:</strong> {visit.delegate_name}</p>
+              <p><strong>Date:</strong> {visit.visit_date ? new Date(visit.visit_date).toLocaleDateString('fr-FR') : 'N/A'}</p>
             </div>
             <div>
               <h2 className="text-xl font-bold text-gray-700 mb-4">Décideur</h2>
-              <p><strong>Nom:</strong> {visit.buyerName || 'N/A'}</p>
-              <p><strong>Disponibilité:</strong> {visit.buyerAvailability || 'N/A'}</p>
+              <p><strong>Nom:</strong> {visit.buyer_name || 'N/A'}</p>
+              <p><strong>Disponibilité:</strong> {visit.buyer_availability || 'N/A'}</p>
             </div>
             <div>
               <h2 className="text-xl font-bold text-gray-700 mb-4">Dealer</h2>
-              <p><strong>Nom:</strong> {visit.dealerName || 'N/A'}</p>
-              <p><strong>Influence:</strong> {visit.dealerInfluence || 'N/A'}</p>
-              <p><strong>Motivation:</strong> {visit.dealerMotivation || 'N/A'}</p>
+              <p><strong>Nom:</strong> {visit.dealer_name || 'N/A'}</p>
+              <p><strong>Influence:</strong> {visit.dealer_influence || 'N/A'}</p>
+              <p><strong>Motivation:</strong> {visit.dealer_motivation || 'N/A'}</p>
             </div>
           </div>
 
@@ -102,7 +102,7 @@ const [visit, setVisit] = useState<MedicalVisit | null>(null);
               <TransferToClientButton
                 visitData={visit}
                 clientId={clientId} // Using visit.id as fallback; consider linking to actual client ID
-                pvName={visit.pvName || 'Point de Vente'}
+                pv_name={visit.pv_name || 'Point de Vente'}
                 onSuccess={() => {
                   console.log('Coordonnées transférées avec succès');
                   // Optional: refresh data or show toast notification

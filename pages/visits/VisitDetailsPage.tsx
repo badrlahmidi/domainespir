@@ -187,6 +187,7 @@ const VisitDetailsPage: React.FC = () => {
           )}
         </div>
 
+              </div>
     </div>
   );
 };

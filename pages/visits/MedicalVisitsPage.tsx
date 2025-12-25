@@ -23,10 +23,10 @@ const MedicalVisitsPage: React.FC = () => {
   const [delegates, setDelegates] = useState<any[]>([]);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
-  // Vérifier que l'utilisateur a accès
-  const hasAccess = currentUser && ['Admin', 'Responsable', 'Délégué'].includes(currentUser.role);
-  const canConvert = currentUser && ['Admin', 'Responsable'].includes(currentUser.role);
-  const canDelete = currentUser && ['Admin', 'Responsable'].includes(currentUser.role);
+  // Vérifier que l'utilisateur a accès - ADAPTÉ AUX VRAIS RÔLES
+  const hasAccess = currentUser && ['Admin', 'Gérant', 'Délégué'].includes(currentUser.role);
+  const canConvert = currentUser && ['Admin', 'Gérant'].includes(currentUser.role);
+  const canDelete = currentUser && ['Admin', 'Gérant'].includes(currentUser.role);
 
   useEffect(() => {
     if (hasAccess) {
@@ -207,7 +207,7 @@ const MedicalVisitsPage: React.FC = () => {
               />
             </div>
             
-            {/* Filtre délégué - Uniquement pour Admin/Responsable */}
+            {/* Filtre délégué - Uniquement pour Admin/Gérant */}
             {currentUser?.role !== 'Délégué' && (
               <select
                 value={filterDelegate}
@@ -249,7 +249,7 @@ const MedicalVisitsPage: React.FC = () => {
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
             <p className="text-gray-600 mt-2">Chargement...</p>
           </div>
-        ) : filteredVisits.length === 0 ? (
+        ) : filteredVisites.length === 0 ? (
           <div className="text-center py-8 bg-white rounded-lg shadow">
             <p className="text-gray-600">Aucune visite trouvée</p>
           </div>

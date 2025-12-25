@@ -23,7 +23,7 @@ import ImportClients from './pages/clients/ImportClients';
 import ClientsMapPage from './pages/clients/ClientsMapPage';
 import AddProduct from './pages/products/AddProduct';
 import EditProduct from './pages/products/EditProduct';
-import { CategoryProvider } from './context/CategoryProvider';
+import { CategoryProvider } from './context/CategoryContext';
 import CategoryManager from './pages/products/CategoryManager';
 import ImportProducts from './pages/products/ImportProducts';
 import { StockProvider } from './context/StockContext';

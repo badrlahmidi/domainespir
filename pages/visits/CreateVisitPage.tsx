@@ -24,6 +24,8 @@ const mapFormDataToDatabase = (formData: Partial<MedicalVisit>) => {
   if (formData.pvType) data.pv_type = formData.pvType;
   if (formData.pvStatus) data.pv_status = formData.pvStatus;
   if (formData.buyerName) data.buyer_name = formData.buyerName;
+    // Valeur par défaut pour delegate_name si non fourni
+  if (!data.delegate_name) data.delegate_name = 'Admin';
   if (formData.buyerAvailability) data.buyer_availability = formData.buyerAvailability;
   if (formData.dealerName) data.dealer_name = formData.dealerName;
   if (formData.dealerInfluence) data.dealer_influence = formData.dealerInfluence;

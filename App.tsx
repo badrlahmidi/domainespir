@@ -23,7 +23,7 @@ import ImportClients from './pages/clients/ImportClients';
 import ClientsMapPage from './pages/clients/ClientsMapPage';
 import AddProduct from './pages/products/AddProduct';
 import EditProduct from './pages/products/EditProduct';
-import { CategoryProvider } from './context/CategoryContext';
+import { CategoryProvider } from './context/CategoryProvider';
 import CategoryManager from './pages/products/CategoryManager';
 import ImportProducts from './pages/products/ImportProducts';
 import { StockProvider } from './context/StockContext';
@@ -125,10 +125,11 @@ const AppContent  : React.FC = () => (
           </SettingsLayout>
         } />
          
- <Route path="/visits" element={<MedicalVisitsPage />} />
- <Route path="/visits/create" element={<CreateVisitPage />} />
-                <Route path="/visits/:id/edit" element={<VisitEditPage />} />
- <Route path="/visits/:id" element={<VisitDetailsPage />} />
+        {/* Routes pour le module Visites */}
+        <Route path="/visits" element={<MedicalVisitsPage />} />
+        <Route path="/visits/create" element={<CreateVisitPage />} />
+        <Route path="/visits/edit/:id" element={<VisitEditPage />} />
+        <Route path="/visits/:id" element={<VisitDetailsPage />} />
         
         <Route path="*" element={<PlaceholderPage title="404 - Page non trouvée" />} />
       </Routes>
@@ -159,8 +160,7 @@ const App: React.FC = () => {
                                         <Routes>
                                           <Route path="/login" element={<LoginPage />} />
                                           <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
-                                                                </Routes>
-                                                      
+                                        </Routes>
                                       </HashRouter>
                                     </GlobalNotificationProvider>
                                   </CreditNoteProvider>

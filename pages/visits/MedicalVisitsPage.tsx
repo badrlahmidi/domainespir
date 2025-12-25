@@ -249,7 +249,7 @@ const MedicalVisitsPage: React.FC = () => {
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
             <p className="text-gray-600 mt-2">Chargement...</p>
           </div>
-        ) : filteredVisites.length === 0 ? (
+        ) : filteredVisits.length === 0 ? (
           <div className="text-center py-8 bg-white rounded-lg shadow">
             <p className="text-gray-600">Aucune visite trouvée</p>
           </div>

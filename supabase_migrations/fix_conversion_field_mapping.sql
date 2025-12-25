@@ -1,8 +1,9 @@
 -- Correction du mapping des champs lors de la conversion visite -> client
--- buyer_name doit aller dans buyer1_name (Nom Acheteur 1)
--- dealer_name doit aller dans contact_person (Contact Principal)
--- buyer_function doit aller dans buyer1_function (Fonction Acheteur 1)
--- dealer_phone doit aller dans buyer1_phone (Téléphone Acheteur 1)
+-- MAPPING CORRECT :
+-- dealer_name -> buyer1_name (Nom Acheteur 1)
+-- buyer_name -> contact_person (Contact Principal)
+-- buyer_function -> buyer1_function (Fonction Acheteur 1)
+-- dealer_phone -> buyer1_phone (Téléphone Acheteur 1)
 
 CREATE OR REPLACE FUNCTION convert_visit_to_client(visit_id uuid)
 RETURNS json
@@ -51,10 +52,10 @@ BEGIN
     phone,
     email,
     type,
-    contact_person,        -- Dealer Name ici (Contact Principal)
-    buyer1_name,          -- Buyer Name ici (Nom Acheteur 1)
-    buyer1_function,      -- Buyer Function ici
-    buyer1_phone,         -- Dealer Phone ici (Téléphone Acheteur 1)
+    contact_person,        -- ✅ Buyer Name ici (Contact Principal)
+    buyer1_name,          -- ✅ Dealer Name ici (Nom Acheteur 1)
+    buyer1_function,      -- ✅ Buyer Function ici (Fonction Acheteur 1)
+    buyer1_phone,         -- ✅ Dealer Phone ici (Téléphone Acheteur 1)
     notes,
     creation_date
   )
@@ -65,10 +66,10 @@ BEGIN
     COALESCE(visit_record.phone, ''),
     '',
     client_type_value::client_type,
-    COALESCE(visit_record.dealer_name, ''),        -- Dealer -> Contact Principal
-    COALESCE(visit_record.buyer_name, ''),         -- Buyer -> Nom Acheteur 1
-    COALESCE(visit_record.buyer_function, ''),     -- Fonction -> Fonction Acheteur 1
-    COALESCE(visit_record.dealer_phone, ''),       -- Tél Dealer -> Tél Acheteur 1
+    COALESCE(visit_record.buyer_name, ''),         -- ✅ Buyer -> Contact Principal
+    COALESCE(visit_record.dealer_name, ''),        -- ✅ Dealer -> Nom Acheteur 1
+    COALESCE(visit_record.buyer_function, ''),     -- ✅ Fonction -> Fonction Acheteur 1
+    COALESCE(visit_record.dealer_phone, ''),       -- ✅ Tél Dealer -> Tél Acheteur 1
     'Converti depuis visite du ' || TO_CHAR(visit_record.visit_date, 'DD/MM/YYYY') || E'\n' ||
     'Délégué: ' || COALESCE(
       (SELECT name FROM profiles WHERE id = visit_record.delegate_id LIMIT 1), 
@@ -99,14 +100,3 @@ BEGIN
   RETURN result;
 END;
 $$;
-
--- Vérification : afficher la structure de la table clients
-SELECT 
-  column_name, 
-  data_type,
-  column_default,
-  is_nullable
-FROM information_schema.columns 
-WHERE table_name = 'clients' 
-AND column_name IN ('contact_person', 'buyer1_name', 'buyer1_function', 'buyer1_phone')
-ORDER BY ordinal_position;

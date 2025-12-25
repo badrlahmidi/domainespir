@@ -165,58 +165,65 @@ export interface FollowUp {
 
 // Types pour Visites Médicales des Délégués
 export type PVType = 'Pharmacie' | 'Parapharmacie';
-export type pv_status = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
-export type buyer_availability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
-export type dealer_schedule = 'Matin' | 'Après-midi' | 'Journée';
-export type dealer_influence = 'Forte' | 'Moyenne' | 'Faible';
-export type dealer_motivation = 'Chaude' | 'Tiède' | 'Froide';
-export type current_stock = '0' | '1-5' | '5-10' | '10+';
-export type activation_type = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
+export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
+export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
+export type DealerSchedule = 'Matin' | 'Après-midi' | 'Journée';
+export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
+export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
+export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
+export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
 
-export interface selected_pack {
+export interface SelectedPack {
   packName: string;
   products: { id: number; name: string; quantity: number }[];
   totalValue: number;
 }
 
 export interface MedicalVisit {
-  id?: string;
-  visit_date?: string;
-  delegate_name: string;
-  pv_name: string;
+  id: string;
+  visit_date: string;
+  delegate_id: string; // UUID du profil du délégué
+  delegate_name?: string; // Nom du délégué (pour affichage)
+  pv_name: string; // Nom de la pharmacie/parapharmacie
   pv_address?: string;
   pv_quarter?: string;
   pv_type: PVType;
-  pv_status: pv_status;
+  pv_status: PVStatus;
+  city?: string; // Ville
+  address?: string; // Adresse complète
+  phone?: string; // Téléphone
   buyer_name?: string;
   buyer_function?: string;
   buyer_present?: boolean;
-  buyer_availability?: buyer_availability;
+  buyer_availability?: BuyerAvailability;
   dealer_name?: string;
-  dealer_schedule?: dealer_schedule[];
-  dealer_influence?: dealer_influence;
-  dealer_motivation?: dealer_motivation;
+  dealer_phone?: string;
+  dealer_schedule?: DealerSchedule[];
+  dealer_influence?: DealerInfluence;
+  dealer_motivation?: DealerMotivation;
   dealer_has_contract?: boolean;
-  current_stock: current_stock;
+  current_stock: CurrentStock;
   photo_taken?: boolean;
-  activation_type?: activation_type;
+  activation_type?: ActivationType;
   wholesaler_name?: string;
-  selected_pack?: selected_pack;
-  client_id?: number;
+  selected_pack?: SelectedPack;
   notes?: string;
+  // Champs de conversion en client
+  converted_to_client?: boolean;
+  converted_at?: string;
+  client_id?: number;
   created_at?: string;
   updated_at?: string;
 }
 
-export interface MedicalVisit {
-    id: string;
-    delegate_name: string;
-    pv_name: string;
-    pv_address?: string;
-    pv_phone?: string;
-    pv_city?: string;
-    dealer_name?: string;
-    dealer_phone?: string;
-    notes?: string;
-    created_at: string;
-  }
+// Types pour les rôles utilisateurs
+export type UserRole = 'Admin' | 'Responsable' | 'Commercial' | 'Délégué' | 'Gérant' | 'Reception' | 'Logistique';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  role: UserRole;
+  email?: string;
+  assigned_cities?: string[];
+  assigned_client_types?: ClientType[];
+}

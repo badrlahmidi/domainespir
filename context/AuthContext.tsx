@@ -4,7 +4,8 @@ import { supabase } from '../supabaseClient';
 import type { AuthUser } from '@supabase/supabase-js';
 import type { ClientType } from '../types';
 
-export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Logistique' | 'Admin';
+// Ajout du rôle "Délégué"
+export type UserRole = 'Commercial' | 'Gérant' | 'Reception' | 'Logistique' | 'Admin' | 'Responsable' | 'Délégué';
 
 export interface User {
   id: string;
@@ -73,7 +74,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setCurrentUser(null);
           } else {
             setCurrentUser(mapProfileDataToUser(profile));
-            if (['Admin', 'Gérant'].includes((profile as User).role)) {
+            // Admin, Gérant et Responsable peuvent voir tous les utilisateurs
+            if (['Admin', 'Gérant', 'Responsable'].includes((profile as User).role)) {
                 await fetchAllUsers();
             }
           }
@@ -131,7 +133,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     setCurrentUser(mapProfileDataToUser(profile));
-    if (['Admin', 'Gérant'].includes(profile.role)) {
+    if (['Admin', 'Gérant', 'Responsable'].includes(profile.role)) {
         await fetchAllUsers();
     }
     

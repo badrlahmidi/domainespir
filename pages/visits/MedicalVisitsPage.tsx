@@ -1,37 +1,78 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { MedicalVisit } from '../types';
-import { PlusIcon, MagnifyingGlassIcon, ArrowRightIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { useAuth } from '../../context/AuthContext';
+import { MedicalVisit } from '../../types';
+import { 
+  PlusIcon, 
+  MagnifyingGlassIcon, 
+  ArrowRightIcon, 
+  CheckCircleIcon,
+  EyeIcon,
+  PencilIcon,
+  TrashIcon
+} from '@heroicons/react/24/outline';
 
 const MedicalVisitsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [visits, setVisits] = useState<MedicalVisit[]>([]);
+  const { currentUser } = useAuth();
+  const [visits, setVisits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDelegate, setFilterDelegate] = useState('');
-  const [delegates, setDelegates] = useState<string[]>([]);
+  const [delegates, setDelegates] = useState<any[]>([]);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
+  // Vérifier que l'utilisateur a accès
+  const hasAccess = currentUser && ['Admin', 'Responsable', 'Délégué'].includes(currentUser.role);
+  const canConvert = currentUser && ['Admin', 'Responsable'].includes(currentUser.role);
+  const canDelete = currentUser && ['Admin', 'Responsable'].includes(currentUser.role);
+
   useEffect(() => {
-    fetchVisits();
-  }, []);
+    if (hasAccess) {
+      fetchVisits();
+      fetchDelegates();
+    }
+  }, [hasAccess]);
+
+  const fetchDelegates = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name, role')
+        .eq('role', 'Délégué')
+        .order('name');
+
+      if (error) throw error;
+      setDelegates(data || []);
+    } catch (error) {
+      console.error('Erreur lors du chargement des délégués:', error);
+    }
+  };
 
   const fetchVisits = async () => {
     try {
-      const { data, error } = await supabase
+      setLoading(true);
+      
+      // Requête avec jointure pour récupérer le nom du délégué
+      let query = supabase
         .from('medical_visits')
-        .select('*')
-        .order('visit_date', { ascending: false });
+        .select(`
+          *,
+          delegate:profiles!delegate_id(id, name)
+        `);
+
+      // Si délégué, voir uniquement ses visites
+      if (currentUser?.role === 'Délégué') {
+        query = query.eq('delegate_id', currentUser.id);
+      }
+
+      const { data, error } = await query.order('visit_date', { ascending: false });
 
       if (error) throw error;
 
+      console.log('Visites chargées:', data);
       setVisits(data || []);
-      // Extraire les délégués uniques
-      const uniqueDelegates = Array.from(
-        new Set((data || []).map((v: any) => v.delegate_name))
-      ) as string[];
-      setDelegates(uniqueDelegates.sort());
     } catch (error) {
       console.error('Erreur lors du chargement des visites:', error);
     } finally {
@@ -40,6 +81,15 @@ const MedicalVisitsPage: React.FC = () => {
   };
 
   const handleDeleteVisit = async (visitId: string) => {
+    if (!canDelete) {
+      alert('Vous n\'avez pas la permission de supprimer des visites.');
+      return;
+    }
+
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette visite ?')) {
+      return;
+    }
+
     try {
       const { error } = await supabase
         .from('medical_visits')
@@ -47,53 +97,47 @@ const MedicalVisitsPage: React.FC = () => {
         .eq('id', visitId);
 
       if (error) throw error;
+      
       await fetchVisits();
+      alert('Visite supprimée avec succès');
     } catch (error) {
       console.error('Erreur lors de la suppression:', error);
+      alert('Erreur lors de la suppression de la visite');
     }
   };
 
   const handleConvertToClient = async (visit: any) => {
+    if (!canConvert) {
+      alert('Vous n\'avez pas la permission de convertir des visites.');
+      return;
+    }
+
+    if (visit.converted_to_client) {
+      alert('Cette visite a déjà été convertie en client.');
+      return;
+    }
+
     setConvertingId(visit.id);
+    
     try {
-      // Créer un nouveau client à partir de la visite
-      const clientData = {
-        name: visit.pv_name,
-        city: visit.city || '',
-        address: visit.address || '',
-        phone: visit.phone || '',
-        type: 'Pharmacie',
-        contact_person: visit.buyer_name || visit.dealer_name || '',
-        notes: `Converti depuis visite du ${new Date(visit.visit_date).toLocaleDateString('fr-FR')}\n${visit.notes || ''}`,
-        created_at: new Date().toISOString()
-      };
+      // Utiliser la fonction SQL pour convertir
+      const { data, error } = await supabase
+        .rpc('convert_visit_to_client', { visit_id: visit.id });
 
-      const { data: newClient, error: clientError } = await supabase
-        .from('clients')
-        .insert([clientData])
-        .select()
-        .single();
+      if (error) {
+        console.error('Erreur RPC:', error);
+        throw error;
+      }
 
-      if (clientError) throw clientError;
-
-      // Marquer la visite comme convertie
-      const { error: updateError } = await supabase
-        .from('medical_visits')
-        .update({ 
-          converted_to_client: true,
-          converted_at: new Date().toISOString(),
-          client_id: newClient.id
-        })
-        .eq('id', visit.id);
-
-      if (updateError) throw updateError;
-
+      console.log('Résultat de la conversion:', data);
+      
       // Recharger les visites
       await fetchVisits();
-      alert(`Client créé avec succès! Nom: ${newClient.name}`);
-    } catch (error) {
+      
+      alert(`Client créé avec succès! Nom: ${visit.pv_name}`);
+    } catch (error: any) {
       console.error('Erreur lors de la conversion:', error);
-      alert('Erreur lors de la conversion en client');
+      alert(`Erreur lors de la conversion: ${error.message || 'Erreur inconnue'}`);
     } finally {
       setConvertingId(null);
     }
@@ -102,11 +146,26 @@ const MedicalVisitsPage: React.FC = () => {
   const filteredVisits = visits.filter((visit: any) => {
     const matchSearch =
       visit.pv_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      visit.delegate_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      visit.city?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchDelegate = !filterDelegate || visit.delegate_name === filterDelegate;
+      visit.delegate?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      visit.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      visit.buyer_name?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchDelegate = !filterDelegate || visit.delegate_id === filterDelegate;
+    
     return matchSearch && matchDelegate;
   });
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">Vous n'avez pas accès à cette page.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -114,12 +173,19 @@ const MedicalVisitsPage: React.FC = () => {
         {/* En-tête */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Visites Médicales</h1>
-            <p className="text-gray-600 mt-2">Gestion des visites des délégués médicaux</p>
+            <h1 className="text-3xl font-bold text-gray-900">
+              {currentUser?.role === 'Délégué' ? 'Mes Visites' : 'Visites Médicales'}
+            </h1>
+            <p className="text-gray-600 mt-2">
+              {currentUser?.role === 'Délégué' 
+                ? 'Gestion de vos visites' 
+                : 'Gestion des visites des délégués médicaux'
+              }
+            </p>
           </div>
           <button
             onClick={() => navigate('/visits/create')}
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition"
           >
             <PlusIcon className="w-5 h-5" />
             Nouvelle Visite
@@ -134,103 +200,166 @@ const MedicalVisitsPage: React.FC = () => {
               <MagnifyingGlassIcon className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Rechercher par pharmacie, délégué ou ville..."
+                placeholder="Rechercher par pharmacie, délégué, ville..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
-            {/* Filtre délégué */}
-            <select
-              value={filterDelegate}
-              onChange={(e) => setFilterDelegate(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg"
-            >
-              <option value="">Tous les délégués</option>
-              {delegates.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+            
+            {/* Filtre délégué - Uniquement pour Admin/Responsable */}
+            {currentUser?.role !== 'Délégué' && (
+              <select
+                value={filterDelegate}
+                onChange={(e) => setFilterDelegate(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              >
+                <option value="">Tous les délégués</option>
+                {delegates.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+        </div>
+
+        {/* Statistiques */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-white rounded-lg shadow p-4">
+            <p className="text-gray-600 text-sm">Total des visites</p>
+            <p className="text-2xl font-bold text-gray-900">{filteredVisits.length}</p>
+          </div>
+          <div className="bg-white rounded-lg shadow p-4">
+            <p className="text-gray-600 text-sm">Visites converties</p>
+            <p className="text-2xl font-bold text-green-600">
+              {filteredVisits.filter(v => v.converted_to_client).length}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg shadow p-4">
+            <p className="text-gray-600 text-sm">En attente</p>
+            <p className="text-2xl font-bold text-orange-600">
+              {filteredVisits.filter(v => !v.converted_to_client).length}
+            </p>
           </div>
         </div>
 
         {/* Liste des visites */}
         {loading ? (
-          <div className="text-center py-8">Chargement...</div>
+          <div className="text-center py-8">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+            <p className="text-gray-600 mt-2">Chargement...</p>
+          </div>
         ) : filteredVisits.length === 0 ? (
-          <div className="text-center py-8 text-gray-600">Aucune visite trouvée</div>
+          <div className="text-center py-8 bg-white rounded-lg shadow">
+            <p className="text-gray-600">Aucune visite trouvée</p>
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-gray-300 bg-white">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border border-gray-300 px-4 py-2 text-left">Date</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Délégué</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Pharmacie</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Ville</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Acheteur</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Dealer</th>
-                  <th className="border border-gray-300 px-4 py-2 text-left">Statut</th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredVisits.map((visit: any) => (
-                  <tr key={visit.id} className="hover:bg-gray-50">
-                    <td className="border border-gray-300 px-4 py-2">
-                      {new Date(visit.visit_date).toLocaleDateString('fr-FR')}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">{visit.delegate_name}</td>
-                    <td className="border border-gray-300 px-4 py-2 font-medium">{visit.pv_name}</td>
-                    <td className="border border-gray-300 px-4 py-2">{visit.city || '-'}</td>
-                    <td className="border border-gray-300 px-4 py-2">{visit.buyer_name || '-'}</td>
-                    <td className="border border-gray-300 px-4 py-2">{visit.dealer_name || '-'}</td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {visit.converted_to_client ? (
-                        <span className="flex items-center gap-1 text-green-600 text-sm">
-                          <CheckCircleIcon className="w-4 h-4" />
-                          Converti
-                        </span>
-                      ) : (
-                        <span className="text-gray-500 text-sm">En attente</span>
-                      )}
-                    </td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      <div className="flex gap-2 flex-wrap justify-center">
-                        <button
-                          onClick={() => navigate('/visits/' + visit.id)}
-                          className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-                        >
-                          Voir
-                        </button>
-                        <button
-                          onClick={() => navigate('/visits/edit/' + visit.id)}
-                          className="px-3 py-1 bg-yellow-600 text-white rounded text-sm hover:bg-yellow-700"
-                        >
-                          Modifier
-                        </button>
-                        {!visit.converted_to_client && (
-                          <button
-                            onClick={() => handleConvertToClient(visit)}
-                            disabled={convertingId === visit.id}
-                            className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 disabled:opacity-50 flex items-center gap-1"
-                          >
-                            <ArrowRightIcon className="w-4 h-4" />
-                            {convertingId === visit.id ? 'Conversion...' : 'Vers Client'}
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleDeleteVisit(visit.id)}
-                          className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
-                        >
-                          Supprimer
-                        </button>
-                      </div>
-                    </td>
+          <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                    {currentUser?.role !== 'Délégué' && (
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Délégué</th>
+                    )}
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pharmacie</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ville</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut Conversion</th>
+                    <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {filteredVisits.map((visit: any) => (
+                    <tr key={visit.id} className="hover:bg-gray-50 transition">
+                      <td className="px-4 py-3 text-sm text-gray-900">
+                        {new Date(visit.visit_date).toLocaleDateString('fr-FR')}
+                      </td>
+                      {currentUser?.role !== 'Délégué' && (
+                        <td className="px-4 py-3 text-sm text-gray-900">
+                          {visit.delegate?.name || 'N/A'}
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                        {visit.pv_name}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {visit.city || '-'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {visit.pv_type}
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        <span className={`px-2 py-1 rounded-full text-xs ${
+                          visit.pv_status === 'Actif' ? 'bg-green-100 text-green-800' :
+                          visit.pv_status === 'Nouveau' ? 'bg-blue-100 text-blue-800' :
+                          visit.pv_status === 'Dormant' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {visit.pv_status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {visit.current_stock}
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        {visit.converted_to_client ? (
+                          <span className="flex items-center gap-1 text-green-600">
+                            <CheckCircleIcon className="w-4 h-4" />
+                            Converti
+                          </span>
+                        ) : (
+                          <span className="text-orange-600">En attente</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-2 justify-center">
+                          <button
+                            onClick={() => navigate(`/visits/${visit.id}`)}
+                            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition"
+                            title="Voir détails"
+                          >
+                            <EyeIcon className="w-5 h-5" />
+                          </button>
+                          
+                          <button
+                            onClick={() => navigate(`/visits/edit/${visit.id}`)}
+                            className="p-1 text-yellow-600 hover:bg-yellow-50 rounded transition"
+                            title="Modifier"
+                          >
+                            <PencilIcon className="w-5 h-5" />
+                          </button>
+                          
+                          {canConvert && !visit.converted_to_client && (
+                            <button
+                              onClick={() => handleConvertToClient(visit)}
+                              disabled={convertingId === visit.id}
+                              className="p-1 text-purple-600 hover:bg-purple-50 rounded transition disabled:opacity-50"
+                              title="Convertir en client"
+                            >
+                              <ArrowRightIcon className="w-5 h-5" />
+                            </button>
+                          )}
+                          
+                          {canDelete && (
+                            <button
+                              onClick={() => handleDeleteVisit(visit.id)}
+                              className="p-1 text-red-600 hover:bg-red-50 rounded transition"
+                              title="Supprimer"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

@@ -84,11 +84,11 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
                     <input type="tel" name="managerPhone" id="managerPhone" value={client.managerPhone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                  <div>
-                    <label htmlFor="buyer1Name" className="block text_sm font-medium text-gray-700 dark:text-gray-300">Nom Acheteur 1</label>
+                    <label htmlFor="buyer1Name" className="block text_sm font-medium text-gray-700 dark:text-gray-300">Nom Dealer</label>
                     <input type="text" name="buyer1Name" id="buyer1Name" value={client.buyer1Name || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg_white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                 <div>
-                    <label htmlFor="buyer1Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Acheteur 1</label>
+                    <label htmlFor="buyer1Phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Téléphone Dealer</label>
                     <input type="tel" name="buyer1Phone" id="buyer1Phone" value={client.buyer1Phone || ''} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500" />
                 </div>
                  <div>

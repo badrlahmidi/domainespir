@@ -126,7 +126,7 @@ const VisitForm: React.FC<VisitFormProps> = ({
             <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
             <input
               type="text"
-              name="address"
+              name="pvAddress"
               value={formData.pvAddress}
               onChange={handleChange}
               placeholder="Rue Mohammed V, Quartier Gueliz"

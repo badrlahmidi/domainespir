@@ -132,23 +132,30 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setClients(prev => prev.map(c => (c.id === id ? mapDbClientToAppClient(data[0]) : c)));
     }
   };
+
+  // ✅ CORRECTION: Utiliser mapDbClientToAppClient au lieu de mapDatabaseClient
   const refreshClients = async () => {
-  setLoading(true);
-  try {
-    const { data, error } = await supabase
-      .from('clients')
-      .select('*')
-      .order('id', { ascending: false });
-    
-    if (error) throw error;
-    
-    setClients(data?.map(mapDatabaseClient) || []);
-  } catch (error) {
-    console.error('Erreur lors du rechargement des clients:', error);
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('clients')
+        .select('*')
+        .order('id', { ascending: false });
+      
+      if (error) throw error;
+      
+      // ✅ FIX: Utiliser la bonne fonction de mapping
+      setClients(data?.map(mapDbClientToAppClient) || []);
+      
+      console.log('✅ Clients rechargés:', data?.length || 0);
+    } catch (error) {
+      console.error('Erreur lors du rechargement des clients:', error);
+      showNotification("Erreur lors du rechargement des clients.", 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const deleteClient = async (id: number) => {
     const { error } = await supabase.from('clients').delete().eq('id', id);
     if (error) showNotification("Erreur lors de la suppression.", 'error');
@@ -197,8 +204,7 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   return (
-    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients, normalizePharmacieToV1, listClients,
-    refreshClients }}>
+    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients, normalizePharmacieToV1, listClients, refreshClients }}>
       {children}
     </ClientContext.Provider>
   );

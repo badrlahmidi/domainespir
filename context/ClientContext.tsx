@@ -25,6 +25,7 @@ interface ClientContextType {
   normalizePharmacieToV1: () => Promise<{ updated: number }>;
   // new server pagination API
   listClients: (params: ClientListParams) => Promise<{ rows: Client[]; total: number }>; 
+  refreshClients: () => Promise<void>;
 }
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
@@ -131,7 +132,23 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setClients(prev => prev.map(c => (c.id === id ? mapDbClientToAppClient(data[0]) : c)));
     }
   };
-
+  const refreshClients = async () => {
+  setLoading(true);
+  try {
+    const { data, error } = await supabase
+      .from('clients')
+      .select('*')
+      .order('id', { ascending: false });
+    
+    if (error) throw error;
+    
+    setClients(data?.map(mapDatabaseClient) || []);
+  } catch (error) {
+    console.error('Erreur lors du rechargement des clients:', error);
+  } finally {
+    setLoading(false);
+  }
+};
   const deleteClient = async (id: number) => {
     const { error } = await supabase.from('clients').delete().eq('id', id);
     if (error) showNotification("Erreur lors de la suppression.", 'error');
@@ -180,7 +197,8 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   return (
-    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients, normalizePharmacieToV1, listClients }}>
+    <ClientContext.Provider value={{ clients, loading, getClientById, addClient, updateClient, deleteClient, importClients, normalizePharmacieToV1, listClients,
+    refreshClients }}>
       {children}
     </ClientContext.Provider>
   );

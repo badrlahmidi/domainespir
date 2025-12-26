@@ -171,9 +171,10 @@ const ClientDetail: React.FC = () => {
                         <ContactInfo title="Contact Principal" name={client.contactPerson} phone={client.phone} />
                         <ContactInfo title="Gérant" name={client.managerName} phone={client.managerPhone} />
                         <ContactInfo title="Dealer" name={client.buyer1Name} phone={client.buyer1Phone} />
-                        <ContactInfo title="Acheteur 2" name={client.buyer2Name} phone={client.buyer2Phone} />                        <div>
+                        <ContactInfo title="Acheteur 2" name={client.buyer2Name} phone={client.buyer2Phone} />
+                        <div>
                             <p className="font-semibold text-gray-600 dark:text-gray-400">Email</p>
-                            <p className="text-Dealer-800 dark:text-white">{client.email || '-'}</p>
+                            <p className="text-gray-800 dark:text-white">{client.email || '-'}</p>
                         </div>
                          <div>
                             <p className="font-semibold text-gray-600 dark:text-gray-400">Adresse</p>

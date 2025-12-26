@@ -75,7 +75,7 @@ const AppContent  : React.FC = () => (
         <Route path="/clients/liste" element={<ClientList />} />
         <Route path="/clients/ajouter" element={<AddClient />} />
         <Route path="/clients/modifier/:id" element={<EditClient />} />
-        <Route path="/clients/consulter/:id" element={<ClientDetail />} />
+        <Route path="/clients/details/:id" element={<ClientDetail />} />
         <Route path="/clients/importer" element={<ImportClients />} />
         <Route path="/clients/carte" element={<ClientsMapPage />} />
 

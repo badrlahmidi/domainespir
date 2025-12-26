@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
+import { useClients } from '../../context/ClientContext';
 import { useAuth } from '../../context/AuthContext';
 import { MedicalVisit } from '../../types';
 import { 
@@ -79,7 +80,7 @@ const MedicalVisitsPage: React.FC = () => {
       setLoading(false);
     }
   };
-
+  const { refreshClients } = useClients();
   const handleDeleteVisit = async (visitId: string) => {
     if (!canDelete) {
       alert('Vous n\'avez pas la permission de supprimer des visites.');
@@ -138,7 +139,7 @@ const MedicalVisitsPage: React.FC = () => {
       alert(`Client créé avec succès! Nom: ${visit.pv_name}\n\nLa page va se recharger pour mettre à jour les données.`);
       
       // Recharger la page pour forcer le rafraîchissement du Context
-      window.location.reload();
+      await refreshClients();
       
     } catch (error: any) {
       console.error('Erreur lors de la conversion:', error);

@@ -134,11 +134,15 @@ const MedicalVisitsPage: React.FC = () => {
       // Recharger les visites
       await fetchVisits();
       
-      alert(`Client créé avec succès! Nom: ${visit.pv_name}`);
+      // ✅ FORCER LE RECHARGEMENT DE LA PAGE pour rafraîchir le Context
+      alert(`Client créé avec succès! Nom: ${visit.pv_name}\n\nLa page va se recharger pour mettre à jour les données.`);
+      
+      // Recharger la page pour forcer le rafraîchissement du Context
+      window.location.reload();
+      
     } catch (error: any) {
       console.error('Erreur lors de la conversion:', error);
       alert(`Erreur lors de la conversion: ${error.message || 'Erreur inconnue'}`);
-    } finally {
       setConvertingId(null);
     }
   };

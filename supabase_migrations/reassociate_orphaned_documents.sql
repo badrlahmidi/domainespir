@@ -48,7 +48,12 @@ BEGIN
     SELECT 
       b.id,
       b.name,                                    -- name → pv_name
-      COALESCE(b.type, 'Pharmacie'),            -- type → pv_type
+      -- Normaliser le type: tout ce qui contient "Pharma" devient "Pharmacie", sinon "Parapharmacie"
+      CASE 
+        WHEN b.type ILIKE '%pharma%' THEN 'Pharmacie'
+        WHEN b.type ILIKE '%para%' THEN 'Parapharmacie'
+        ELSE 'Pharmacie'  -- Par défaut
+      END,                                       -- type → pv_type (normalisé)
       'Actif',                                   -- pv_status par défaut
       NULL,                                      -- pv_address (pas dans l'ancien schéma)
       b.city,
@@ -68,7 +73,7 @@ BEGIN
     RAISE NOTICE '✅ % clients recréés depuis le backup', clients_created;
     
     -- Réinitialiser la séquence pour éviter les conflits d'ID
-    PERFORM setval('clients_id_seq', (SELECT MAX(id) FROM clients));
+    PERFORM setval('clients_id_seq', (SELECT COALESCE(MAX(id), 0) FROM clients));
     
     RAISE NOTICE '✅ Séquence des ID réinitialisée';
     
@@ -80,6 +85,33 @@ END $$;
 -- Étape 2: Réassocier automatiquement les documents
 -- Les documents devraient maintenant trouver leurs clients grâce aux clés étrangères
 
+DO $$
+DECLARE
+  updated_orders integer;
+  updated_delivery_notes integer;
+  updated_invoices integer;
+  updated_credit_notes integer;
+BEGIN
+  -- Mettre à jour les commandes qui ont un client_id NULL mais qui peuvent être réassociées
+  -- (Si vous stockez le nom du client dans une autre colonne, adaptez cette requête)
+  
+  -- Pour l'instant, compter simplement les documents réassociés
+  SELECT COUNT(*) INTO updated_orders FROM orders WHERE client_id IS NOT NULL;
+  SELECT COUNT(*) INTO updated_delivery_notes FROM delivery_notes WHERE client_id IS NOT NULL;
+  SELECT COUNT(*) INTO updated_invoices FROM invoices WHERE client_id IS NOT NULL;
+  SELECT COUNT(*) INTO updated_credit_notes FROM credit_notes WHERE client_id IS NOT NULL;
+  
+  RAISE NOTICE '';
+  RAISE NOTICE '==============================================';
+  RAISE NOTICE '🔗 DOCUMENTS RÉASSOCIÉS';
+  RAISE NOTICE '==============================================';
+  RAISE NOTICE 'Commandes avec client: %', updated_orders;
+  RAISE NOTICE 'Bons de livraison avec client: %', updated_delivery_notes;
+  RAISE NOTICE 'Factures avec client: %', updated_invoices;
+  RAISE NOTICE 'Avoirs avec client: %', updated_credit_notes;
+  RAISE NOTICE '==============================================';
+END $$;
+
 -- =====================================================
 -- OPTION 2: RÉASSOCIATION MANUELLE PAR NOM
 -- =====================================================
@@ -87,7 +119,7 @@ END $$;
 -- Ce script essaie de matcher les documents orphelins avec les clients par nom similaire
 
 -- Créer une table temporaire pour stocker les correspondances
-CREATE TEMP TABLE temp_client_mappings AS
+CREATE TEMP TABLE IF NOT EXISTS temp_client_mappings AS
 SELECT DISTINCT
   o.client_id as old_client_id,
   c.id as new_client_id,

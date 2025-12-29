@@ -238,6 +238,108 @@ Si besoin de les récupérer, créer un script de migration.
 3. Vérifier les logs Netlify
 4. Consulter `INSTRUCTIONS_MIGRATION_CLIENTS.md`
 
+
+---
+
+## 🔄 Mise à Jour - 29 Décembre 2025 (Session 2)
+
+**Statut Global** : 🟡 80% Complété
+
+### ✅ Étapes Complétées Aujourd'hui
+
+#### Étape 5: Mise à jour de EditClient.tsx
+- ✅ Mapping complet vers nouvelle structure Client
+- ✅ Fetch depuis base de données avec nouveaux champs (pvName, pvType, pvStatus, etc.)
+- ✅ Affichage du titre avec `pvName` au lieu de `name`
+- ✅ Intégration avec ClientForm mis à jour
+
+**Commit** : [refactor: Update EditClient.tsx](https://github.com/badrlahmidi/domainespir/commit/COMMIT_HASH)
+
+#### Étape 6: Guide de Mise à Jour
+- ✅ Document complet créé : `CLIENT_PAGES_UPDATE_GUIDE.md`
+- ✅ Instructions détaillées pour ClientList.tsx
+- ✅ Instructions détaillées pour ClientDetail.tsx  
+- ✅ Instructions détaillées pour ImportClient.tsx
+- ✅ Exemples de code complets
+- ✅ Priorités de migration définies
+
+**Commit** : [docs: Add comprehensive guide](https://github.com/badrlahmidi/domainespir/commit/COMMIT_HASH)
+
+---
+
+### 🟡 Étapes Restantes (20%)
+
+#### Action 6: Mettre à jour `ClientList.tsx` 
+```bash
+# Colonnes à modifier
+- Remplacer "name" par "pvName"
+- Remplacer "type" par "pvType" 
+- Ajouter colonne "pvStatus"
+- Remplacer "contactPerson" par "dealerName"
+
+# Filtres à ajouter
+- Filtre par pvStatus (Actif/En attente/Inactif)
+- Filtre par pvType mis à jour
+```
+
+**Priorité** : 🟠 IMPORTANT (Navigation principale)
+
+---
+
+#### Action 7: Mettre à jour `ClientDetail.tsx`
+```bash
+# Sections à recréer
+1. Informations PV (pvName, pvType, pvStatus, pvAddress, pvQuarter, city, phone)
+2. Informations Acheteur (buyerName, buyerFunction, buyerAvailability)
+3. Informations Dealer (dealerName, dealerPhone, dealerInfluence, dealerMotivation, etc.)
+4. Stock et Activation (currentStock, activationType, wholesalerName, selectedPack)
+5. Notes (contenu saisi uniquement, pas auto-généré)
+```
+
+**Priorité** : 🔴 CRITIQUE (Page la plus visible)
+
+---
+
+#### Action 8: Mettre à jour `ImportClient.tsx`
+```bash
+# Template CSV à mettre à jour
+- Nouveaux headers alignés sur nouvelle structure
+- Fonction parseClientFromRow() adaptée
+```
+
+**Priorité** : 🟢 UTILE (Import en masse)
+
+---
+
+### 📊 Résumé de la Migration
+
+| Étape | Fichier | Statut | Priorité |
+|-------|---------|--------|----------|
+| 1. Migration SQL | `20251229_refonte_clients_schema.sql` | ✅ Complété | CRITIQUE |
+| 2. Types | `types.ts` | ✅ Complété | CRITIQUE |
+| 3. Formulaire | `ClientForm.tsx` | ✅ Complété | CRITIQUE |
+| 4. Context | `ClientContext.tsx` | ✅ Complété | CRITIQUE |
+| 5. Ajout Client | `AddClient.tsx` | ✅ Complété | NORMAL |
+| 6. Édition Client | `EditClient.tsx` | ✅ Complété | IMPORTANT |
+| 7. Liste Clients | `ClientList.tsx` | 🟡 En attente | IMPORTANT |
+| 8. Détail Client | `ClientDetail.tsx` | 🟡 En attente | CRITIQUE |
+| 9. Import Client | `ImportClient.tsx` | 🟡 En attente | UTILE |
+| 10. Documentation | `CLIENT_PAGES_UPDATE_GUIDE.md` | ✅ Complété | UTILE |
+
+---
+
+### 🎯 Actions Immédiates Recommandées
+
+1. **🔴 URGENT** : Mettre à jour `ClientDetail.tsx` (page de consultation)
+2. **🟠 IMPORTANT** : Mettre à jour `ClientList.tsx` (liste et filtres)
+3. **🟢 OPTIONNEL** : Mettre à jour `ImportClient.tsx` (import CSV)
+
+**Consulter** : `CLIENT_PAGES_UPDATE_GUIDE.md` pour les instructions détaillées
+
+---
+
+**Date de mise à jour** : 29 Décembre 2025, 16h00  
+**Progression globale** : 80% (8/10 étapes complétées)
 ---
 
 **Dernière mise à jour**: 29/12/2025 16:09

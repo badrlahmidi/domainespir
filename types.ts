@@ -27,29 +27,72 @@ export interface Product {
   estimatedDailyConsumption?: number;
 }
 
-// Updated client types: split Pharmacie into Pharmacie 1, 2, 3 and Parapharmacie into 1, 2
-export type ClientType = 'Pharmacie 1' | 'Pharmacie 2' | 'Pharmacie 3' | 'Parapharmacie 1' | 'Parapharmacie 2' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
+// =====================================================
+// NOUVELLE INTERFACE CLIENT (alignée avec MedicalVisit)
+// =====================================================
 
+export type PVType = 'Pharmacie' | 'Parapharmacie';
+export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
+export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
+export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
+export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
+export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
+export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
+
+export interface SelectedPack {
+  packName: string;
+  products: { id: number; name: string; quantity: number }[];
+  totalValue: number;
+}
+
+// Nouvelle interface Client - Structure identique aux visites
 export interface Client {
+  // Identifiants
   id: number;
-  name: string;
-  email?: string;
-  phone: string;
-  address: string;
-  type: ClientType;
-  city: string;
+  creationDate: string;
+  updatedAt?: string;
+  originVisitId?: string; // Lien vers la visite d'origine (si créé depuis conversion)
+  
+  // PV Information (identique à MedicalVisit)
+  pvName: string;
+  pvType: PVType;
+  pvStatus: PVStatus;
+  pvAddress?: string;
+  pvQuarter?: string;
+  city?: string;
+  phone?: string;
+  
+  // Acheteur Information (identique à MedicalVisit)
+  buyerName?: string;
+  buyerFunction?: string;
+  buyerAvailability?: BuyerAvailability;
+  buyerPresent?: boolean;
+  
+  // Dealer Information (identique à MedicalVisit)
+  dealerName?: string;
+  dealerPhone?: string;
+  dealerInfluence?: DealerInfluence;
+  dealerMotivation?: DealerMotivation;
+  dealerHasContract?: boolean;
+  dealerSchedule?: string[];
+  
+  // Stock et Activation (identique à MedicalVisit)
+  currentStock: CurrentStock;
+  photoTaken?: boolean;
+  activationType?: ActivationType;
+  wholesalerName?: string;
+  selectedPack?: SelectedPack;
+  
+  // Notes (pas d'auto-génération, uniquement saisies)
+  notes?: string;
+  
+  // Géolocalisation (optionnel)
   latitude?: number;
   longitude?: number;
-  contactPerson?: string;
-  notes?: string;
-  creationDate: string;
-  managerName?: string;
-  managerPhone?: string;
-  buyer1Name?: string;
-  buyer1Phone?: string;
-  buyer2Name?: string;
-  buyer2Phone?: string;
 }
+
+// ANCIEN TYPE CLIENT - Déprécié (pour compatibilité temporaire)
+export type ClientType = 'Pharmacie 1' | 'Pharmacie 2' | 'Pharmacie 3' | 'Parapharmacie 1' | 'Parapharmacie 2' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
 
 export interface CartItem extends Product {
   quantity: number;
@@ -164,20 +207,7 @@ export interface FollowUp {
 }
 
 // Types pour Visites Médicales des Délégués
-export type PVType = 'Pharmacie' | 'Parapharmacie';
-export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
-export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
 export type DealerSchedule = 'Matin' | 'Après-midi' | 'Journée';
-export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
-export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
-export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
-export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
-
-export interface SelectedPack {
-  packName: string;
-  products: { id: number; name: string; quantity: number }[];
-  totalValue: number;
-}
 
 export interface MedicalVisit {
   id: string;

@@ -2,6 +2,7 @@
 -- MIGRATION: Restauration des clés étrangères clients
 -- Date: 2025-12-29
 -- Objectif: Recréer les relations entre clients et les autres tables
+-- MISE À JOUR: Gestion des données orphelines
 -- =====================================================
 
 BEGIN;
@@ -55,7 +56,74 @@ BEGIN
 END $$;
 
 -- =====================================================
--- ÉTAPE 2: Supprimer les anciennes contraintes si elles existent
+-- ÉTAPE 2: NETTOYER LES DONNÉES ORPHELINES
+-- =====================================================
+
+-- Afficher les données orphelines avant nettoyage
+DO $$
+DECLARE
+  orphaned_delivery_notes INTEGER;
+  orphaned_orders INTEGER;
+  orphaned_credit_notes INTEGER;
+  orphaned_invoices INTEGER;
+BEGIN
+  -- Compter les enregistrements orphelins
+  SELECT COUNT(*) INTO orphaned_delivery_notes
+  FROM delivery_notes
+  WHERE client_id IS NOT NULL 
+  AND NOT EXISTS (SELECT 1 FROM clients WHERE id = delivery_notes.client_id);
+
+  SELECT COUNT(*) INTO orphaned_orders
+  FROM orders
+  WHERE client_id IS NOT NULL 
+  AND NOT EXISTS (SELECT 1 FROM clients WHERE id = orders.client_id);
+
+  SELECT COUNT(*) INTO orphaned_credit_notes
+  FROM credit_notes
+  WHERE client_id IS NOT NULL 
+  AND NOT EXISTS (SELECT 1 FROM clients WHERE id = credit_notes.client_id);
+
+  SELECT COUNT(*) INTO orphaned_invoices
+  FROM invoices
+  WHERE client_id IS NOT NULL 
+  AND NOT EXISTS (SELECT 1 FROM clients WHERE id = invoices.client_id);
+
+  -- Afficher le rapport
+  RAISE NOTICE '==============================================';
+  RAISE NOTICE '🔍 ANALYSE DES DONNÉES ORPHELINES';
+  RAISE NOTICE '==============================================';
+  RAISE NOTICE 'Bons de livraison orphelins: %', orphaned_delivery_notes;
+  RAISE NOTICE 'Commandes orphelines: %', orphaned_orders;
+  RAISE NOTICE 'Avoirs orphelins: %', orphaned_credit_notes;
+  RAISE NOTICE 'Factures orphelines: %', orphaned_invoices;
+  RAISE NOTICE '==============================================';
+END $$;
+
+-- Nettoyer les données orphelines (mettre client_id à NULL)
+UPDATE delivery_notes
+SET client_id = NULL
+WHERE client_id IS NOT NULL 
+AND NOT EXISTS (SELECT 1 FROM clients WHERE id = delivery_notes.client_id);
+
+UPDATE orders
+SET client_id = NULL
+WHERE client_id IS NOT NULL 
+AND NOT EXISTS (SELECT 1 FROM clients WHERE id = orders.client_id);
+
+UPDATE credit_notes
+SET client_id = NULL
+WHERE client_id IS NOT NULL 
+AND NOT EXISTS (SELECT 1 FROM clients WHERE id = credit_notes.client_id);
+
+UPDATE invoices
+SET client_id = NULL
+WHERE client_id IS NOT NULL 
+AND NOT EXISTS (SELECT 1 FROM clients WHERE id = invoices.client_id);
+
+RAISE NOTICE '✅ Données orphelines nettoyées (client_id mis à NULL)';
+
+-- =====================================================
+-- ÉTAPE 3: Supprimer les anciennes contraintes si elles existent
 -- =====================================================
 
 -- Delivery notes
@@ -107,7 +175,7 @@ BEGIN
 END $$;
 
 -- =====================================================
--- ÉTAPE 3: Créer les nouvelles clés étrangères
+-- ÉTAPE 4: Créer les nouvelles clés étrangères
 -- =====================================================
 
 -- Delivery notes → clients
@@ -138,8 +206,10 @@ FOREIGN KEY (client_id)
 REFERENCES clients(id) 
 ON DELETE SET NULL;
 
+RAISE NOTICE '✅ Clés étrangères créées avec succès';
+
 -- =====================================================
--- ÉTAPE 4: Créer des index pour améliorer les performances
+-- ÉTAPE 5: Créer des index pour améliorer les performances
 -- =====================================================
 
 CREATE INDEX IF NOT EXISTS idx_delivery_notes_client_id ON delivery_notes(client_id);
@@ -147,30 +217,41 @@ CREATE INDEX IF NOT EXISTS idx_orders_client_id ON orders(client_id);
 CREATE INDEX IF NOT EXISTS idx_credit_notes_client_id ON credit_notes(client_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices(client_id);
 
+RAISE NOTICE '✅ Index créés pour optimiser les performances';
+
 -- =====================================================
--- ÉTAPE 5: Rafraîchir le cache du schéma Supabase
+-- ÉTAPE 6: Rafraîchir le cache du schéma Supabase
 -- =====================================================
 
 -- Cette commande force Supabase à reconstruire son cache de schéma
 NOTIFY pgrst, 'reload schema';
 
+RAISE NOTICE '✅ Cache Supabase rafraîchi';
+
 -- =====================================================
--- ÉTAPE 6: Récapitulatif
+-- ÉTAPE 7: Récapitulatif final
 -- =====================================================
 
 DO $$
 BEGIN
+  RAISE NOTICE '';
   RAISE NOTICE '==============================================';
-  RAISE NOTICE '✅ Clés étrangères restaurées avec succès!';
+  RAISE NOTICE '🎉 MIGRATION TERMINÉE AVEC SUCCÈS!';
   RAISE NOTICE '==============================================';
   RAISE NOTICE 'Relations créées:';
-  RAISE NOTICE '- delivery_notes.client_id → clients.id';
-  RAISE NOTICE '- orders.client_id → clients.id';
-  RAISE NOTICE '- credit_notes.client_id → clients.id';
-  RAISE NOTICE '- invoices.client_id → clients.id';
+  RAISE NOTICE '  ✓ delivery_notes.client_id → clients.id';
+  RAISE NOTICE '  ✓ orders.client_id → clients.id';
+  RAISE NOTICE '  ✓ credit_notes.client_id → clients.id';
+  RAISE NOTICE '  ✓ invoices.client_id → clients.id';
   RAISE NOTICE '';
-  RAISE NOTICE 'Index créés pour optimiser les requêtes';
-  RAISE NOTICE 'Cache Supabase rafraîchi';
+  RAISE NOTICE '⚠️  IMPORTANT:';
+  RAISE NOTICE '  Les enregistrements avec des client_id invalides';
+  RAISE NOTICE '  ont été mis à NULL (données orphelines).';
+  RAISE NOTICE '';
+  RAISE NOTICE 'Prochaines étapes:';
+  RAISE NOTICE '  1. Rafraîchir votre application web (F5)';
+  RAISE NOTICE '  2. Recréer les clients si nécessaire';
+  RAISE NOTICE '  3. Réassocier les documents aux nouveaux clients';
   RAISE NOTICE '==============================================';
 END $$;
 

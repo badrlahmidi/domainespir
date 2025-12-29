@@ -33,6 +33,25 @@ const Tab: React.FC<{ title: string, count: number, active: boolean, onClick: ()
     </button>
 );
 
+const InfoField: React.FC<{ label: string; value?: string | number | string[] }> = ({ label, value }) => {
+  if (!value || (Array.isArray(value) && value.length === 0)) {
+    return (
+      <div>
+        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
+        <p className="text-gray-800 dark:text-white">-</p>
+      </div>
+    );
+  }
+  
+  const displayValue = Array.isArray(value) ? value.join(', ') : value;
+  
+  return (
+    <div>
+      <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
+      <p className="text-gray-800 dark:text-white">{displayValue}</p>
+    </div>
+  );
+};
 
 const ClientDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -43,7 +62,7 @@ const ClientDetail: React.FC = () => {
     const { deliveryNotes } = useDeliveryNotes();
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-    const [activeTab, setActiveTab] = React.useState<'orders' | 'invoices' | 'deliveryNotes' | 'notes'>('orders');
+    const [activeTab, setActiveTab] = React.useState<'orders' | 'invoices' | 'deliveryNotes'>('orders');
 
     const client = getClientById(Number(id));
 
@@ -134,24 +153,13 @@ const ClientDetail: React.FC = () => {
             </div>
         )
     }
-    
-    const ContactInfo: React.FC<{title: string, name?: string, phone?: string}> = ({title, name, phone}) => {
-        if (!name && !phone) return null;
-        return (
-            <div>
-                <p className="font-semibold text-gray-600 dark:text-gray-400">{title}</p>
-                <p className="text-gray-800 dark:text-white">{name || '-'}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">{phone || '-'}</p>
-            </div>
-        );
-    };
 
     return (
         <div className="container mx-auto space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">{client.name}</h1>
-                    <p className="text-gray-500 dark:text-gray-400">{client.type} - {client.city}</p>
+                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">{client.pvName}</h1>
+                    <p className="text-gray-500 dark:text-gray-400">{client.pvType} - {client.city || '-'}</p>
                 </div>
                 <button onClick={() => navigate('/clients/liste')} className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600">
                     Retour à la liste
@@ -164,48 +172,83 @@ const ClientDetail: React.FC = () => {
                  <StatCard title="Solde dû" value={`${outstandingBalance.toFixed(2)} MAD`} icon={ExclamationTriangleIcon} color="bg-red-500" />
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-1 bg-white dark:bg-gray-800 rounded-lg shadow p-6 h-fit">
-                    <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4 border-b pb-2">Coordonnées</h2>
-                    <div className="space-y-4 text-sm">
-                        <ContactInfo title="Contact Principal" name={client.contactPerson} phone={client.phone} />
-                        <ContactInfo title="Gérant" name={client.managerName} phone={client.managerPhone} />
-                        <ContactInfo title="Dealer" name={client.buyer1Name} phone={client.buyer1Phone} />
-                        <ContactInfo title="Acheteur 2" name={client.buyer2Name} phone={client.buyer2Phone} />
-                        <div>
-                            <p className="font-semibold text-gray-600 dark:text-gray-400">Email</p>
-                            <p className="text-gray-800 dark:text-white">{client.email || '-'}</p>
-                        </div>
-                         <div>
-                            <p className="font-semibold text-gray-600 dark:text-gray-400">Adresse</p>
-                            <p className="text-gray-800 dark:text-white">{client.address || '-'}</p>
-                        </div>
-                        <div className="mt-2">
-                            <p className="font-semibold text-gray-600 dark:text-gray-400">Notes:</p>
-                            <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-2 rounded text-gray-700 dark:text-gray-300 max-h-40 overflow-y-auto">
-                                {client.notes || 'Aucune note.'}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow">
-                    <div className="border-b border-gray-200 dark:border-gray-700 px-4">
-                        <nav className="-mb-px flex space-x-4 overflow-x-auto" aria-label="Tabs">
-                            <Tab title="Commandes" count={clientOrders.length} active={activeTab === 'orders'} onClick={() => setActiveTab('orders')} />
-                            <Tab title="Factures" count={clientInvoices.length} active={activeTab === 'invoices'} onClick={() => setActiveTab('invoices')} />
-                            <Tab title="Bons de Livraison" count={clientDeliveryNotes.length} active={activeTab === 'deliveryNotes'} onClick={() => setActiveTab('deliveryNotes')} />
-                        </nav>
-                    </div>
-                    <div className="p-0 sm:p-4">
-                        {activeTab === 'orders' && renderTable(clientOrders, 'orders')}
-                        {activeTab === 'invoices' && renderTable(clientInvoices, 'invoices')}
-                        {activeTab === 'deliveryNotes' && renderTable(clientDeliveryNotes, 'deliveryNotes')}
-                    </div>
+            {/* Section 1: Informations Point de Vente */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Point de Vente</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InfoField label="Nom PV" value={client.pvName} />
+                    <InfoField label="Type" value={client.pvType} />
+                    <InfoField label="Statut" value={client.pvStatus} />
+                    <InfoField label="Adresse" value={client.pvAddress} />
+                    <InfoField label="Quartier" value={client.pvQuarter} />
+                    <InfoField label="Ville" value={client.city} />
+                    <InfoField label="Téléphone" value={client.phone} />
                 </div>
             </div>
 
-            {client.latitude && client.longitude && apiKey &&
+            {/* Section 2: Informations Acheteur */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Acheteur</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InfoField label="Nom" value={client.buyerName} />
+                    <InfoField label="Fonction" value={client.buyerFunction} />
+                    <InfoField label="Disponibilité" value={client.buyerAvailability} />
+                </div>
+            </div>
+
+            {/* Section 3: Informations Dealer */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Dealer</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InfoField label="Nom" value={client.dealerName} />
+                    <InfoField label="Téléphone" value={client.dealerPhone} />
+                    <InfoField label="Influence" value={client.dealerInfluence} />
+                    <InfoField label="Motivation" value={client.dealerMotivation} />
+                    <InfoField label="Horaires" value={client.dealerSchedule} />
+                    <InfoField label="Contrat" value={client.dealerHasContract ? 'Oui' : 'Non'} />
+                </div>
+            </div>
+
+            {/* Section 4: Stock et Activation */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Stock et Activation</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InfoField label="Stock actuel" value={client.currentStock} />
+                    <InfoField label="Type d'activation" value={client.activationType} />
+                    <InfoField label="Grossiste" value={client.wholesalerName} />
+                    <InfoField label="Pack sélectionné" value={client.selectedPack?.packName} />
+                    {client.selectedPack && client.selectedPack.totalValue > 0 && (
+                        <InfoField label="Valeur du pack" value={`${client.selectedPack.totalValue.toFixed(2)} MAD`} />
+                    )}
+                </div>
+            </div>
+
+            {/* Section 5: Notes */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Notes</h2>
+                <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-4 rounded text-gray-700 dark:text-gray-300">
+                    {client.notes || 'Aucune note'}
+                </div>
+            </div>
+
+            {/* Section Documents */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                <div className="border-b border-gray-200 dark:border-gray-700 px-4">
+                    <nav className="-mb-px flex space-x-4 overflow-x-auto" aria-label="Tabs">
+                        <Tab title="Commandes" count={clientOrders.length} active={activeTab === 'orders'} onClick={() => setActiveTab('orders')} />
+                        <Tab title="Factures" count={clientInvoices.length} active={activeTab === 'invoices'} onClick={() => setActiveTab('invoices')} />
+                        <Tab title="Bons de Livraison" count={clientDeliveryNotes.length} active={activeTab === 'deliveryNotes'} onClick={() => setActiveTab('deliveryNotes')} />
+                    </nav>
+                </div>
+                <div className="p-0 sm:p-4">
+                    {activeTab === 'orders' && renderTable(clientOrders, 'orders')}
+                    {activeTab === 'invoices' && renderTable(clientInvoices, 'invoices')}
+                    {activeTab === 'deliveryNotes' && renderTable(clientDeliveryNotes, 'deliveryNotes')}
+                </div>
+            </div>
+
+            {/* Section Localisation */}
+            {client.latitude && client.longitude && apiKey && (
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4">Localisation</h2>
                     <div className="h-80 w-full rounded-lg overflow-hidden">
@@ -220,8 +263,7 @@ const ClientDetail: React.FC = () => {
                         </APIProvider>
                     </div>
                 </div>
-            }
-
+            )}
         </div>
     );
 };

@@ -11,6 +11,7 @@ const EditClient: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { getClientById, updateClient } = useClients();
   const { showNotification } = useNotification();
+
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,26 +50,33 @@ const EditClient: React.FC = () => {
             showNotification('Erreur lors de la récupération du client', 'error');
           }
         } else if (data) {
-          // Mapper les données de la base vers le format Client
+          // Mapper les données de la base vers le format Client (nouvelle structure)
           const client: Client = {
             id: data.id,
-            name: data.name,
-            email: data.email || undefined,
-            phone: data.phone,
-            address: data.address,
-            type: data.type,
+            pvName: data.pv_name,
+            pvType: data.pv_type,
+            pvStatus: data.pv_status,
+            pvAddress: data.pv_address,
+            pvQuarter: data.pv_quarter,
             city: data.city,
-            latitude: data.latitude,
-            longitude: data.longitude,
-            contactPerson: data.contact_person || undefined,
+            phone: data.phone,
+            buyerName: data.buyer_name || undefined,
+            buyerFunction: data.buyer_function || undefined,
+            buyerAvailability: data.buyer_availability || undefined,
+            dealerName: data.dealer_name || undefined,
+            dealerPhone: data.dealer_phone || undefined,
+            dealerInfluence: data.dealer_influence || undefined,
+            dealerMotivation: data.dealer_motivation || undefined,
+            dealerSchedule: data.dealer_schedule || undefined,
+            dealerContractInfo: data.dealer_contract_info || undefined,
+            currentStock: data.current_stock || undefined,
+            activationType: data.activation_type || undefined,
+            wholesalerName: data.wholesaler_name || undefined,
+            selectedPack: data.selected_pack || undefined,
             notes: data.notes || undefined,
             creationDate: data.creation_date,
-            managerName: data.manager_name || undefined,
-            managerPhone: data.manager_phone || undefined,
-            buyer1Name: data.buyer_1_name || undefined,
-            buyer1Phone: data.buyer_1_phone || undefined,
-            buyer2Name: data.buyer_2_name || undefined,
-            buyer2Phone: data.buyer_2_phone || undefined,
+            latitude: data.latitude,
+            longitude: data.longitude,
           };
           setClientToEdit(client);
         }
@@ -157,7 +165,7 @@ const EditClient: React.FC = () => {
       </div>
       
       <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">
-        Modifier le client : {clientToEdit.name}
+        Modifier le client : {clientToEdit.pvName}
       </h1>
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">

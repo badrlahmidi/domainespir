@@ -120,7 +120,11 @@ SET client_id = NULL
 WHERE client_id IS NOT NULL 
 AND NOT EXISTS (SELECT 1 FROM clients WHERE id = invoices.client_id);
 
-RAISE NOTICE '✅ Données orphelines nettoyées (client_id mis à NULL)';
+-- Message de confirmation du nettoyage
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Données orphelines nettoyées (client_id mis à NULL)';
+END $$;
 
 -- =====================================================
 -- ÉTAPE 3: Supprimer les anciennes contraintes si elles existent
@@ -206,7 +210,11 @@ FOREIGN KEY (client_id)
 REFERENCES clients(id) 
 ON DELETE SET NULL;
 
-RAISE NOTICE '✅ Clés étrangères créées avec succès';
+-- Message de confirmation
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Clés étrangères créées avec succès';
+END $$;
 
 -- =====================================================
 -- ÉTAPE 5: Créer des index pour améliorer les performances
@@ -217,7 +225,11 @@ CREATE INDEX IF NOT EXISTS idx_orders_client_id ON orders(client_id);
 CREATE INDEX IF NOT EXISTS idx_credit_notes_client_id ON credit_notes(client_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices(client_id);
 
-RAISE NOTICE '✅ Index créés pour optimiser les performances';
+-- Message de confirmation
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Index créés pour optimiser les performances';
+END $$;
 
 -- =====================================================
 -- ÉTAPE 6: Rafraîchir le cache du schéma Supabase
@@ -226,7 +238,11 @@ RAISE NOTICE '✅ Index créés pour optimiser les performances';
 -- Cette commande force Supabase à reconstruire son cache de schéma
 NOTIFY pgrst, 'reload schema';
 
-RAISE NOTICE '✅ Cache Supabase rafraîchi';
+-- Message de confirmation
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Cache Supabase rafraîchi';
+END $$;
 
 -- =====================================================
 -- ÉTAPE 7: Récapitulatif final

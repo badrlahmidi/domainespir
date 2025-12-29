@@ -4,18 +4,72 @@ import * as XLSX from 'xlsx';
 import { useClients, NewClient } from '../../context/ClientContext';
 import { useNotification } from '../../context/NotificationContext';
 import { DocumentArrowUpIcon } from '../../components/icons/Icons';
-import type { ClientType } from '../../types';
+import type { PVType, PVStatus } from '../../types';
 
-const normalizeType = (raw: any): ClientType => {
+const normalizePVType = (raw: any): PVType => {
   const v = String(raw || '').trim().toLowerCase();
-  if (v === 'pharmacie' || v === 'pharmacy') return 'Pharmacie 1';
-  if (v === 'pharmacie 1') return 'Pharmacie 1';
-  if (v === 'pharmacie 2') return 'Pharmacie 2';
-  if (v === 'pharmacie 3') return 'Pharmacie 3';
+  if (v === 'pharmacie' || v === 'pharmacy') return 'Pharmacie';
   if (v === 'parapharmacie') return 'Parapharmacie';
-  if (v.includes('grossiste') && v.includes('paraph')) return 'Grossiste Parapharmacie';
-  if (v.includes('grossiste')) return 'Grossiste Pharmacie';
-  return 'Divers';
+  return 'Pharmacie';
+};
+
+const normalizePVStatus = (raw: any): PVStatus => {
+  const v = String(raw || '').trim().toLowerCase();
+  if (v === 'actif') return 'Actif';
+  if (v === 'nouveau') return 'Nouveau';
+  if (v === 'dormant') return 'Dormant';
+  if (v === 'sans stock') return 'Sans stock';
+  return 'Nouveau';
+};
+
+const templateHeaders = [
+  'pv_name',
+  'pv_type',
+  'pv_status',
+  'pv_address',
+  'pv_quarter',
+  'city',
+  'phone',
+  'buyer_name',
+  'buyer_function',
+  'buyer_availability',
+  'dealer_name',
+  'dealer_phone',
+  'dealer_influence',
+  'dealer_motivation',
+  'dealer_schedule',
+  'dealer_contract_info',
+  'current_stock',
+  'activation_type',
+  'wholesaler_name',
+  'selected_pack',
+  'notes'
+];
+
+const parseClientFromRow = (row: any): Partial<NewClient> => {
+  return {
+    pvName: row.pv_name || row['Nom PV'] || row.nom,
+    pvType: normalizePVType(row.pv_type || row['Type'] || row.categorie),
+    pvStatus: normalizePVStatus(row.pv_status || row['Statut']) || 'Nouveau',
+    pvAddress: row.pv_address || row['Adresse'] || row.adresse,
+    pvQuarter: row.pv_quarter || row['Quartier'],
+    city: row.city || row['Ville'] || row.ville,
+    phone: String(row.phone || row['Téléphone'] || row.telephone || ''),
+    buyerName: row.buyer_name || row['Acheteur'] || row.contact_principal,
+    buyerFunction: row.buyer_function,
+    buyerAvailability: row.buyer_availability,
+    dealerName: row.dealer_name || row['Dealer'] || row.nom_gerant,
+    dealerPhone: String(row.dealer_phone || row.telephone_gerant || ''),
+    dealerInfluence: row.dealer_influence,
+    dealerMotivation: row.dealer_motivation,
+    dealerSchedule: row.dealer_schedule,
+    dealerContractInfo: row.dealer_contract_info,
+    currentStock: row.current_stock,
+    activationType: row.activation_type,
+    wholesalerName: row.wholesaler_name || row['Grossiste'],
+    selectedPack: row.selected_pack || row['Pack'],
+    notes: row.notes || row['Notes']
+  };
 };
 
 const ImportClients: React.FC = () => {
@@ -28,6 +82,7 @@ const ImportClients: React.FC = () => {
   const handleFileUpload = (file: File) => {
     setError(null);
     const reader = new FileReader();
+
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
@@ -36,36 +91,29 @@ const ImportClients: React.FC = () => {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json<any>(worksheet);
 
-        const requiredFields = ['nom', 'ville'];
+        const requiredFields = ['pv_name', 'city'];
         const clientsData: NewClient[] = json.map((row, index) => {
-            for(const field of requiredFields) {
-                if(row[field] === undefined || row[field] === null || String(row[field]).trim() === '') {
-                    throw new Error(`Champ obligatoire manquant '${field}' à la ligne ${index + 2}`);
-                }
-            }
-            return {
-                name: row.nom,
-                type: normalizeType(row.categorie),
-                city: row.ville,
-                phone: String(row.telephone || ''),
-                address: row.adresse || '',
-                email: row.email || '',
-                contactPerson: row.contact_principal,
-                notes: row.notes,
-                managerName: row.nom_gerant,
-                managerPhone: String(row.telephone_gerant || ''),
-                buyer1Name: row.nom_acheteur1,
-                buyer1Phone: String(row.telephone_acheteur1 || ''),
-                buyer2Name: row.nom_acheteur2,
-                buyer2Phone: String(row.telephone_acheteur2 || ''),
-            };
+          // Vérifier les champs obligatoires (avec compatibilité ancienne structure)
+          const pvName = row.pv_name || row['Nom PV'] || row.nom;
+          const city = row.city || row['Ville'] || row.ville;
+          
+          if (!pvName || String(pvName).trim() === '') {
+            throw new Error(`Champ obligatoire manquant 'pv_name' (ou 'nom') à la ligne ${index + 2}`);
+          }
+          if (!city || String(city).trim() === '') {
+            throw new Error(`Champ obligatoire manquant 'city' (ou 'ville') à la ligne ${index + 2}`);
+          }
+
+          return parseClientFromRow(row) as NewClient;
         });
+
         setImportedClients(clientsData);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Erreur lors de la lecture du fichier.');
         setImportedClients([]);
       }
     };
+
     reader.readAsArrayBuffer(file);
   };
 
@@ -98,21 +146,29 @@ const ImportClients: React.FC = () => {
   
   const downloadTemplate = () => {
     const templateData = [{
-        nom: 'Pharmacie Exemple',
-        categorie: 'Pharmacie 1',
-        ville: 'Casablanca',
-        telephone: '0522000000',
-        adresse: '123 Rue de la Liberté, Casablanca',
-        email: 'contact@pharmacie.ma',
-        contact_principal: 'Dr. Dupont',
-        nom_gerant: 'Mr. Martin',
-        telephone_gerant: '0661000000',
-        nom_acheteur1: 'Mme. Alaoui',
-        telephone_acheteur1: '0662000000',
-        nom_acheteur2: 'Mr. Bennis',
-        telephone_acheteur2: '0663000000',
-        notes: 'Informations additionnelles ici'
+      pv_name: 'Pharmacie Exemple',
+      pv_type: 'Pharmacie',
+      pv_status: 'Nouveau',
+      pv_address: '123 Rue de la Liberté',
+      pv_quarter: 'Quartier Liberté',
+      city: 'Casablanca',
+      phone: '0522000000',
+      buyer_name: 'Dr. Dupont',
+      buyer_function: 'Pharmacien titulaire',
+      buyer_availability: 'Matin 9h-12h',
+      dealer_name: 'Mr. Martin',
+      dealer_phone: '0661000000',
+      dealer_influence: 'Forte',
+      dealer_motivation: 'Intéressé par nouveaux produits',
+      dealer_schedule: '10h-17h',
+      dealer_contract_info: 'Contrat en cours',
+      current_stock: '50 boites',
+      activation_type: 'Activation standard',
+      wholesaler_name: 'Grossiste ABC',
+      selected_pack: 'Pack Premium',
+      notes: 'Informations additionnelles ici'
     }];
+
     const worksheet = XLSX.utils.json_to_sheet(templateData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
@@ -125,24 +181,32 @@ const ImportClients: React.FC = () => {
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>nom, ville</b>. Les autres colonnes sont optionnelles. La colonne <b>categorie</b> peut être "Pharmacie 1", "Pharmacie 2", "Pharmacie 3", "Parapharmacie", "Grossiste Pharmacie", "Grossiste Parapharmacie" ou sera mappée automatiquement.</p>
-        <button onClick={downloadTemplate} className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700">
-            Télécharger le modèle
+        <p className="text-gray-600 dark:text-gray-300 mb-4">
+          Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>pv_name, city</b>. 
+          Les autres colonnes sont optionnelles. La colonne <b>pv_type</b> peut être "Pharmacie" ou "Parapharmacie". 
+          La colonne <b>pv_status</b> peut être "Nouveau", "Actif", "Dormant" ou "Sans stock".
+        </p>
+        <button 
+          onClick={downloadTemplate}
+          className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700"
+        >
+          Télécharger le modèle
         </button>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-4">Étape 2: Charger votre fichier</h2>
         <div 
-            onDrop={onDrop}
-            onDragOver={onDragOver}
-            className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 text-center cursor-pointer hover:border-green-500"
-            onClick={() => document.getElementById('file-upload')?.click()}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
+          className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 text-center cursor-pointer hover:border-green-500"
+          onClick={() => document.getElementById('file-upload')?.click()}
         >
           <DocumentArrowUpIcon className="h-12 w-12 mx-auto text-gray-400" />
           <p className="mt-2 text-gray-600 dark:text-gray-300">Glissez-déposez votre fichier ici, ou cliquez pour sélectionner un fichier.</p>
           <input type="file" id="file-upload" className="hidden" accept=".xlsx, .xls" onChange={onFileChange} />
         </div>
+
         {error && <p className="mt-4 text-red-500 text-center">{error}</p>}
       </div>
 
@@ -153,26 +217,29 @@ const ImportClients: React.FC = () => {
             <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
               <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                 <tr>
-                  <th className="px-4 py-2">Nom</th>
-                  <th className="px-4 py-2">Adresse</th>
-                  <th className="px-4 py-2">Ville</th>
+                  <th className="px-4 py-2">Nom PV</th>
                   <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Gérant</th>
+                  <th className="px-4 py-2">Statut</th>
+                  <th className="px-4 py-2">Ville</th>
+                  <th className="px-4 py-2">Acheteur</th>
+                  <th className="px-4 py-2">Dealer</th>
                 </tr>
               </thead>
               <tbody>
                 {importedClients.map((client, index) => (
                   <tr key={index} className="border-b dark:border-gray-700">
-                    <td className="px-4 py-2">{client.name}</td>
-                    <td className="px-4 py-2">{client.address}</td>
+                    <td className="px-4 py-2">{client.pvName}</td>
+                    <td className="px-4 py-2">{client.pvType}</td>
+                    <td className="px-4 py-2">{client.pvStatus}</td>
                     <td className="px-4 py-2">{client.city}</td>
-                    <td className="px-4 py-2">{client.type}</td>
-                    <td className="px-4 py-2">{client.managerName}</td>
+                    <td className="px-4 py-2">{client.buyerName || '-'}</td>
+                    <td className="px-4 py-2">{client.dealerName || '-'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
           <div className="mt-6 flex justify-end">
             <button
               onClick={handleImportConfirm}

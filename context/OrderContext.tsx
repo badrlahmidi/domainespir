@@ -46,7 +46,46 @@ const mapRawDataToOrder = (o: any): Order | null => {
   return {
     id: o.id,
     date: o.date,
-    client: { ...o.client, contactPerson: o.client.contact_person, creationDate: o.client.creation_date },
+    // MAPPING COMPLET CLIENT DB -> APP
+    client: {
+        id: o.client.id,
+        creationDate: o.client.creation_date,
+        updatedAt: o.client.updated_at || undefined,
+        originVisitId: o.client.origin_visit_id || undefined,
+
+        pvName: o.client.pv_name,
+        pvType: o.client.pv_type,
+        pvStatus: o.client.pv_status,
+        pvAddress: o.client.pv_address || undefined,
+        pvQuarter: o.client.pv_quarter || undefined,
+        city: o.client.city || undefined,
+        phone: o.client.phone || undefined,
+
+        managerName: o.client.manager_name || undefined,
+        managerPhone: o.client.manager_phone || undefined,
+
+        buyerName: o.client.buyer_name || undefined,
+        buyerFunction: o.client.buyer_function || undefined,
+        buyerAvailability: o.client.buyer_availability || undefined,
+        buyerPresent: o.client.buyer_present || false,
+
+        dealerName: o.client.dealer_name || undefined,
+        dealerPhone: o.client.dealer_phone || undefined,
+        dealerInfluence: o.client.dealer_influence || undefined,
+        dealerMotivation: o.client.dealer_motivation || undefined,
+        dealerHasContract: o.client.dealer_has_contract || false,
+        dealerSchedule: o.client.dealer_schedule || [],
+
+        currentStock: o.client.current_stock,
+        photoTaken: o.client.photo_taken || false,
+        activationType: o.client.activation_type || undefined,
+        wholesalerName: o.client.wholesaler_name || undefined,
+        selectedPack: o.client.selected_pack || undefined,
+
+        notes: o.client.notes || undefined,
+        latitude: o.client.latitude || undefined,
+        longitude: o.client.longitude || undefined,
+    },
     subtotal: o.subtotal,
     taxTotal: o.tax_total,
     total: o.total,

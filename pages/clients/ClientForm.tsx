@@ -43,7 +43,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
       activationType: '',
       wholesalerName: '',
       selectedPack: undefined,
-      notes: '',
+      notes: ''0'
     }
   );
 
@@ -360,17 +360,21 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label htmlFor="currentStock" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Stock actuel
+              Stock actuel <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
+            <select
               name="currentStock"
               id="currentStock"
-              value={client.currentStock || ''}
+              value={client.currentStock}
               onChange={handleChange}
-              placeholder="Ex: 50 boites"
+              required
               className="block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-lime-500"
-            />
+            >
+              <option value="0">0 (Aucun stock)</option>
+              <option value="1-5">1-5 unités</option>
+              <option value="5-10">5-10 unités</option>
+              <option value="10+">10+ unités</option>
+            </select>/>
           </div>
 
           <div>

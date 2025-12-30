@@ -114,9 +114,44 @@ export interface CartItem extends Product {
 
 export type OrderStatus = 'En attente' | 'Validée' | 'Livré' | 'Facturé' | 'Annulée';
 
-// Types pour les notes de commande
-export type PaymentMethod = 'Espèces' | 'Virement' | 'Chèque' | 'Chèque contre espèces';
+// =====================================================
+// SYSTÈME DE PAIEMENT AMÉLIORÉ
+// =====================================================
 
+// ✨ NOUVEAU: Mode de paiement avec Traite
+export type PaymentMethod = 'Espèces' | 'Virement' | 'Chèque' | 'Traite' | 'Chèque contre espèces';
+
+// ✨ NOUVEAU: Statut d'une échéance
+export type PaymentScheduleStatus = 'En attente' | 'Encaissé' | 'Rejeté' | 'Annulé';
+
+// ✨ NOUVEAU: Interface pour les échéances de paiement (chèques et traites)
+export interface PaymentSchedule {
+  id: string;
+  invoiceId: string;
+  dueDate: string; // Date d'échéance
+  amount: number; // Montant de l'échéance
+  method: 'Chèque' | 'Traite'; // Méthode de paiement
+  status: PaymentScheduleStatus;
+  
+  // Informations du chèque/traite
+  checkNumber?: string; // Numéro de chèque ou traite
+  bankName?: string; // Nom de la banque
+  accountNumber?: string; // Numéro de compte (optionnel)
+  
+  // Notes et observations
+  notes?: string; // Notes importantes sur l'échéance
+  
+  // Suivi
+  encashmentDate?: string; // Date effective d'encaissement
+  rejectionReason?: string; // Raison du rejet si applicable
+  
+  // Métadonnées
+  createdAt: string;
+  updatedAt?: string;
+  createdBy?: string; // Utilisateur qui a créé l'échéance
+}
+
+// Types pour les notes de commande
 export interface OrderNote {
   paymentMethods: PaymentMethod[];
   desiredDeliveryDate?: string;
@@ -166,13 +201,29 @@ export interface DeliveryNote {
 
 export type InvoiceStatus = 'Impayée' | 'Payée partiellement' | 'Payée';
 
+// ✨ AMÉLIORÉ: Interface Payment avec support des échéances
 export interface Payment {
   id: number;
   date: string;
   amount: number;
-  method: string;
+  method: PaymentMethod; // Utilise le nouveau type PaymentMethod
+  
+  // Informations supplémentaires pour chèques et traites
+  checkNumber?: string; // Numéro de chèque ou traite
+  bankName?: string; // Nom de la banque
+  accountNumber?: string; // Numéro de compte (optionnel)
+  
+  // Lien avec l'échéancier
+  scheduleId?: string; // ID de l'échéance associée si applicable
+  
+  // Notes
+  notes?: string; // Notes sur le paiement
+  
+  // Métadonnées
+  createdBy?: string; // Utilisateur qui a enregistré le paiement
 }
 
+// ✨ AMÉLIORÉ: Interface Invoice avec échéancier
 export interface Invoice {
   id: string;
   orderIds: string[];
@@ -185,6 +236,7 @@ export interface Invoice {
   total: number;
   status: InvoiceStatus;
   payments: Payment[];
+  paymentSchedules?: PaymentSchedule[]; // ✨ NOUVEAU: Échéancier de paiement
   deliveryNoteId?: string;
 }
 

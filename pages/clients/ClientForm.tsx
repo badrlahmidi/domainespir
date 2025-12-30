@@ -43,8 +43,8 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
       activationType: '',
       wholesalerName: '',
       selectedPack: undefined,
-      notes: ''0'
-    }
+        currentStock: '0',
+            notes: ''}
   );
 
   useEffect(() => {

@@ -1,7 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import type { Client } from '../../types';
-import { XMarkIcon } from '../../components/icons/Icons';
+import { XMarkIcon, MagnifyingGlassIcon } from '../../components/icons/Icons';
 
 interface ClientSearchModalProps {
   isOpen: boolean;
@@ -12,78 +11,62 @@ interface ClientSearchModalProps {
 
 const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, clients, onSelectClient }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const navigate = useNavigate();
 
-  const filteredClients = useMemo(() => {
-    if (!searchTerm) {
-      return clients;
-    }
-    return clients.filter(client =>
-      client.pvName.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [clients, searchTerm]);
-
-  const handleAddNewClient = () => {
-    onClose();
-    navigate('/clients/ajouter');
-  }
+  const filteredClients = clients.filter(client => 
+    client.pvName.toLowerCase().includes(searchTerm.toLowerCase()) || // ✨ pvName
+    (client.city || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (client.managerName || '').toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-start pt-16" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg m-4 flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="p-4 border-b dark:border-gray-700">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-bold text-gray-800 dark:text-white">Sélectionner un client</h3>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-white" aria-label="Fermer">
-                <XMarkIcon className="h-6 w-6" />
-            </button>
-          </div>
-          <input
-            type="text"
-            placeholder="Rechercher par nom..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="mt-2 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
-            autoFocus
-          />
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
+          <h2 className="text-xl font-bold dark:text-white">Sélectionner un Client</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-6 w-6" /></button>
         </div>
-        <ul className="max-h-96 overflow-y-auto">
+
+        <div className="p-4">
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Rechercher par nom de PV, ville ou gérant..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-lime-500"
+            />
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-2">
           {filteredClients.length > 0 ? (
-            filteredClients.map(client => (
-              <li key={client.id} className="border-b border-gray-200 dark:border-gray-700 last:border-b-0">
+            <div className="grid grid-cols-1 gap-1">
+              {filteredClients.map(client => (
                 <button
-                  onClick={() => {
-                    onSelectClient(client);
-                    onClose();
-                  }}
-                  className="w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-150"
+                  key={client.id}
+                  onClick={() => { onSelectClient(client); onClose(); }}
+                  className="w-full text-left p-4 hover:bg-lime-50 dark:hover:bg-lime-900/20 rounded-lg border border-transparent hover:border-lime-200 transition group"
                 >
-                  <p className="font-semibold text-gray-800 dark:text-white">{client.pvName}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{client.city} - {client.pvNamclient.pvTypee}</p>
+                  <div className="flex justify-between">
+                    <span className="font-bold text-gray-900 dark:text-white group-hover:text-lime-600">
+                      {client.pvName} {/* ✨ Correction pvName */}
+                    </span>
+                    <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-gray-500">
+                      {client.pvType}
+                    </span>
+                  </div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    {client.city} • {client.managerName || 'Gérant non défini'}
+                  </div>
                 </button>
-              </li>
-            ))
+              ))}
+            </div>
           ) : (
-            <li className="p-4 text-center text-gray-500">Aucun client trouvé.</li>
+            <div className="p-8 text-center text-gray-500 italic">Aucun client trouvé.</div>
           )}
-        </ul>
-        <div className="p-4 border-t dark:border-gray-700 flex justify-end gap-2">
-            <button
-                type="button"
-                onClick={onClose}
-                className="py-2 px-4 rounded-lg font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500"
-            >
-                Fermer
-            </button>
-             <button
-                type="button"
-                onClick={handleAddNewClient}
-                className="py-2 px-4 rounded-lg font-semibold bg-green-600 text-white hover:bg-green-700"
-            >
-                Nouveau Client
-            </button>
         </div>
       </div>
     </div>

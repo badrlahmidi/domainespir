@@ -50,7 +50,7 @@ const POS: React.FC = () => {
 
     return clients.filter(client => {
       const inAssignedCity = hasCityAssignment ? assignedCities.includes(client.city.toLowerCase().trim()) : false;
-      const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.type) : false;
+      const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.pvType) : false;
 
       if (hasCityAssignment && hasTypeAssignment) {
         return inAssignedCity && inAssignedType;

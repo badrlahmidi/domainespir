@@ -19,7 +19,7 @@ const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, 
       return clients;
     }
     return clients.filter(client =>
-      client.name.toLowerCase().includes(searchTerm.toLowerCase())
+      client.pvName.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [clients, searchTerm]);
 
@@ -60,8 +60,8 @@ const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, 
                   }}
                   className="w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-150"
                 >
-                  <p className="font-semibold text-gray-800 dark:text-white">{client.name}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{client.city} - {client.type}</p>
+                  <p className="font-semibold text-gray-800 dark:text-white">{client.pvName}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{client.city} - {client.pvNamclient.pvTypee}</p>
                 </button>
               </li>
             ))

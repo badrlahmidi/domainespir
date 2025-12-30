@@ -31,7 +31,14 @@ export interface Product {
 // NOUVELLE INTERFACE CLIENT (alignée avec MedicalVisit)
 // =====================================================
 
-export type PVType = 'Pharmacie' | 'Parapharmacie';
+// ✨ NOUVEAU: Types PV étendus
+export type PVType = 
+  | 'Pharmacie' 
+  | 'Parapharmacie' 
+  | 'Grossiste Pharmacie' 
+  | 'Grossiste Parapharmacie' 
+  | 'Divers';
+
 export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
 export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
 export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';

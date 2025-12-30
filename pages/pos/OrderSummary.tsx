@@ -79,7 +79,7 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Client</label>
           <div className="mt-1 p-3 border border-gray-300 dark:border-gray-600 rounded-lg flex justify-between items-center">
             <div className="truncate">
-              {selectedClient ? (<><p className="font-bold text-gray-900 dark:text-white truncate">{selectedClient.name}</p><p className="text-xs text-gray-500 dark:text-gray-400 truncate">{selectedClient.city}</p></>) : (<p className="text-gray-500">Aucun client</p>)}
+              {selectedClient ? (<><p className="font-bold text-gray-900 dark:text-white truncate">{selectedClient.pvName}</p><p className="text-xs text-gray-500 dark:text-gray-400 truncate">{selectedClient.city}</p></>) : (<p className="text-gray-500">Aucun client</p>)}
             </div>
             <button onClick={onClientChangeClick} className="ml-2 flex-shrink-0 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-500 font-semibold py-1 px-3 rounded-lg text-sm">Changer</button>
           </div>

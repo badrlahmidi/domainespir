@@ -127,16 +127,7 @@ const POS: React.FC = () => {
         <div className="lg:w-3/4 bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold text-gray-800 dark:text-white">Produits</h2>
-            {/* ✨ Bouton Notes restauré dans l'interface principale */}
-            <button 
-              onClick={() => setIsNoteModalOpen(true)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition ${
-                orderNote ? 'bg-lime-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200'
-              }`}
-            >
-              <DocumentTextIcon className="h-5 w-5" />
-              {orderNote ? 'Note ajoutée' : 'Ajouter une note'}
-            </button>
+            
           </div>
           
           <div className="flex flex-col sm:flex-row gap-4 mb-4">

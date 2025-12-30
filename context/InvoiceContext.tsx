@@ -38,10 +38,45 @@ const mapDbInvoiceToApp = (inv: any, linkedOrders: Order[], firstDeliveryNoteId?
         deliveryNoteId: firstDeliveryNoteId || linkedOrders[0]?.deliveryNoteId,
         date: inv.date,
         dueDate: inv.due_date,
+        // MAPPING COMPLET CLIENT DB -> APP
         client: {
-            ...inv.client,
-            contactPerson: inv.client.contact_person,
+            id: inv.client.id,
             creationDate: inv.client.creation_date,
+            updatedAt: inv.client.updated_at || undefined,
+            originVisitId: inv.client.origin_visit_id || undefined,
+
+            pvName: inv.client.pv_name,
+            pvType: inv.client.pv_type,
+            pvStatus: inv.client.pv_status,
+            pvAddress: inv.client.pv_address || undefined,
+            pvQuarter: inv.client.pv_quarter || undefined,
+            city: inv.client.city || undefined,
+            phone: inv.client.phone || undefined,
+
+            managerName: inv.client.manager_name || undefined,
+            managerPhone: inv.client.manager_phone || undefined,
+
+            buyerName: inv.client.buyer_name || undefined,
+            buyerFunction: inv.client.buyer_function || undefined,
+            buyerAvailability: inv.client.buyer_availability || undefined,
+            buyerPresent: inv.client.buyer_present || false,
+
+            dealerName: inv.client.dealer_name || undefined,
+            dealerPhone: inv.client.dealer_phone || undefined,
+            dealerInfluence: inv.client.dealer_influence || undefined,
+            dealerMotivation: inv.client.dealer_motivation || undefined,
+            dealerHasContract: inv.client.dealer_has_contract || false,
+            dealerSchedule: inv.client.dealer_schedule || [],
+
+            currentStock: inv.client.current_stock,
+            photoTaken: inv.client.photo_taken || false,
+            activationType: inv.client.activation_type || undefined,
+            wholesalerName: inv.client.wholesaler_name || undefined,
+            selectedPack: inv.client.selected_pack || undefined,
+
+            notes: inv.client.notes || undefined,
+            latitude: inv.client.latitude || undefined,
+            longitude: inv.client.longitude || undefined,
         },
         items: Array.from(itemMap.values()),
         subtotal: inv.subtotal,
@@ -117,8 +152,6 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         return;
     }
 
-    // --- DEBUT DE LA MODIFICATION ---
-
     // 1. Récupérer tous les avoirs liés aux commandes à facturer
     const orderIds = ordersToInvoice.map(o => o.id);
     const { data: creditNotesData } = await supabase
@@ -146,8 +179,6 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
     const finalSubtotal = orderTotals.subtotal - creditNoteTotals.subtotal;
     const finalTaxTotal = orderTotals.taxTotal - creditNoteTotals.taxTotal;
     const finalTotal = orderTotals.total - creditNoteTotals.total;
-
-    // --- FIN DE LA MODIFICATION ---
     
     let firstDeliveryNoteId: string | undefined = undefined;
     ordersToInvoice.forEach(order => {

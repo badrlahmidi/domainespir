@@ -68,6 +68,10 @@ export interface Client {
   pvQuarter?: string;
   city?: string;
   phone?: string;
+
+    // Gérant Information
+  managerName?: string;
+  managerPhone?: string;
   
   // Acheteur Information (identique à MedicalVisit)
   buyerName?: string;
@@ -229,6 +233,10 @@ export interface MedicalVisit {
   city?: string; // Ville
   address?: string; // Adresse complète
   phone?: string; // Téléphone
+
+    // Gérant Information
+  manager_name?: string;
+  manager_phone?: string;
   buyer_name?: string;
   buyer_function?: string;
   buyer_present?: boolean;

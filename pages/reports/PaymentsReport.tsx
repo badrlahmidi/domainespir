@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -70,7 +70,7 @@ const PaymentsReport: React.FC = () => {
                             {reportData.map(invoice => (
                                 <tr key={invoice.id} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
                                     <td className="px-6 py-4 font-bold text-orange-600">{invoice.id}</td>
-                                    <td className="px-6 py-4">{invoice.client.name}</td>
+                                    <td className="px-6 py-4">{invoice.client.pvName}</td>
                                     <td className="px-6 py-4 font-medium">{invoice.dueDate}</td>
                                     <td className="px-6 py-4">{invoice.total.toFixed(2)} MAD</td>
                                     <td className="px-6 py-4 text-lime-600">{invoice.totalPaid.toFixed(2)} MAD</td>

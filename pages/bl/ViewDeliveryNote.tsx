@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
 import { useOrders } from '../../context/OrderContext';
@@ -40,7 +40,7 @@ const ViewDeliveryNote: React.FC = () => {
         doc.text("CLIENT", 14, 50);
         doc.setTextColor(40);
         doc.setFontSize(12).setFont(undefined, 'bold');
-        doc.text(deliveryNote.client.name, 14, 56);
+        doc.text(deliveryNote.client.pvName, 14, 56);
         doc.setFontSize(10).setFont(undefined, 'normal');
         doc.text(`Ville: ${deliveryNote.client.city}`, 14, 61);
 

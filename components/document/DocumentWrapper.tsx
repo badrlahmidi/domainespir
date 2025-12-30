@@ -66,7 +66,7 @@ const DocumentWrapper: React.FC<DocumentWrapperProps> = ({
                 <section className="my-8">
                     <div className="w-1/2">
                         <h3 className="text-sm font-semibold uppercase text-gray-500" style={{ color: accentColor }}>Client</h3>
-                        <p className="font-bold text-lg text-gray-800 dark:text-white">{client.name}</p>
+                        <p className="font-bold text-lg text-gray-800 dark:text-white">{client.pvName}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-300">Ville: {client.city}</p>
                     </div>
                 </section>

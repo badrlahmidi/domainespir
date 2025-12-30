@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useAuth } from '../../context/AuthContext';
@@ -33,7 +33,7 @@ const InvoiceList: React.FC = () => {
               });
           })
           .filter(invoice => statusFilter === 'all' || invoice.status === statusFilter)
-          .filter(invoice => clientFilter === '' || invoice.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
+          .filter(invoice => clientFilter === '' || invoice.client.pvName.toLowerCase().includes(clientFilter.toLowerCase()))
           .filter(invoice => idFilter === '' || invoice.id.toLowerCase().includes(idFilter.toLowerCase()))
           .filter(invoice => dateFilter.start === '' || invoice.date >= dateFilter.start)
           .filter(invoice => dateFilter.end === '' || invoice.date <= dateFilter.end)
@@ -115,7 +115,7 @@ const InvoiceList: React.FC = () => {
                           return (
                           <tr key={invoice.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
                             <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400">{invoice.id}</td>
-                            <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{invoice.client.name}</td>
+                            <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{invoice.client.pvName}</td>
                             <td className="px-6 py-4">{invoice.date}</td>
                             <td className="px-6 py-4">{invoice.dueDate}</td>
                             <td className="px-6 py-4 font-semibold">{invoice.total.toFixed(2)} MAD</td>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreditNotes } from '../../context/CreditNoteContext';
 import type { CreditNote, CreditNoteStatus } from '../../types';
@@ -50,7 +50,7 @@ const CreditNoteList: React.FC = () => {
                                         <td className="px-6 py-4 font-bold text-yellow-600 dark:text-yellow-400">{cn.id}</td>
                                         <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{cn.orderId}</td>
                                         <td className="px-6 py-4">{cn.date}</td>
-                                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{cn.client.name}</td>
+                                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{cn.client.pvName}</td>
                                         <td className="px-6 py-4 font-semibold">{cn.total.toFixed(2)} MAD</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(cn.status)}`}>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+﻿import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDeliveryNotes } from '../../context/DeliveryNoteContext';
 import { useInvoices } from '../../context/InvoiceContext';
@@ -32,7 +32,7 @@ const DeliveryNoteList: React.FC = () => {
 
     const filteredDeliveryNotes = useMemo(() => {
         return deliveryNotesWithOrders
-            .filter(dn => clientFilter === '' || dn.client.name.toLowerCase().includes(clientFilter.toLowerCase()))
+            .filter(dn => clientFilter === '' || dn.client.pvName.toLowerCase().includes(clientFilter.toLowerCase()))
             .filter(dn => blIdFilter === '' || dn.id.toLowerCase().includes(blIdFilter.toLowerCase()))
             .filter(dn => dateFilter.start === '' || dn.date >= dateFilter.start)
             .filter(dn => dateFilter.end === '' || dn.date <= dateFilter.end)
@@ -166,7 +166,7 @@ const DeliveryNoteList: React.FC = () => {
                                         <td className="px-6 py-4 font-bold text-purple-600 dark:text-purple-400">{dn.id}</td>
                                         <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{dn.orderId}</td>
                                         <td className="px-6 py-4">{dn.date}</td>
-                                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{dn.client.name}</td>
+                                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{dn.client.pvName}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${order?.status === 'Facturé' ? 'bg-lime-100 text-lime-800' : 'bg-blue-100 text-blue-800'}`}>
                                                 {order?.status}

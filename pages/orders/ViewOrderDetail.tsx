@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useOrders } from '../../context/OrderContext';
 import { ArrowUturnLeftIcon, PencilSquareIcon, PrinterIcon, CheckIcon, DocumentTextIcon, CreditCardIcon } from '../../components/icons/Icons';
@@ -99,7 +99,7 @@ const ViewOrderDetail: React.FC = () => {
         doc.text("CLIENT", 14, 50);
         doc.setTextColor(40);
         doc.setFontSize(12).setFont(undefined, 'bold');
-        doc.text(order.client.name, 14, 56);
+        doc.text(order.client.pvName, 14, 56);
         doc.setFontSize(10).setFont(undefined, 'normal');
         doc.text(`Ville: ${order.client.city}`, 14, 61);
 

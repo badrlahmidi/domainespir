@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useOrders } from '../../context/OrderContext';
@@ -78,7 +78,7 @@ const ViewInvoice: React.FC = () => {
         doc.text("CLIENT", 14, 50);
         doc.setTextColor(40);
         doc.setFontSize(12).setFont(undefined, 'bold');
-        doc.text(invoice.client.name, 14, 56);
+        doc.text(invoice.client.pvName, 14, 56);
         doc.setFontSize(10).setFont(undefined, 'normal');
         doc.text(`ICE: -`, 14, 61);
         doc.text(`Ville: ${invoice.client.city}`, 14, 66);

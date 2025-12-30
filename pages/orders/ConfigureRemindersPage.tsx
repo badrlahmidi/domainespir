@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOrders } from '../../context/OrderContext';
 import { useFollowUp } from '../../context/FollowUpContext';
@@ -77,7 +77,7 @@ const ConfigureRemindersPage: React.FC = () => {
                     if (reminderState?.enabled) {
                         followUpData.push({
                             clientId: order.client.id,
-                            clientName: order.client.name,
+                            clientName: order.client.pvName,
                             productId: item.id,
                             productName: item.name,
                             salesperson: order.salesperson,
@@ -152,7 +152,7 @@ const ConfigureRemindersPage: React.FC = () => {
                     {orders.map(order => (
                         <div key={order.id}>
                             <h2 className="text-lg font-bold text-lime-600 dark:text-lime-400 mb-2 pb-2 border-b-2 border-lime-200 dark:border-lime-700">
-                                Commande {order.id} - {order.client.name}
+                                Commande {order.id} - {order.client.pvName}
                             </h2>
                             <div className="space-y-3">
                                 {order.items.map(item => (

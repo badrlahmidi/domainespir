@@ -1,4 +1,4 @@
-
+﻿
 import React, { useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useOrders } from '../../context/OrderContext';
@@ -77,7 +77,7 @@ const CommercialDashboard: React.FC = () => {
                                     <Link to={`/commandes/consulter/${order.id}`} className="block hover:bg-gray-100 dark:hover:bg-gray-600 p-2 rounded-md">
                                         <div className="flex justify-between items-center">
                                             <div>
-                                                <span className="font-semibold text-gray-800 dark:text-white">{order.client.name}</span>
+                                                <span className="font-semibold text-gray-800 dark:text-white">{order.client.pvName}</span>
                                                 <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">({order.date})</span>
                                             </div>
                                             <span className="font-bold text-lime-600">{order.total.toFixed(2)} MAD</span>

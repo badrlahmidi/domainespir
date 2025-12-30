@@ -36,7 +36,7 @@ const ClientHistoryPanel: React.FC<ClientHistoryPanelProps> = ({ selectedClient 
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col h-full">
       <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4 flex items-center gap-2 truncate">
          <ShoppingCartIcon className="h-6 w-6 text-gray-400 flex-shrink-0" />
-         <span className="truncate">Historique de {selectedClient.name}</span>
+         <span className="truncate">Historique de {selectedclient.pvName}</span>
       </h2>
       <div className="flex-grow overflow-y-auto -mr-4 pr-4">
         {clientOrders.length === 0 ? (

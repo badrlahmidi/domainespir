@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useClients } from '../../context/ClientContext';
 import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow, useMap } from '@vis.gl/react-google-maps';
 import { MarkerClusterer } from '@googlemaps/markerclusterer';
@@ -99,7 +99,7 @@ const Markers: React.FC<{ clients: Client[] }> = ({ clients }) => {
                     onCloseClick={() => setSelectedClient(null)}
                 >
                     <div className="p-2">
-                        <h3 className="font-bold text-lg text-gray-800">{selectedClient.name}</h3>
+                        <h3 className="font-bold text-lg text-gray-800">{selectedclient.pvName}</h3>
                         <p className="text-sm text-gray-600">{selectedClient.type}</p>
                         <Link to={`/clients/details/${selectedClient.id}`} className="text-sm text-lime-600 hover:underline mt-2 inline-block">
                             Voir les détails

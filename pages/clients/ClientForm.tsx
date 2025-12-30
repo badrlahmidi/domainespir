@@ -8,7 +8,15 @@ interface ClientFormProps {
   isSubmitting?: boolean;
 }
 
-const pvTypes: PVType[] = ['Pharmacie', 'Parapharmacie'];
+// ✨ MISE À JOUR: Ajout des nouveaux types PV
+const pvTypes: PVType[] = [
+  'Pharmacie',
+  'Parapharmacie',
+  'Grossiste Pharmacie',
+  'Grossiste Parapharmacie',
+  'Divers'
+];
+
 const pvStatuses: PVStatus[] = ['Nouveau', 'Actif', 'Dormant', 'Sans stock'];
 
 const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmitting }) => {
@@ -307,8 +315,7 @@ const ClientForm: React.FC<ClientFormProps> = ({ onSubmit, initialData, isSubmit
               value={client.dealerSchedule || ''}
               onChange={handleChange}
               placeholder="Ex: 10h-17h"
-              className="block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus
-              focus:ring-2 focus:ring-lime-500 focus:border-lime-500"
+              className="block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-lime-500"
             />
           </div>
 

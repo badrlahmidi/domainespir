@@ -31,7 +31,7 @@ const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({ results, clos
                 {clients.length > 0 && (
                     <div className="p-2">
                         <h3 className="text-xs font-semibold text-gray-400 uppercase px-3 pt-2">Clients</h3>
-                        <ul>{clients.map(c => <li key={c.id}><button onClick={() => handleNavigate(`/clients/details/${c.id}`)} className="w-full text-left flex items-center gap-3 p-3 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"><UsersIcon className="h-5 w-5 text-gray-500"/><span className="text-gray-800 dark:text-gray-200">{c.name}</span></button></li>)}</ul>
+                        <ul>{clients.map(c => <li key={c.id}><button onClick={() => handleNavigate(`/clients/details/${c.id}`)} className="w-full text-left flex items-center gap-3 p-3 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"><UsersIcon className="h-5 w-5 text-gray-500"/><span className="text-gray-800 dark:text-gray-200">{c.pvName}</span></button></li>)}</ul>
                     </div>
                 )}
                 {products.length > 0 && (
@@ -43,7 +43,7 @@ const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({ results, clos
                  {orders.length > 0 && (
                      <div className="p-2">
                         <h3 className="text-xs font-semibold text-gray-400 uppercase px-3 pt-2">Commandes</h3>
-                        <ul>{orders.map(o => <li key={o.id}><button onClick={() => handleNavigate(`/commandes/consulter/${o.id}`)} className="w-full text-left flex items-center gap-3 p-3 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"><ShoppingCartIcon className="h-5 w-5 text-gray-500"/><span className="text-gray-800 dark:text-gray-200">Commande {o.id} - {o.client.name}</span></button></li>)}</ul>
+                        <ul>{orders.map(o => <li key={o.id}><button onClick={() => handleNavigate(`/commandes/consulter/${o.id}`)} className="w-full text-left flex items-center gap-3 p-3 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"><ShoppingCartIcon className="h-5 w-5 text-gray-500"/><span className="text-gray-800 dark:text-gray-200">Commande {o.id} - {o.client.pvName}</span></button></li>)}</ul>
                     </div>
                 )}
                 {!hasResults && (

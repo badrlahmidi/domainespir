@@ -20,7 +20,46 @@ const mapDbCreditNoteToApp = (cn: any): CreditNote => ({
     id: cn.id,
     orderId: cn.order_id,
     date: cn.date,
-    client: { ...cn.client, contactPerson: cn.client.contact_person, creationDate: cn.client.creation_date },
+    // MAPPING COMPLET CLIENT DB -> APP
+    client: {
+        id: cn.client.id,
+        creationDate: cn.client.creation_date,
+        updatedAt: cn.client.updated_at || undefined,
+        originVisitId: cn.client.origin_visit_id || undefined,
+
+        pvName: cn.client.pv_name,
+        pvType: cn.client.pv_type,
+        pvStatus: cn.client.pv_status,
+        pvAddress: cn.client.pv_address || undefined,
+        pvQuarter: cn.client.pv_quarter || undefined,
+        city: cn.client.city || undefined,
+        phone: cn.client.phone || undefined,
+
+        managerName: cn.client.manager_name || undefined,
+        managerPhone: cn.client.manager_phone || undefined,
+
+        buyerName: cn.client.buyer_name || undefined,
+        buyerFunction: cn.client.buyer_function || undefined,
+        buyerAvailability: cn.client.buyer_availability || undefined,
+        buyerPresent: cn.client.buyer_present || false,
+
+        dealerName: cn.client.dealer_name || undefined,
+        dealerPhone: cn.client.dealer_phone || undefined,
+        dealerInfluence: cn.client.dealer_influence || undefined,
+        dealerMotivation: cn.client.dealer_motivation || undefined,
+        dealerHasContract: cn.client.dealer_has_contract || false,
+        dealerSchedule: cn.client.dealer_schedule || [],
+
+        currentStock: cn.client.current_stock,
+        photoTaken: cn.client.photo_taken || false,
+        activationType: cn.client.activation_type || undefined,
+        wholesalerName: cn.client.wholesaler_name || undefined,
+        selectedPack: cn.client.selected_pack || undefined,
+
+        notes: cn.client.notes || undefined,
+        latitude: cn.client.latitude || undefined,
+        longitude: cn.client.longitude || undefined,
+    },
     items: (cn.items || []) as CartItem[],
     subtotal: cn.subtotal,
     taxTotal: cn.tax_total,

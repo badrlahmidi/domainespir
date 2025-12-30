@@ -6,75 +6,11 @@ import VisitForm from './components/VisitForm';
 import { MedicalVisit } from '../../types';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
-// Fonction pour mapper les données de la base (snake_case) vers le formulaire (camelCase)
-const mapDatabaseToForm = (dbData: any): Partial<MedicalVisit> => {
-  return {
-    pvName: dbData.pv_name || '',
-    pvType: dbData.pv_type || 'Pharmacie',
-    pvStatus: dbData.pv_status || 'Nouveau',
-    pvAddress: dbData.pv_address || dbData.address || '',
-    pvQuarter: dbData.pv_quarter || '',
-    city: dbData.city || '',
-    phone: dbData.phone || '',
-    buyerName: dbData.buyer_name || '',
-    buyerFunction: dbData.buyer_function || '',
-    buyerAvailability: dbData.buyer_availability || 'Immédiate',
-    buyerPresent: dbData.buyer_present || false,
-    dealerName: dbData.dealer_name || '',
-    dealerPhone: dbData.dealer_phone || '',
-    dealerInfluence: dbData.dealer_influence || 'Moyenne',
-    dealerMotivation: dbData.dealer_motivation || 'Tiède',
-    dealerHasContract: dbData.dealer_has_contract || false,
-    dealerSchedule: dbData.dealer_schedule || [],
-    currentStock: dbData.current_stock || '0',
-    photoTaken: dbData.photo_taken || false,
-    activationType: dbData.activation_type || undefined,
-    wholesalerName: dbData.wholesaler_name || '',
-    selectedPack: dbData.selected_pack || undefined,
-    notes: dbData.notes || ''
-  };
-};
-
-// Fonction pour mapper le formulaire (camelCase) vers la base (snake_case)
-const mapFormToDatabase = (formData: Partial<MedicalVisit>) => {
-  const data: any = {};
-  
-  if (formData.pvName) data.pv_name = formData.pvName;
-  if (formData.pvType) data.pv_type = formData.pvType;
-  if (formData.pvStatus) data.pv_status = formData.pvStatus;
-  if (formData.pvAddress) data.address = formData.pvAddress;
-  if (formData.pvQuarter) data.pv_quarter = formData.pvQuarter;
-  if (formData.city) data.city = formData.city;
-  if (formData.phone) data.phone = formData.phone;
-  
-  if (formData.buyerName) data.buyer_name = formData.buyerName;
-  if (formData.buyerFunction) data.buyer_function = formData.buyerFunction;
-  if (formData.buyerAvailability) data.buyer_availability = formData.buyerAvailability;
-  data.buyer_present = formData.buyerPresent || false;
-  
-  if (formData.dealerName) data.dealer_name = formData.dealerName;
-  if (formData.dealerPhone) data.dealer_phone = formData.dealerPhone;
-  if (formData.dealerInfluence) data.dealer_influence = formData.dealerInfluence;
-  if (formData.dealerMotivation) data.dealer_motivation = formData.dealerMotivation;
-  data.dealer_has_contract = formData.dealerHasContract || false;
-  data.dealer_schedule = formData.dealerSchedule || [];
-  
-  if (formData.currentStock) data.current_stock = formData.currentStock;
-  if (formData.activationType) data.activation_type = formData.activationType;
-  if (formData.wholesalerName) data.wholesaler_name = formData.wholesalerName;
-  if (formData.selectedPack) data.selected_pack = formData.selectedPack;
-  if (formData.notes) data.notes = formData.notes;
-  data.photo_taken = formData.photoTaken || false;
-  
-  data.updated_at = new Date().toISOString();
-  
-  return data;
-};
-
 const VisitEditPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,15 +33,10 @@ const VisitEditPage: React.FC = () => {
 
       if (fetchError) throw fetchError;
       
-      console.log('Données récupérées de Supabase:', data);
-      
-      // Mapper les données vers le format du formulaire
-      const mappedData = mapDatabaseToForm(data);
-      console.log('Données mappées pour le formulaire:', mappedData);
-      
-      setInitialData(mappedData);
+      // On passe les données telles quelles car le formulaire est désormais aligné (snake_case)
+      setInitialData(data);
     } catch (err) {
-      console.error('Erreur:', err);
+      console.error('Erreur lors du chargement:', err);
       setError('Erreur lors du chargement de la visite');
     } finally {
       setFetchLoading(false);
@@ -117,19 +48,20 @@ const VisitEditPage: React.FC = () => {
       setLoading(true);
       setError(null);
       
-      // Mapper les données du formulaire vers le format de la base
-      const dbData = mapFormToDatabase(formData);
-      
-      console.log('Données à envoyer:', dbData);
+      // Préparation des données pour la mise à jour
+      const updateData = {
+        ...formData,
+        updated_at: new Date().toISOString()
+      };
       
       const { error: updateError } = await supabase
         .from('medical_visits')
-        .update(dbData)
+        .update(updateData)
         .eq('id', id);
 
       if (updateError) throw updateError;
 
-      alert('Visite modifiée avec succès!');
+      alert('Visite modifiée avec succès !');
       navigate('/visits');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Erreur lors de la modification';
@@ -146,10 +78,10 @@ const VisitEditPage: React.FC = () => {
 
   if (fetchLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8 flex items-center justify-center">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mb-4"></div>
-          <p className="text-gray-600">Chargement...</p>
+          <p className="text-gray-600 dark:text-gray-400">Chargement de la visite...</p>
         </div>
       </div>
     );
@@ -157,10 +89,10 @@ const VisitEditPage: React.FC = () => {
 
   if (!initialData) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">Visite non trouvée</p>
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+            <p className="text-red-800 dark:text-red-400">Visite non trouvée ou indisponible.</p>
           </div>
         </div>
       </div>
@@ -168,32 +100,32 @@ const VisitEditPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={() => navigate('/visits')}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition mb-4"
+            className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition mb-4"
           >
             <ArrowLeftIcon className="w-5 h-5" />
-            Retour aux visites
+            Retour à la liste
           </button>
-          <h1 className="text-3xl font-bold text-gray-900">Modifier la Visite</h1>
-          <p className="text-gray-600 mt-2">
-            Délégué: <span className="font-semibold">{currentUser?.name}</span>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Modifier la Visite</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Point de vente : <span className="font-semibold text-green-600">{initialData.pv_name}</span>
           </p>
         </div>
 
         {/* Message d'erreur */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-800 font-semibold mb-2">❌ Erreur</p>
-            <p className="text-red-700 text-sm">{error}</p>
+          <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <p className="text-red-800 dark:text-red-400 font-semibold mb-1">❌ Erreur</p>
+            <p className="text-red-700 dark:text-red-300 text-sm">{error}</p>
           </div>
         )}
 
-        {/* Formulaire */}
+        {/* Formulaire utilisant l'interface MedicalVisit (snake_case) */}
         <VisitForm 
           onSubmit={handleSubmit}
           onCancel={handleCancel}

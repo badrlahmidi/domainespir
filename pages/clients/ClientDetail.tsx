@@ -161,9 +161,14 @@ const ClientDetail: React.FC = () => {
                     <h1 className="text-3xl font-bold text-gray-800 dark:text-white">{client.pvName}</h1>
                     <p className="text-gray-500 dark:text-gray-400">{client.pvType} - {client.city || '-'}</p>
                 </div>
-                <button onClick={() => navigate('/clients/liste')} className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600">
-                    Retour à la liste
-                </button>
+                <div className="flex gap-2">
+                    <button onClick={() => navigate(`/clients/modifier/${client.id}`)} className="bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
+                        Modifier
+                    </button>
+                    <button onClick={() => navigate('/clients/liste')} className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600">
+                        Retour
+                    </button>
+                </div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -172,7 +177,6 @@ const ClientDetail: React.FC = () => {
                  <StatCard title="Solde dû" value={`${outstandingBalance.toFixed(2)} MAD`} icon={ExclamationTriangleIcon} color="bg-red-500" />
             </div>
             
-            {/* Section 1: Informations Point de Vente */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Point de Vente</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -182,21 +186,22 @@ const ClientDetail: React.FC = () => {
                     <InfoField label="Adresse" value={client.pvAddress} />
                     <InfoField label="Quartier" value={client.pvQuarter} />
                     <InfoField label="Ville" value={client.city} />
-                    <InfoField label="Téléphone" value={client.phone} />
+                    <InfoField label="Téléphone PV" value={client.phone} />
+                    <InfoField label="Nom du Gérant" value={client.managerName} />
+                    <InfoField label="Téléphone Gérant" value={client.managerPhone} />
                 </div>
             </div>
 
-            {/* Section 2: Informations Acheteur */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Acheteur</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <InfoField label="Nom" value={client.buyerName} />
                     <InfoField label="Fonction" value={client.buyerFunction} />
                     <InfoField label="Disponibilité" value={client.buyerAvailability} />
+                    <InfoField label="Présent" value={client.buyerPresent ? 'Oui' : 'Non'} />
                 </div>
             </div>
 
-            {/* Section 3: Informations Dealer */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Informations Dealer</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -209,7 +214,6 @@ const ClientDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Section 4: Stock et Activation */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Stock et Activation</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -223,7 +227,6 @@ const ClientDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Section 5: Notes */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white border-b pb-2">Notes</h2>
                 <div className="whitespace-pre-wrap bg-gray-50 dark:bg-gray-700 p-4 rounded text-gray-700 dark:text-gray-300">
@@ -231,7 +234,6 @@ const ClientDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Section Documents */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
                 <div className="border-b border-gray-200 dark:border-gray-700 px-4">
                     <nav className="-mb-px flex space-x-4 overflow-x-auto" aria-label="Tabs">
@@ -247,7 +249,6 @@ const ClientDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Section Localisation */}
             {client.latitude && client.longitude && apiKey && (
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4">Localisation</h2>

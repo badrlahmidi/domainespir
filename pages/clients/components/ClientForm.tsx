@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Client, PVType, PVStatus, BuyerAvailability, DealerInfluence, DealerMotivation, CurrentStock, ActivationType } from '../../../types';
+import { 
+  Client, 
+  PVType, 
+  PVStatus, 
+  BuyerAvailability, 
+  DealerInfluence, 
+  DealerMotivation, 
+  CurrentStock, 
+  ActivationType 
+} from '../../../types';
 
 interface ClientFormProps {
   onSubmit: (formData: Partial<Client>) => Promise<void>;
@@ -22,6 +31,8 @@ const ClientForm: React.FC<ClientFormProps> = ({
     pvQuarter: initialData?.pvQuarter || '',
     city: initialData?.city || '',
     phone: initialData?.phone || '',
+    managerName: initialData?.managerName || '',
+    managerPhone: initialData?.managerPhone || '',
     buyerName: initialData?.buyerName || '',
     buyerFunction: initialData?.buyerFunction || '',
     buyerAvailability: initialData?.buyerAvailability || 'Immédiate' as BuyerAvailability,
@@ -31,7 +42,7 @@ const ClientForm: React.FC<ClientFormProps> = ({
     dealerInfluence: initialData?.dealerInfluence || 'Moyenne' as DealerInfluence,
     dealerMotivation: initialData?.dealerMotivation || 'Tiède' as DealerMotivation,
     dealerHasContract: initialData?.dealerHasContract || false,
-    dealerSchedule: initialData?.dealerSchedule || [],
+    dealerSchedule: initialData?.dealerSchedule || [] as string[],
     currentStock: initialData?.currentStock || '0' as CurrentStock,
     photoTaken: initialData?.photoTaken || false,
     activationType: initialData?.activationType || undefined,
@@ -50,6 +61,17 @@ const ClientForm: React.FC<ClientFormProps> = ({
     }
   };
 
+  const handleScheduleChange = (schedule: string) => {
+    setFormData(prev => {
+      const current = prev.dealerSchedule || [];
+      if (current.includes(schedule)) {
+        return { ...prev, dealerSchedule: current.filter(s => s !== schedule) };
+      } else {
+        return { ...prev, dealerSchedule: [...current, schedule] };
+      }
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSubmit(formData);
@@ -57,7 +79,6 @@ const ClientForm: React.FC<ClientFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 space-y-8">
-      {/* Section 1: Point de Vente Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">1. Informations du Point de Vente</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -89,6 +110,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
             >
               <option value="Pharmacie">Pharmacie</option>
               <option value="Parapharmacie">Parapharmacie</option>
+              <option value="Grossiste Pharmacie">Grossiste Pharmacie</option>
+              <option value="Grossiste Parapharmacie">Grossiste Parapharmacie</option>
+              <option value="Divers">Divers</option>
             </select>
           </div>
 
@@ -158,9 +182,32 @@ const ClientForm: React.FC<ClientFormProps> = ({
             />
           </div>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 p-4 bg-lime-50 dark:bg-lime-900/10 rounded-lg border border-lime-100 dark:border-lime-800">
+          <div className="md:col-span-2 text-lime-700 dark:text-lime-400 font-semibold text-sm uppercase tracking-wider">Informations Gérant</div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom du Gérant</label>
+            <input
+              type="text"
+              name="managerName"
+              value={formData.managerName}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-lime-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone Gérant</label>
+            <input
+              type="tel"
+              name="managerPhone"
+              value={formData.managerPhone}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-lime-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Section 2: Acheteur Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">2. Informations Acheteur</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -215,7 +262,6 @@ const ClientForm: React.FC<ClientFormProps> = ({
         </div>
       </div>
 
-      {/* Section 3: Dealer Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">3. Informations Dealer / Vendeur</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -281,10 +327,26 @@ const ClientForm: React.FC<ClientFormProps> = ({
             />
             <label className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">A un contrat</label>
           </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Horaires Dealer</label>
+            <div className="flex gap-4">
+              {['Matin', 'Après-midi', 'Journée'].map((s) => (
+                <label key={s} className="inline-flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={formData.dealerSchedule.includes(s)}
+                    onChange={() => handleScheduleChange(s)}
+                    className="w-4 h-4 text-lime-600 border-gray-300 rounded focus:ring-lime-500"
+                  />
+                  <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">{s}</span>
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Section 4: Stock et Activation */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">4. Stock et Activation</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -346,7 +408,6 @@ const ClientForm: React.FC<ClientFormProps> = ({
         </div>
       </div>
 
-      {/* Section 5: Notes */}
       <div>
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">5. Notes</h2>
         <textarea
@@ -359,7 +420,6 @@ const ClientForm: React.FC<ClientFormProps> = ({
         />
       </div>
 
-      {/* Buttons */}
       <div className="flex gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
         {onCancel && (
           <button

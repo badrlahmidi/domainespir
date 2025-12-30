@@ -39,7 +39,46 @@ export const DeliveryNoteProvider: React.FC<{ children: ReactNode }> = ({ childr
             id: dn.id,
             orderId: dn.order_id,
             date: dn.date,
-            client: { ...dn.client, contactPerson: dn.client.contact_person, creationDate: dn.client.creation_date },
+            // MAPPING COMPLET CLIENT DB -> APP
+            client: {
+                id: dn.client.id,
+                creationDate: dn.client.creation_date,
+                updatedAt: dn.client.updated_at || undefined,
+                originVisitId: dn.client.origin_visit_id || undefined,
+
+                pvName: dn.client.pv_name,
+                pvType: dn.client.pv_type,
+                pvStatus: dn.client.pv_status,
+                pvAddress: dn.client.pv_address || undefined,
+                pvQuarter: dn.client.pv_quarter || undefined,
+                city: dn.client.city || undefined,
+                phone: dn.client.phone || undefined,
+
+                managerName: dn.client.manager_name || undefined,
+                managerPhone: dn.client.manager_phone || undefined,
+
+                buyerName: dn.client.buyer_name || undefined,
+                buyerFunction: dn.client.buyer_function || undefined,
+                buyerAvailability: dn.client.buyer_availability || undefined,
+                buyerPresent: dn.client.buyer_present || false,
+
+                dealerName: dn.client.dealer_name || undefined,
+                dealerPhone: dn.client.dealer_phone || undefined,
+                dealerInfluence: dn.client.dealer_influence || undefined,
+                dealerMotivation: dn.client.dealer_motivation || undefined,
+                dealerHasContract: dn.client.dealer_has_contract || false,
+                dealerSchedule: dn.client.dealer_schedule || [],
+
+                currentStock: dn.client.current_stock,
+                photoTaken: dn.client.photo_taken || false,
+                activationType: dn.client.activation_type || undefined,
+                wholesalerName: dn.client.wholesaler_name || undefined,
+                selectedPack: dn.client.selected_pack || undefined,
+
+                notes: dn.client.notes || undefined,
+                latitude: dn.client.latitude || undefined,
+                longitude: dn.client.longitude || undefined,
+            },
             subtotal: dn.subtotal,
             taxTotal: dn.tax_total,
             total: dn.total,

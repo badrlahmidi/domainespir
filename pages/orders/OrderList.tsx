@@ -44,7 +44,7 @@ const OrderList: React.FC = () => {
             return false;
           })
           .filter(order => statusFilter === 'all' || order.status === statusFilter)
-          .filter(order => clientFilter === 'all' || order.client.name === clientFilter)
+          .filter(order => clientFilter === 'all' || order.client.pvName === clientFilter)
           .filter(order => salespersonFilter === 'all' || order.salesperson === salespersonFilter)
           .sort((a, b) => {
             const dateComparison = new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -164,7 +164,7 @@ const OrderList: React.FC = () => {
                 >
                     <option value="all">Tous les clients</option>
                     {clients.map(client => (
-                        <option key={client.id} value={client.name}>{client.name}</option>
+                        <option key={client.id} value={client.pvName}>{client.pvName}</option>
                     ))}
                 </select>
                 <select 
@@ -245,7 +245,7 @@ const OrderList: React.FC = () => {
                         </td>
                         <td className="px-6 py-4 font-bold text-lime-600 dark:text-lime-400">{order.id}</td>
                         <td className="px-6 py-4">{order.date}</td>
-                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{order.client.name}</td>
+                        <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{order.client.pvName}</td>
                         <td className="px-6 py-4">{order.salesperson}</td>
                         <td className="px-6 py-4 font-semibold">{order.total.toFixed(2)} MAD</td>
                         <td className="px-6 py-4">

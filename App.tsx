@@ -64,6 +64,7 @@ import TaxManagementPage from './pages/settings/TaxManagementPage';
 import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext';
 import PermissionsPage from './pages/settings/PermissionsPage';
+import { PaymentScheduleProvider } from './context/PaymentScheduleContext';
 
 const AppContent  : React.FC = () => (
   <ErrorBoundary>
@@ -155,14 +156,16 @@ const App: React.FC = () => {
                               <DeliveryNoteProvider>
                                 <InvoiceProvider>
                                   <CreditNoteProvider>
-                                    <GlobalNotificationProvider>
-                                      <HashRouter>
-                                        <Routes>
-                                          <Route path="/login" element={<LoginPage />} />
-                                          <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
-                                        </Routes>
-                                      </HashRouter>
-                                    </GlobalNotificationProvider>
+                                    <PaymentScheduleProvider>
+                                      <GlobalNotificationProvider>
+                                        <HashRouter>
+                                          <Routes>
+                                            <Route path="/login" element={<LoginPage />} />
+                                            <Route path="/*" element={<ProtectedRoute><AppContent /></ProtectedRoute>} />
+                                          </Routes>
+                                        </HashRouter>
+                                      </GlobalNotificationProvider>
+                                    </PaymentScheduleProvider>
                                   </CreditNoteProvider>
                                 </InvoiceProvider>
                               </DeliveryNoteProvider>

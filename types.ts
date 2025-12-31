@@ -1,326 +1,158 @@
-export interface GlobalNotification {
+export type UserRole = 'Admin' | 'Commercial' | 'Livreur' | 'Validateur' | 'Délégué';
+
+export interface User {
   id: string;
-  type: 'new_order' | 'low_stock' | 'overdue_invoice';
-  message: string;
-  link: string;
-  isRead: boolean;
-  timestamp: number;
+  username: string;
+  email: string; // Ajouté pour Supabase Auth
+  role: UserRole;
+  assignedCities?: string[]; // Villes assignées au commercial/livreur
+  assignedClientTypes?: string[]; // Types de clients assignés (Pharmacie, Grossiste, etc.)
 }
 
-export interface TaxRate {
-  id: number;
-  name: string;
-  rate: number;
-  isDefault: boolean;
+export interface Client {
+  id: string;
+  pvName: string; // Nom du Point de Vente
+  ownerName: string; // Nom du Propriétaire
+  phone: string;
+  city: string;
+  address: string;
+  ice?: string; // Identifiant Commun de l'Entreprise
+  patent?: string; // Patente
+  rc?: string; // Registre de Commerce
+  clientType: 'Pharmacie' | 'Parapharmacie' | 'Grossiste' | 'Autre';
+  segment?: 'A' | 'B' | 'C'; // Segmentation client
+  zone?: string; // Zone géographique
+  brick?: string; // Brick (sous-zone)
+  location?: { lat: number; lng: number }; // Coordonnées GPS
+  paymentMethod?: 'Chèque' | 'Espèce' | 'Virement' | 'LCN'; // Mode de paiement préféré
+  outstandingBalance: number; // Solde dû (crédit)
 }
 
 export interface Product {
-  id: number;
+  id: string;
+  reference: string;
   name: string;
-  price: number;
-  stock: number;
-  reservedStock: number;
-  imageUrl: string;
+  description: string;
   category: string;
-  stockThreshold?: number;
-  taxRateId?: number;
-  estimatedDailyConsumption?: number;
+  unit: string; // Unité (boîte, flacon, etc.)
+  pph: number; // Prix Pharmacie (HT)
+  ppv: number; // Prix Public de Vente
+  minStock: number; // Seuil d'alerte
+  stock: number; // Stock actuel
+  expiryDate?: string; // Date de péremption (optionnel pour l'instant)
+  image?: string; // URL de l'image
+  suppliers?: string[]; // Liste des fournisseurs
 }
-
-// =====================================================
-// NOUVELLE INTERFACE CLIENT (alignée avec MedicalVisit)
-// =====================================================
-
-// ✨ NOUVEAU: Types PV étendus
-export type PVType = 
-  | 'Pharmacie' 
-  | 'Parapharmacie' 
-  | 'Grossiste Pharmacie' 
-  | 'Grossiste Parapharmacie' 
-  | 'Divers';
-
-export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
-export type BuyerAvailability = 'Immédiate' | 'Occupé(e)' | 'Absent(e)';
-export type DealerInfluence = 'Forte' | 'Moyenne' | 'Faible';
-export type DealerMotivation = 'Chaude' | 'Tiède' | 'Froide';
-export type CurrentStock = '0' | '1-5' | '5-10' | '10+';
-export type ActivationType = 'Pack vendu' | 'Mise en place via grossiste' | 'Dealer obtenu';
-
-export interface SelectedPack {
-  packName: string;
-  products: { id: number; name: string; quantity: number }[];
-  totalValue: number;
-}
-
-// Nouvelle interface Client - Structure identique aux visites
-export interface Client {
-  // Identifiants
-  id: number;
-  creationDate: string;
-  updatedAt?: string;
-  originVisitId?: string; // Lien vers la visite d'origine (si créé depuis conversion)
-  
-  // PV Information (identique à MedicalVisit)
-  pvName: string;
-  pvType: PVType;
-  pvStatus: PVStatus;
-  pvAddress?: string;
-  pvQuarter?: string;
-  city?: string;
-  phone?: string;
-
-    // Gérant Information
-  managerName?: string;
-  managerPhone?: string;
-  
-  // Acheteur Information (identique à MedicalVisit)
-  buyerName?: string;
-  buyerFunction?: string;
-  buyerAvailability?: BuyerAvailability;
-  buyerPresent?: boolean;
-  
-  // Dealer Information (identique à MedicalVisit)
-  dealerName?: string;
-  dealerPhone?: string;
-  dealerInfluence?: DealerInfluence;
-  dealerMotivation?: DealerMotivation;
-  dealerHasContract?: boolean;
-  dealerSchedule?: string[];
-  
-  // Stock et Activation (identique à MedicalVisit)
-  currentStock: CurrentStock;
-  photoTaken?: boolean;
-  activationType?: ActivationType;
-  wholesalerName?: string;
-  selectedPack?: SelectedPack;
-  
-  // Notes (pas d'auto-génération, uniquement saisies)
-  notes?: string;
-  
-  // Géolocalisation (optionnel)
-  latitude?: number;
-  longitude?: number;
-}
-
-// ANCIEN TYPE CLIENT - Déprécié (pour compatibilité temporaire)
-export type ClientType = 'Pharmacie 1' | 'Pharmacie 2' | 'Pharmacie 3' | 'Parapharmacie 1' | 'Parapharmacie 2' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
 
 export interface CartItem extends Product {
   quantity: number;
-  discount: number;
-  taxRate: number;
-  taxName: string;
-}
-
-export type OrderStatus = 'En attente' | 'Validée' | 'Livré' | 'Facturé' | 'Annulée';
-
-// =====================================================
-// SYSTÈME DE PAIEMENT AMÉLIORÉ
-// =====================================================
-
-// ✨ NOUVEAU: Mode de paiement avec Traite
-export type PaymentMethod = 'Espèces' | 'Virement' | 'Chèque' | 'Traite' | 'Chèque contre espèces';
-
-// ✨ NOUVEAU: Statut d'une échéance
-export type PaymentScheduleStatus = 'En attente' | 'Encaissé' | 'Rejeté' | 'Annulé';
-
-// ✨ NOUVEAU: Interface pour les échéances de paiement (chèques et traites)
-export interface PaymentSchedule {
-  id: string;
-  invoiceId: string;
-  dueDate: string; // Date d'échéance
-  amount: number; // Montant de l'échéance
-  method: 'Chèque' | 'Traite'; // Méthode de paiement
-  status: PaymentScheduleStatus;
-  
-  // Informations du chèque/traite
-  checkNumber?: string; // Numéro de chèque ou traite
-  bankName?: string; // Nom de la banque
-  accountNumber?: string; // Numéro de compte (optionnel)
-  
-  // Notes et observations
-  notes?: string; // Notes importantes sur l'échéance
-  
-  // Suivi
-  encashmentDate?: string; // Date effective d'encaissement
-  rejectionReason?: string; // Raison du rejet si applicable
-  
-  // Métadonnées
-  createdAt: string;
-  updatedAt?: string;
-  createdBy?: string; // Utilisateur qui a créé l'échéance
-}
-
-// Types pour les notes de commande
-export interface OrderNote {
-  paymentMethods: PaymentMethod[];
-  desiredDeliveryDate?: string;
-  additionalNotes: string;
+  discount: number; // Remise en %
 }
 
 export interface Order {
   id: string;
+  clientId: string;
+  clientName: string;
+  salesperson: string; // Nom du commercial
   date: string;
-  client: Client;
+  status: 'Brouillon' | 'Validée' | 'Expédiée' | 'Livrée' | 'Annulée';
   items: CartItem[];
-  subtotal: number;
-  taxTotal: number;
-  total: number;
-  salesperson: string;
-  status: OrderStatus;
-  globalDiscount: number;
-  deliveryNoteId?: string;
-  invoiceId?: string;
-  creditNoteId?: string;
-  orderNote?: OrderNote;
+  totalHT: number;
+  totalTTC: number;
+  notes?: string;
+  deliveryDate?: string; // Date de livraison prévue
+  deliveryAddress?: string; // Adresse de livraison (si différente)
+  paymentStatus: 'Non payé' | 'Partiellement payé' | 'Payé';
+  paymentMethod?: string; // Méthode de paiement utilisée
 }
 
-export interface StockAdjustment {
-  id: number;
-  productId: number;
+// --- NOUVEAUX TYPES POUR LA GESTION DE STOCK ---
+
+export interface StockMovement {
+  id: string;
+  productId: string;
   productName: string;
+  type: 'Entrée' | 'Sortie' | 'Ajustement' | 'Retour';
   quantity: number;
-  type: 'Ajout' | 'Retrait';
-  reason: string;
   date: string;
-  user: string;
+  reason?: string; // Motif (ex: Commande #123, Perte, Inventaire)
+  performedBy: string; // Utilisateur ayant fait l'action
 }
+
+export interface Category {
+  id: string;
+  name: string;
+}
+
+// --- NOUVEAUX TYPES POUR LA LIVRAISON (BL) ---
 
 export interface DeliveryNote {
   id: string;
-  orderId: string;
+  orderId: string; // Lien vers la commande
+  clientName: string;
   date: string;
-  client: Client;
-  items: CartItem[];
-  subtotal: number;
-  taxTotal: number;
-  total: number;
-  status: 'En préparation' | 'Expédié' | 'Livré';
-  invoiceId?: string;
+  deliveryAgent: string; // Nom du livreur
+  status: 'En cours' | 'Livré' | 'Retourné';
+  items: CartItem[]; // Articles livrés (peuvent différer de la commande si partiel)
+  signature?: string; // URL ou base64 de la signature client
 }
 
-export type InvoiceStatus = 'Impayée' | 'Payée partiellement' | 'Payée';
+// --- NOUVEAUX TYPES POUR LA FACTURATION ---
 
-// ✨ AMÉLIORÉ: Interface Payment avec support des échéances
-export interface Payment {
-  id: number;
-  date: string;
-  amount: number;
-  method: PaymentMethod; // Utilise le nouveau type PaymentMethod
-  
-  // Informations supplémentaires pour chèques et traites
-  checkNumber?: string; // Numéro de chèque ou traite
-  bankName?: string; // Nom de la banque
-  accountNumber?: string; // Numéro de compte (optionnel)
-  
-  // Lien avec l'échéancier
-  scheduleId?: string; // ID de l'échéance associée si applicable
-  
-  // Notes
-  notes?: string; // Notes sur le paiement
-  
-  // Métadonnées
-  createdBy?: string; // Utilisateur qui a enregistré le paiement
-}
-
-// ✨ AMÉLIORÉ: Interface Invoice avec échéancier
 export interface Invoice {
   id: string;
-  orderIds: string[];
+  orderIds: string[]; // Une facture peut regrouper plusieurs commandes/BL
+  client: {
+    id: string;
+    pvName: string;
+    ice?: string;
+    address?: string;
+  };
   date: string;
-  dueDate: string;
-  client: Client;
+  dueDate: string; // Date d'échéance
   items: CartItem[];
   subtotal: number;
-  taxTotal: number;
+  taxAmount: number; // Montant TVA
   total: number;
-  status: InvoiceStatus;
-  payments: Payment[];
-  paymentSchedules?: PaymentSchedule[]; // ✨ NOUVEAU: Échéancier de paiement
-  deliveryNoteId?: string;
+  status: 'Non payée' | 'Partiellement payée' | 'Payée' | 'En retard';
+  payments: Payment[]; // Historique des paiements liés
 }
 
-export type CreditNoteStatus = 'Ouvert' | 'Utilisé' | 'Remboursé';
+export interface Payment {
+  id: string;
+  invoiceId: string;
+  date: string;
+  amount: number;
+  method: 'Espèce' | 'Chèque' | 'Virement' | 'LCN';
+  reference?: string; // Numéro de chèque, virement...
+  checkDate?: string; // Date d'encaissement prévue pour chèque/LCN
+  status: 'En attente' | 'Encaissé' | 'Rejeté'; // Statut du paiement (surtout pour chèques)
+}
 
 export interface CreditNote {
   id: string;
-  orderId: string;
+  originalInvoiceId?: string; // Facture d'origine (optionnel)
+  clientId: string;
+  clientName: string;
   date: string;
-  client: Client;
-  items: CartItem[];
-  subtotal: number;
-  taxTotal: number;
+  items: CartItem[]; // Articles retournés
   total: number;
   reason: string;
-  status: CreditNoteStatus;
+  status: 'Brouillon' | 'Validé' | 'Utilisé'; // Utilisé si déduit d'une prochaine facture
 }
 
-export interface FollowUp {
-  id: string;
-  client_id: number;
-  clientName: string;
-  productId: number;
-  productName: string;
-  salesperson: string;
-  lastOrderId: string;
-  lastOrderDate: string;
-  lastOrderQuantity: number;
-  reminderDate: string;
-  status: 'En attente' | 'Contacté' | 'Injoignable' | 'Annulé';
-}
-
-// Types pour Visites Médicales des Délégués
-export type DealerSchedule = 'Matin' | 'Après-midi' | 'Journée';
+// --- NOUVEAUX TYPES POUR LES VISITES MÉDICALES (DPD) ---
 
 export interface MedicalVisit {
   id: string;
-  visit_date: string;
-  delegate_id: string; // UUID du profil du délégué
-  delegate_name?: string; // Nom du délégué (pour affichage)
-  pv_name: string; // Nom de la pharmacie/parapharmacie
-  pv_address?: string;
-  pv_quarter?: string;
-  pv_type: PVType;
-  pv_status: PVStatus;
-  city?: string; // Ville
-  address?: string; // Adresse complète
-  phone?: string; // Téléphone
-
-    // Gérant Information
-  manager_name?: string;
-  manager_phone?: string;
-  buyer_name?: string;
-  buyer_function?: string;
-  buyer_present?: boolean;
-  buyer_availability?: BuyerAvailability;
-  dealer_name?: string;
-  dealer_phone?: string;
-  dealer_schedule?: DealerSchedule[];
-  dealer_influence?: DealerInfluence;
-  dealer_motivation?: DealerMotivation;
-  dealer_has_contract?: boolean;
-  current_stock: CurrentStock;
-  photo_taken?: boolean;
-  activation_type?: ActivationType;
-  wholesaler_name?: string;
-  selected_pack?: SelectedPack;
-  notes?: string;
-  // Champs de conversion en client
-  converted_to_client?: boolean;
-  converted_at?: string;
-  client_id?: number;
-  created_at?: string;
-  updated_at?: string;
-}
-
-// Types pour les rôles utilisateurs
-export type UserRole = 'Admin' | 'Responsable' | 'Commercial' | 'Délégué' | 'Gérant' | 'Reception' | 'Logistique';
-
-export interface UserProfile {
-  id: string;
-  name: string;
-  role: UserRole;
-  email?: string;
-  assigned_cities?: string[];
-  assigned_client_types?: ClientType[];
+  clientId: string; // Médecin ou Pharmacie visitée
+  clientName: string;
+  visitorName: string; // Délégué médical
+  date: string;
+  type: 'Prospection' | 'Suivi' | 'Commande' | 'Recouvrement';
+  feedback: string; // Compte rendu de la visite
+  samplesGiven?: string[]; // Échantillons remis
+  nextVisitDate?: string; // Date prochaine visite
+  location?: { lat: number; lng: number }; // Géolocalisation visite
+  photoUrl?: string; // Photo prise sur place (preuve de visite)
 }

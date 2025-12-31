@@ -54,13 +54,8 @@ CREATE OR REPLACE TRIGGER trigger_update_payment_schedules_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION update_payment_schedules_updated_at();
 
--- Ajouter les colonnes à la table payments pour le lien avec payment_schedules
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS schedule_id UUID REFERENCES payment_schedules(id) ON DELETE SET NULL;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS check_number TEXT;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS bank_name TEXT;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS account_number TEXT;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES auth.users(id);
+-- Note: Les paiements effectifs sont stockés dans la colonne JSONB 'payments' de la table 'invoices'.
+-- Les champs supplémentaires (schedule_id, check_number, etc.) sont ajoutés directement dans l'objet JSON du paiement.
 
 -- Commentaires pour documentation
 COMMENT ON TABLE payment_schedules IS 'Table de gestion des échéances de paiement (chèques et traites) avec notes et suivi';

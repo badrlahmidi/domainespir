@@ -23,6 +23,10 @@ interface PaymentScheduleContextType {
   getOverdueSchedules: () => PaymentSchedule[];
   getUpcomingSchedules: (days: number) => PaymentSchedule[];
   getTotalPendingAmount: (invoiceId?: string) => number;
+  
+  // Calculs unifiés (Nouveau)
+  getTotalPaidByInvoice: (invoiceId: string) => number;
+  getRemainingAmount: (invoiceId: string, totalInvoiceAmount: number) => number;
 }
 
 const PaymentScheduleContext = createContext<PaymentScheduleContextType | undefined>(undefined);
@@ -245,6 +249,19 @@ export const PaymentScheduleProvider: React.FC<PaymentScheduleProviderProps> = (
     return filtered.reduce((sum, schedule) => sum + schedule.amount, 0);
   };
 
+  // NOUVEAU: Obtenir le montant total ENCAISSÉ (Payé) pour une facture
+  const getTotalPaidByInvoice = (invoiceId: string): number => {
+    return schedules
+      .filter((s) => s.invoiceId === invoiceId && s.status === 'Encaissé')
+      .reduce((sum, s) => sum + s.amount, 0);
+  };
+
+  // NOUVEAU: Obtenir le montant RESTANT (Solde)
+  const getRemainingAmount = (invoiceId: string, totalInvoiceAmount: number): number => {
+    const totalPaid = getTotalPaidByInvoice(invoiceId);
+    return totalInvoiceAmount - totalPaid;
+  };
+
   // Charger les échéances au montage
   useEffect(() => {
     if (user) {
@@ -266,6 +283,8 @@ export const PaymentScheduleProvider: React.FC<PaymentScheduleProviderProps> = (
     getOverdueSchedules,
     getUpcomingSchedules,
     getTotalPendingAmount,
+    getTotalPaidByInvoice, // Exporté
+    getRemainingAmount,    // Exporté
   };
 
   return (

@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { User, UserRole } from '../../types';
 import { PlusIcon, TrashIcon, PencilIcon } from '@heroicons/react/24/outline';
-import { useClients } from '../../context/ClientContext'; // Correction ici: useClients au lieu de useClient
+import { useClients } from '../../context/ClientContext'; 
 
 const UserManagementPage: React.FC = () => {
-  const { users, addUser, deleteUser, updateUser } = useAuth(); // Supposons que updateUser existe dans le contexte
-  const { clients } = useClients(); // Correction ici: useClients()
+  const { users, addUser, deleteUser, updateUser } = useAuth();
+  const { clients } = useClients(); 
   
   // États pour le formulaire
   const [formData, setFormData] = useState<Partial<User>>({
@@ -17,8 +17,7 @@ const UserManagementPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
-  // Liste des villes disponibles (extraites des clients existants pour l'exemple)
-  // Idéalement, cela viendrait d'une liste de villes prédéfinie ou d'une API
+  // Liste des villes disponibles (extraites des clients existants)
   const availableCities = Array.from(new Set(clients.map(c => c.city).filter(Boolean))).sort();
   const availableClientTypes = ['Pharmacie', 'Parapharmacie', 'Grossiste', 'Autre'];
 
@@ -27,9 +26,8 @@ const UserManagementPage: React.FC = () => {
     if (!formData.username || !formData.email || !formData.role) return;
 
     if (isEditing && formData.id) {
-        // Logique de mise à jour (à implémenter dans AuthContext si pas déjà fait)
-        // updateUser(formData.id, { ...formData, password: password || undefined });
-        alert("Fonction de modification à venir");
+        // Logique de mise à jour (simulation simple pour l'instant)
+        alert("La mise à jour sera disponible bientôt.");
     } else {
         addUser({
             username: formData.username,
@@ -49,7 +47,6 @@ const UserManagementPage: React.FC = () => {
   const handleEdit = (user: User) => {
       setFormData(user);
       setIsEditing(true);
-      // Scroll vers le formulaire
       window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

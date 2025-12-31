@@ -10,6 +10,7 @@ import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ConfirmationModal from '../../components/ConfirmationModal';
+import PaymentScheduleManager from '../../components/PaymentScheduleManager';
 
 const ViewInvoice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -160,9 +161,7 @@ const ViewInvoice: React.FC = () => {
     }
 
     const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
-    // --- DEBUT DE LA MODIFICATION ---
     const balance = parseFloat((invoice.total - totalPaid).toFixed(2));
-    // --- FIN DE LA MODIFICATION ---
     
     const subtotalHTBeforeDiscount = invoiceItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
@@ -297,6 +296,15 @@ const ViewInvoice: React.FC = () => {
                         </form>
                     </div>
                     )}
+                </div>
+
+                {/* Échéancier de paiement */}
+                <div className="print:hidden">
+                    <PaymentScheduleManager
+                        invoiceId={invoice.id}
+                        totalAmount={invoice.total}
+                        remainingAmount={balance}
+                    />
                 </div>
             </div>
             <ConfirmationModal

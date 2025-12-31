@@ -49,7 +49,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Trigger pour updated_at
-CREATE TRIGGER trigger_update_payment_schedules_updated_at
+CREATE OR REPLACE TRIGGER trigger_update_payment_schedules_updated_at
   BEFORE UPDATE ON payment_schedules
   FOR EACH ROW
   EXECUTE FUNCTION update_payment_schedules_updated_at();
@@ -65,12 +65,12 @@ ALTER TABLE payments ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES auth.us
 -- Commentaires pour documentation
 COMMENT ON TABLE payment_schedules IS 'Table de gestion des échéances de paiement (chèques et traites) avec notes et suivi';
 COMMENT ON COLUMN payment_schedules.invoice_id IS 'Référence à la facture concernée';
-COMMENT ON COLUMN payment_schedules.due_date IS 'Date d\'\'échéance du paiement';
-COMMENT ON COLUMN payment_schedules.amount IS 'Montant de l\'\'échéance';
+COMMENT ON COLUMN payment_schedules.due_date IS 'Date d''échéance du paiement';
+COMMENT ON COLUMN payment_schedules.amount IS 'Montant de l''échéance';
 COMMENT ON COLUMN payment_schedules.method IS 'Méthode de paiement (Chèque ou Traite)';
-COMMENT ON COLUMN payment_schedules.status IS 'Statut de l\'\'échéance';
-COMMENT ON COLUMN payment_schedules.notes IS 'Notes importantes sur l\'\'échéance';
-COMMENT ON COLUMN payment_schedules.encashment_date IS 'Date effective d\'\'échéance';
+COMMENT ON COLUMN payment_schedules.status IS 'Statut de l''échéance';
+COMMENT ON COLUMN payment_schedules.notes IS 'Notes importantes sur l''échéance';
+COMMENT ON COLUMN payment_schedules.encashment_date IS 'Date effective d''échéance';
 
 -- RLS (Row Level Security) Policies
 ALTER TABLE payment_schedules ENABLE ROW LEVEL SECURITY;

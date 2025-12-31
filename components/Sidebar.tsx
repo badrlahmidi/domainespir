@@ -4,7 +4,7 @@ import {
   HomeIcon, ChartPieIcon, UsersIcon, ArchiveBoxIcon, ShoppingCartIcon, BuildingStorefrontIcon,
   TruckIcon, DocumentTextIcon, Cog6ToothIcon, ChevronDownIcon, XMarkIcon, 
  BoltIcon, ArrowUturnLeftIcon, ShieldCheckIcon, TagIcon, BanknotesIcon, MapIcon,
-ClipboardCheckIcon} from './icons/Icons';
+ClipboardCheckIcon, CalendarDaysIcon} from './icons/Icons';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../context/PermissionsContext';
 import { useSettings } from '../context/SettingsContext';
@@ -84,6 +84,7 @@ const allMenuItems: MenuItemType[] = [
     requiredPermissions: ['invoices.view', 'invoices.manage'],
     subItems: [
       { name: 'Liste des factures', path: '/factures/liste', requiredPermissions: ['invoices.view'] },
+      { name: 'Échéances de paiement', path: '/factures/echeances', icon: CalendarDaysIcon, requiredPermissions: ['invoices.view'] },
     ]
   },
   { 

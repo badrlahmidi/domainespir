@@ -11,7 +11,8 @@ import {
   TrashIcon,
   PlusIcon,
   DocumentTextIcon,
-  ExclamationTriangleIcon
+  ExclamationTriangleIcon,
+  CreditCardIcon
 } from '@heroicons/react/24/outline';
 
 interface PaymentScheduleManagerProps {
@@ -40,7 +41,7 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
   const [editingSchedule, setEditingSchedule] = useState<PaymentSchedule | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Charger les échéances
+  // Charger les paiements
   const loadSchedules = async () => {
     setLoading(true);
     const data = await fetchSchedulesByInvoice(invoiceId);
@@ -52,21 +53,21 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     loadSchedules();
   }, [invoiceId]);
 
-  // Ouvrir le modal pour créer une nouvelle échéance
+  // Ajouter un paiement
   const handleAddSchedule = () => {
     setEditingSchedule(null);
     setIsModalOpen(true);
   };
 
-  // Ouvrir le modal pour éditer une échéance
+  // Éditer un paiement
   const handleEditSchedule = (schedule: PaymentSchedule) => {
     setEditingSchedule(schedule);
     setIsModalOpen(true);
   };
 
-  // Supprimer une échéance
+  // Supprimer
   const handleDeleteSchedule = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cette échéance ?')) return;
+    if (!confirm('Êtes-vous sûr de vouloir supprimer ce paiement ?')) return;
 
     const success = await deleteSchedule(id);
     if (success) {
@@ -99,7 +100,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     }
   };
 
-  // Fermer le modal et recharger
   const handleModalClose = async (saved: boolean) => {
     setIsModalOpen(false);
     setEditingSchedule(null);
@@ -109,7 +109,7 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     }
   };
 
-  // Calculer le total des échéances
+  // Calculs
   const totalScheduled = schedules.reduce((sum, s) => sum + s.amount, 0);
   const totalPending = schedules
     .filter((s) => s.status === 'En attente')
@@ -118,7 +118,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     .filter((s) => s.status === 'Encaissé')
     .reduce((sum, s) => sum + s.amount, 0);
 
-  // Badge de statut
   const getStatusBadge = (status: PaymentScheduleStatus) => {
     const badges = {
       'En attente': 'bg-yellow-100 text-yellow-800',
@@ -126,15 +125,24 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
       'Rejeté': 'bg-red-100 text-red-800',
       'Annulé': 'bg-gray-100 text-gray-800',
     };
-
     return (
       <span className={`px-2 py-1 text-xs font-medium rounded-full ${badges[status]}`}>
         {status}
       </span>
     );
   };
+  
+  // Icone selon méthode
+  const getMethodIcon = (method: string) => {
+    switch (method) {
+      case 'Espèces': return <BanknotesIcon className="h-5 w-5 text-green-600" />;
+      case 'Virement': return <CreditCardIcon className="h-5 w-5 text-blue-600" />;
+      case 'Chèque': 
+      case 'Traite': return <DocumentTextIcon className="h-5 w-5 text-purple-600" />;
+      default: return <BanknotesIcon className="h-5 w-5 text-gray-400" />;
+    }
+  };
 
-  // Vérifier si une échéance est en retard
   const isOverdue = (schedule: PaymentSchedule) => {
     return (
       schedule.status === 'En attente' &&
@@ -144,12 +152,12 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
-      {/* En-tête */}
+      {/* En-tête Renommé */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">Échéancier de Paiement</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Paiements</h3>
           <p className="text-sm text-gray-500 mt-1">
-            Gérez les échéances de chèques et traites
+            Gérez tous les règlements (Espèces, Chèques, Virements...)
           </p>
         </div>
         <button
@@ -157,31 +165,33 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           <PlusIcon className="h-5 w-5" />
-          Ajouter une échéance
+          Ajouter paiement
         </button>
       </div>
 
-      {/* Résumé */}
+      {/* Résumé Financier */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-blue-50 rounded-lg p-4">
           <p className="text-sm text-gray-600">Total Facture</p>
           <p className="text-2xl font-bold text-blue-600">{totalAmount.toFixed(2)} MAD</p>
         </div>
-        <div className="bg-yellow-50 rounded-lg p-4">
-          <p className="text-sm text-gray-600">En Attente</p>
-          <p className="text-2xl font-bold text-yellow-600">{totalPending.toFixed(2)} MAD</p>
-        </div>
         <div className="bg-green-50 rounded-lg p-4">
           <p className="text-sm text-gray-600">Encaissé</p>
           <p className="text-2xl font-bold text-green-600">{totalEncashed.toFixed(2)} MAD</p>
         </div>
+        <div className="bg-yellow-50 rounded-lg p-4">
+          <p className="text-sm text-gray-600">En Attente</p>
+          <p className="text-2xl font-bold text-yellow-600">{totalPending.toFixed(2)} MAD</p>
+        </div>
         <div className="bg-gray-50 rounded-lg p-4">
           <p className="text-sm text-gray-600">Reste à Payer</p>
-          <p className="text-2xl font-bold text-gray-600">{remainingAmount.toFixed(2)} MAD</p>
+          <p className={`text-2xl font-bold ${remainingAmount > 0 ? 'text-red-600' : 'text-gray-600'}`}>
+            {remainingAmount.toFixed(2)} MAD
+          </p>
         </div>
       </div>
 
-      {/* Liste des échéances */}
+      {/* Liste Unifiée */}
       {loading ? (
         <div className="text-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
@@ -189,10 +199,10 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
         </div>
       ) : schedules.length === 0 ? (
         <div className="text-center py-8 bg-gray-50 rounded-lg">
-          <CalendarIcon className="h-12 w-12 text-gray-400 mx-auto" />
-          <p className="text-gray-500 mt-4">Aucune échéance enregistrée</p>
+          <BanknotesIcon className="h-12 w-12 text-gray-400 mx-auto" />
+          <p className="text-gray-500 mt-4">Aucun paiement enregistré</p>
           <p className="text-sm text-gray-400 mt-2">
-            Cliquez sur "Ajouter une échéance" pour commencer
+            Cliquez sur "Ajouter paiement" pour commencer
           </p>
         </div>
       ) : (
@@ -205,11 +215,11 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
               } transition-colors`}
             >
               <div className="flex justify-between items-start">
-                {/* Informations principales */}
+                {/* Info Paiement */}
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <div className="flex items-center gap-2">
-                      <BanknotesIcon className="h-5 w-5 text-gray-400" />
+                      {getMethodIcon(schedule.method)}
                       <span className="font-semibold text-lg">{schedule.amount.toFixed(2)} MAD</span>
                     </div>
                     <span className="text-gray-400">•</span>
@@ -225,12 +235,12 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
 
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                     <div>
-                      <span className="text-gray-500">Date d'échéance :</span>
+                      <span className="text-gray-500">Date :</span>
                       <p className="font-medium">{new Date(schedule.dueDate).toLocaleDateString('fr-FR')}</p>
                     </div>
                     {schedule.checkNumber && (
                       <div>
-                        <span className="text-gray-500">Numéro :</span>
+                        <span className="text-gray-500">N° {schedule.method === 'Traite' ? 'Traite' : 'Chèque'} :</span>
                         <p className="font-medium">{schedule.checkNumber}</p>
                       </div>
                     )}
@@ -242,7 +252,7 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
                     )}
                     {schedule.encashmentDate && (
                       <div>
-                        <span className="text-gray-500">Date encaissement :</span>
+                        <span className="text-gray-500">Encaissé le :</span>
                         <p className="font-medium text-green-600">
                           {new Date(schedule.encashmentDate).toLocaleDateString('fr-FR')}
                         </p>
@@ -250,7 +260,7 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
                     )}
                     {schedule.rejectionReason && (
                       <div className="col-span-2">
-                        <span className="text-gray-500">Raison du rejet :</span>
+                        <span className="text-gray-500">Motif rejet :</span>
                         <p className="font-medium text-red-600">{schedule.rejectionReason}</p>
                       </div>
                     )}
@@ -258,13 +268,8 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
 
                   {schedule.notes && (
                     <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded">
-                      <div className="flex items-start gap-2">
-                        <DocumentTextIcon className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-xs font-medium text-yellow-800 mb-1">Notes :</p>
-                          <p className="text-sm text-gray-700">{schedule.notes}</p>
-                        </div>
-                      </div>
+                      <p className="text-xs font-medium text-yellow-800 mb-1">Notes :</p>
+                      <p className="text-sm text-gray-700">{schedule.notes}</p>
                     </div>
                   )}
                 </div>
@@ -275,16 +280,14 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
                     <>
                       <button
                         onClick={() => handleMarkAsEncashed(schedule.id)}
-                        className="flex items-center gap-1 px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors"
-                        title="Marquer comme encaissé"
+                        className="flex items-center gap-1 px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200"
                       >
                         <CheckCircleIcon className="h-4 w-4" />
                         Encaisser
                       </button>
                       <button
                         onClick={() => handleMarkAsRejected(schedule.id)}
-                        className="flex items-center gap-1 px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors"
-                        title="Marquer comme rejeté"
+                        className="flex items-center gap-1 px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200"
                       >
                         <XCircleIcon className="h-4 w-4" />
                         Rejeter
@@ -293,16 +296,14 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
                   )}
                   <button
                     onClick={() => handleEditSchedule(schedule)}
-                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
-                    title="Modifier"
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
                   >
                     <PencilIcon className="h-4 w-4" />
                     Modifier
                   </button>
                   <button
                     onClick={() => handleDeleteSchedule(schedule.id)}
-                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
-                    title="Supprimer"
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
                   >
                     <TrashIcon className="h-4 w-4" />
                     Supprimer

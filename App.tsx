@@ -1,5 +1,5 @@
 import React from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import Dashboard from './pages/Dashboard';
@@ -43,10 +43,6 @@ import ViewCreditNote from './pages/credit-notes/ViewCreditNote';
 import { CreditNoteProvider } from './context/CreditNoteContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
-import ReportsDashboard from './pages/reports/ReportsDashboard';
-import SalesReport from './pages/reports/SalesReport';
-import PaymentsReport from './pages/reports/PaymentsReport';
-import StockReport from './pages/reports/StockReport';
 import { SettingsProvider } from './context/SettingsContext';
 import LoginPage from './pages/auth/LoginPage';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -66,6 +62,10 @@ import { GlobalNotificationProvider } from './context/GlobalNotificationContext'
 import PermissionsPage from './pages/settings/PermissionsPage';
 import { PaymentScheduleProvider } from './context/PaymentScheduleContext';
 import PaymentSchedulesPage from './pages/invoices/PaymentSchedulesPage';
+
+// Import des nouveaux rapports
+import ReportsLayout from './pages/reports/ReportsLayout';
+import GlobalReport from './pages/reports/GlobalReport';
 
 const AppContent  : React.FC = () => (
   <ErrorBoundary>
@@ -109,10 +109,13 @@ const AppContent  : React.FC = () => (
         <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
         <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-        <Route path="/rapports" element={<ReportsDashboard />} />
-        <Route path="/rapports/ventes" element={<SalesReport />} />
-        <Route path="/rapports/paiements" element={<PaymentsReport />} />
-        <Route path="/rapports/stock" element={<StockReport />} />
+        {/* NOUVELLE STRUCTURE RAPPORTS */}
+        <Route path="/rapports" element={<ReportsLayout />}>
+           <Route index element={<Navigate to="vue-ensemble" replace />} />
+           <Route path="vue-ensemble" element={<GlobalReport />} />
+           <Route path="finances" element={<PlaceholderPage title="Rapport Finances - Bientôt disponible" />} />
+           <Route path="ventes" element={<PlaceholderPage title="Rapport Ventes - Bientôt disponible" />} />
+        </Route>
 
         <Route path="/parametres/*" element={
           <SettingsLayout>
@@ -186,7 +189,5 @@ const App: React.FC = () => {
     </ErrorBoundary>
   );
 };
-
-// Force rebuild - Icon alias update (2025-12-20)
 
 export default App;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PaymentSchedule } from '../types';
 import { usePaymentSchedule } from '../context/PaymentScheduleContext';
-import { XMarkIcon, BanknotesIcon, CalendarIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, BanknotesIcon, CalendarIcon, DocumentTextIcon, CreditCardIcon } from '@heroicons/react/24/outline';
 
 interface PaymentScheduleModalProps {
   invoiceId: string;
@@ -19,9 +19,9 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
 
   // État du formulaire
   const [formData, setFormData] = useState({
-    dueDate: schedule?.dueDate.split('T')[0] || '',
+    dueDate: schedule?.dueDate.split('T')[0] || new Date().toISOString().split('T')[0],
     amount: schedule?.amount || 0,
-    method: schedule?.method || 'Chèque' as 'Chèque' | 'Traite',
+    method: schedule?.method || 'Chèque' as string, // 'Espèces', 'Virement', 'Chèque', 'Traite', 'Espèces contre chèque'
     checkNumber: schedule?.checkNumber || '',
     bankName: schedule?.bankName || '',
     accountNumber: schedule?.accountNumber || '',
@@ -36,7 +36,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
     const newErrors: Record<string, string> = {};
 
     if (!formData.dueDate) {
-      newErrors.dueDate = 'La date d\'\'échéance est requise';
+      newErrors.dueDate = 'La date est requise';
     }
 
     if (!formData.amount || formData.amount <= 0) {
@@ -44,7 +44,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
     }
 
     if (!formData.method) {
-      newErrors.method = 'La méthode de paiement est requise';
+      newErrors.method = 'Le mode de paiement est requis';
     }
 
     setErrors(newErrors);
@@ -58,42 +58,37 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
     setSaving(true);
 
     try {
+      const scheduleData = {
+        dueDate: formData.dueDate,
+        amount: formData.amount,
+        method: formData.method as any,
+        checkNumber: formData.checkNumber || undefined,
+        bankName: formData.bankName || undefined,
+        accountNumber: formData.accountNumber || undefined,
+        notes: formData.notes || undefined,
+      };
+
       if (isEditing && schedule) {
         // Mise à jour
-        const success = await updateSchedule(schedule.id, {
-          dueDate: formData.dueDate,
-          amount: formData.amount,
-          method: formData.method,
-          checkNumber: formData.checkNumber || undefined,
-          bankName: formData.bankName || undefined,
-          accountNumber: formData.accountNumber || undefined,
-          notes: formData.notes || undefined,
-        });
-
+        const success = await updateSchedule(schedule.id, scheduleData);
         if (success) {
           onClose(true);
         } else {
-          alert('Erreur lors de la mise à jour de l\'\'échéance');
+          alert('Erreur lors de la mise à jour du paiement');
         }
       } else {
         // Création
         const newSchedule = await createSchedule({
           invoiceId,
-          dueDate: formData.dueDate,
-          amount: formData.amount,
-          method: formData.method,
+          ...scheduleData,
           status: 'En attente',
-          checkNumber: formData.checkNumber || undefined,
-          bankName: formData.bankName || undefined,
-          accountNumber: formData.accountNumber || undefined,
-          notes: formData.notes || undefined,
           createdAt: new Date().toISOString(),
         });
 
         if (newSchedule) {
           onClose(true);
         } else {
-          alert('Erreur lors de la création de l\'\'échéance');
+          alert('Erreur lors de la création du paiement');
         }
       }
     } catch (error) {
@@ -107,7 +102,6 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
   // Gérer les changements de champ
   const handleChange = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    // Effacer l'erreur du champ modifié
     if (errors[field]) {
       setErrors((prev) => {
         const newErrors = { ...prev };
@@ -117,6 +111,17 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
     }
   };
 
+  const paymentMethods = [
+    'Espèces',
+    'Virement',
+    'Chèque',
+    'Traite',
+    'Espèces contre chèque'
+  ];
+
+  const showBankFields = ['Chèque', 'Traite', 'Espèces contre chèque', 'Virement'].includes(formData.method);
+  const showCheckNumber = ['Chèque', 'Traite', 'Espèces contre chèque'].includes(formData.method);
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -124,42 +129,38 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-100 rounded-lg">
-              <CalendarIcon className="h-6 w-6 text-blue-600" />
+              <BanknotesIcon className="h-6 w-6 text-blue-600" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">
-                {isEditing ? 'Modifier l\'\'échéance' : 'Nouvelle échéance'}
+                {isEditing ? 'Modifier le paiement' : 'Nouveau paiement'}
               </h3>
-              <p className="text-sm text-gray-500">Chèque ou Traite</p>
+              <p className="text-sm text-gray-500">
+                {formData.method || 'Sélectionnez un mode de paiement'}
+              </p>
             </div>
           </div>
-          <button
-            onClick={() => onClose(false)}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+          <button onClick={() => onClose(false)} className="text-gray-400 hover:text-gray-600">
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
 
         {/* Formulaire */}
         <div className="p-6 space-y-6">
-          {/* Date d'échéance et Montant */}
+          {/* Date et Montant */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date d'échéance *
+                Date *
               </label>
               <input
                 type="date"
                 value={formData.dueDate}
                 onChange={(e) => handleChange('dueDate', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
                   errors.dueDate ? 'border-red-300' : 'border-gray-300'
                 }`}
               />
-              {errors.dueDate && (
-                <p className="text-red-500 text-sm mt-1">{errors.dueDate}</p>
-              )}
             </div>
 
             <div>
@@ -167,104 +168,105 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
                 Montant (MAD) *
               </label>
               <div className="relative">
-                <BanknotesIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">MAD</span>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   value={formData.amount || ''}
                   onChange={(e) => handleChange('amount', parseFloat(e.target.value) || 0)}
-                  className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  className={`w-full pl-12 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
                     errors.amount ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="0.00"
                 />
               </div>
-              {errors.amount && (
-                <p className="text-red-500 text-sm mt-1">{errors.amount}</p>
-              )}
             </div>
           </div>
 
-          {/* Méthode de paiement */}
+          {/* Mode de paiement */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Méthode de paiement *
+              Mode de paiement *
             </label>
-            <div className="flex gap-4">
-              <label className="flex items-center">
-                <input
-                  type="radio"
-                  value="Chèque"
-                  checked={formData.method === 'Chèque'}
-                  onChange={(e) => handleChange('method', e.target.value as 'Chèque' | 'Traite')}
-                  className="mr-2"
-                />
-                <span className="text-sm">Chèque</span>
-              </label>
-              <label className="flex items-center">
-                <input
-                  type="radio"
-                  value="Traite"
-                  checked={formData.method === 'Traite'}
-                  onChange={(e) => handleChange('method', e.target.value as 'Chèque' | 'Traite')}
-                  className="mr-2"
-                />
-                <span className="text-sm">Traite</span>
-              </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {paymentMethods.map((method) => (
+                <label
+                  key={method}
+                  className={`cursor-pointer border rounded-lg p-3 flex items-center justify-center text-sm font-medium transition-all ${
+                    formData.method === method
+                      ? 'bg-blue-50 border-blue-500 text-blue-700 ring-1 ring-blue-500'
+                      : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={method}
+                    checked={formData.method === method}
+                    onChange={(e) => handleChange('method', e.target.value)}
+                    className="sr-only"
+                  />
+                  {method}
+                </label>
+              ))}
             </div>
             {errors.method && (
               <p className="text-red-500 text-sm mt-1">{errors.method}</p>
             )}
           </div>
 
-          {/* Informations du chèque/traite */}
-          <div className="bg-gray-50 rounded-lg p-4 space-y-4">
-            <h4 className="text-sm font-medium text-gray-700">
-              Informations du {formData.method}
-            </h4>
+          {/* Champs conditionnels (Banque / Chèque) */}
+          {showBankFields && (
+            <div className="bg-gray-50 rounded-lg p-4 space-y-4 border border-gray-100">
+              <h4 className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                <CreditCardIcon className="h-4 w-4" />
+                Détails du paiement
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {showCheckNumber && (
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                      Numéro de {formData.method === 'Traite' ? 'Traite' : 'Chèque'}
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.checkNumber}
+                      onChange={(e) => handleChange('checkNumber', e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
+                      placeholder="Ex: 1234567"
+                    />
+                  </div>
+                )}
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Banque
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.bankName}
+                    onChange={(e) => handleChange('bankName', e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
+                    placeholder="Ex: Attijariwafa Bank"
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Numéro de {formData.method}
-                </label>
-                <input
-                  type="text"
-                  value={formData.checkNumber}
-                  onChange={(e) => handleChange('checkNumber', e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Ex: 1234567"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Banque
-                </label>
-                <input
-                  type="text"
-                  value={formData.bankName}
-                  onChange={(e) => handleChange('bankName', e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Ex: Attijariwafa Bank"
-                />
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    {formData.method === 'Virement' ? 'Numéro de compte' : 'Compte (optionnel)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.accountNumber}
+                    onChange={(e) => handleChange('accountNumber', e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
+                    placeholder="Ex: 123456789012"
+                  />
+                </div>
               </div>
             </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-2">
-                Numéro de compte (optionnel)
-              </label>
-              <input
-                type="text"
-                value={formData.accountNumber}
-                onChange={(e) => handleChange('accountNumber', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Ex: 123456789012"
-              />
-            </div>
-          </div>
+          )}
 
           {/* Notes */}
           <div>
@@ -277,9 +279,9 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
             <textarea
               value={formData.notes}
               onChange={(e) => handleChange('notes', e.target.value)}
-              rows={4}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Notes importantes sur cette échéance (coordonnées bancaires, observations, etc.)"
+              rows={3}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
+              placeholder="Notes, observations, références..."
             />
           </div>
         </div>
@@ -289,23 +291,16 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
           <button
             onClick={() => onClose(false)}
             disabled={saving}
-            className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
             Annuler
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
           >
-            {saving ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                Enregistrement...
-              </>
-            ) : (
-              <>{isEditing ? 'Mettre à jour' : 'Créer l\'\'échéance'}</>
-            )}
+            {saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Enregistrer le paiement')}
           </button>
         </div>
       </div>

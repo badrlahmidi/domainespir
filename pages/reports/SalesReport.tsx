@@ -6,8 +6,7 @@ import {
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import { ArrowTrendingUpIcon, UserGroupIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
+import { ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 
 const SalesReport: React.FC = () => {
   const { invoices } = useInvoices();

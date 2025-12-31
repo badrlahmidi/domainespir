@@ -9,9 +9,9 @@ export const usePermissions = () => {
 
     switch (module) {
       case 'clients':
-        return ['Commercial', 'Validateur', 'Délégué'].includes(currentUser.role);
-      case 'products':
-        return ['Commercial', 'Validateur', 'Livreur', 'Délégué'].includes(currentUser.role);
+        return ['Commercial', 'Validateur'].includes(currentUser.role);
+              case 'products':
+        return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
       case 'stock':
         return ['Validateur', 'Livreur'].includes(currentUser.role);
       case 'orders':
@@ -19,7 +19,7 @@ export const usePermissions = () => {
       case 'invoices':
         return ['Validateur', 'Commercial'].includes(currentUser.role);
       case 'visits':
-        return ['Délégué', 'Commercial'].includes(currentUser.role); // Délégué accède PRINCIPALEMENT à ça
+        return ['Délégué', 'Commercial'].includes(currentUser.role); // Délégué accède UNIQUEMENT aux visites
       case 'reports':
         return ['Validateur', 'Commercial'].includes(currentUser.role);
       case 'settings':
@@ -30,6 +30,6 @@ export const usePermissions = () => {
   };
 
   const isDelegate = currentUser?.role === 'Délégué';
-
+  
   return { canAccess, isDelegate, role: currentUser?.role };
 };

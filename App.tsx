@@ -66,6 +66,8 @@ import PaymentSchedulesPage from './pages/invoices/PaymentSchedulesPage';
 // Import des nouveaux rapports
 import ReportsLayout from './pages/reports/ReportsLayout';
 import GlobalReport from './pages/reports/GlobalReport';
+import SalesReport from './pages/reports/SalesReport';
+import FinanceReport from './pages/reports/FinanceReport';
 
 const AppContent  : React.FC = () => (
   <ErrorBoundary>
@@ -113,8 +115,8 @@ const AppContent  : React.FC = () => (
         <Route path="/rapports" element={<ReportsLayout />}>
            <Route index element={<Navigate to="vue-ensemble" replace />} />
            <Route path="vue-ensemble" element={<GlobalReport />} />
-           <Route path="finances" element={<PlaceholderPage title="Rapport Finances - Bientôt disponible" />} />
-           <Route path="ventes" element={<PlaceholderPage title="Rapport Ventes - Bientôt disponible" />} />
+           <Route path="finances" element={<FinanceReport />} />
+           <Route path="ventes" element={<SalesReport />} />
         </Route>
 
         <Route path="/parametres/*" element={

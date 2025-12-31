@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
+import { usePermissions } from '../hooks/usePermissions';
 import {
   HomeIcon,
   UsersIcon,
@@ -31,6 +32,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   const { currentUser } = useAuth();
   const { theme } = useTheme();
   const { settings } = useSettings();
+  const { canAccess } = usePermissions();
   const location = useLocation();
   const [isReportsOpen, setIsReportsOpen] = useState(false);
 
@@ -86,47 +88,59 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           <span className="font-medium">Tableau de Bord</span>
         </NavLink>
 
-        <NavLink to="/clients/liste" className={linkClass} onClick={onClose}>
-          <UsersIcon className="h-5 w-5" />
-          <span className="font-medium">Clients</span>
-        </NavLink>
+        {canAccess('clients') && (
+          <NavLink to="/clients/liste" className={linkClass} onClick={onClose}>
+            <UsersIcon className="h-5 w-5" />
+            <span className="font-medium">Clients</span>
+          </NavLink>
+        )}
 
-        <NavLink to="/articles/liste" className={linkClass} onClick={onClose}>
-          <CubeIcon className="h-5 w-5" />
-          <span className="font-medium">Articles</span>
-        </NavLink>
+        {canAccess('products') && (
+          <NavLink to="/articles/liste" className={linkClass} onClick={onClose}>
+            <CubeIcon className="h-5 w-5" />
+            <span className="font-medium">Articles</span>
+          </NavLink>
+        )}
 
-        <NavLink to="/stock/liste" className={linkClass} onClick={onClose}>
-          <ClipboardDocumentListIcon className="h-5 w-5" />
-          <span className="font-medium">Stock</span>
-        </NavLink>
+        {canAccess('stock') && (
+          <NavLink to="/stock/liste" className={linkClass} onClick={onClose}>
+            <ClipboardDocumentListIcon className="h-5 w-5" />
+            <span className="font-medium">Stock</span>
+          </NavLink>
+        )}
 
-        <NavLink to="/commandes/liste" className={linkClass} onClick={onClose}>
-          <ShoppingBagIcon className="h-5 w-5" />
-          <span className="font-medium">Commandes</span>
-        </NavLink>
+        {canAccess('orders') && (
+          <NavLink to="/commandes/liste" className={linkClass} onClick={onClose}>
+            <ShoppingBagIcon className="h-5 w-5" />
+            <span className="font-medium">Commandes</span>
+          </NavLink>
+        )}
 
         <NavLink to="/bl/liste" className={linkClass} onClick={onClose}>
           <TruckIcon className="h-5 w-5" />
           <span className="font-medium">Bons de livraison</span>
         </NavLink>
 
-        <div className="space-y-1">
-          <NavLink to="/factures/liste" className={linkClass} onClick={onClose}>
-            <DocumentTextIcon className="h-5 w-5" />
-            <span className="font-medium">Factures</span>
-          </NavLink>
-          
-          <NavLink to="/factures/echeances" className={subLinkClass} onClick={onClose}>
-            <BanknotesIcon className="h-4 w-4" />
-            <span className="font-medium">Échéances</span>
-          </NavLink>
-        </div>
+        {canAccess('invoices') && (
+          <div className="space-y-1">
+            <NavLink to="/factures/liste" className={linkClass} onClick={onClose}>
+              <DocumentTextIcon className="h-5 w-5" />
+              <span className="font-medium">Factures</span>
+            </NavLink>
+            
+            <NavLink to="/factures/echeances" className={subLinkClass} onClick={onClose}>
+              <BanknotesIcon className="h-4 w-4" />
+              <span className="font-medium">Échéances</span>
+            </NavLink>
+          </div>
+        )}
 
-        <NavLink to="/avoirs/liste" className={linkClass} onClick={onClose}>
-          <ArrowPathIcon className="h-5 w-5" />
-          <span className="font-medium">Avoirs</span>
-        </NavLink>
+        {canAccess('invoices') && (
+          <NavLink to="/avoirs/liste" className={linkClass} onClick={onClose}>
+            <ArrowPathIcon className="h-5 w-5" />
+            <span className="font-medium">Avoirs</span>
+          </NavLink>
+        )}
 
         <NavLink to="/visits" className={linkClass} onClick={onClose}>
           <MapPinIcon className="h-5 w-5" />
@@ -134,43 +148,45 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
         </NavLink>
 
         {/* Menu Rapports Déroulant (NOUVEAU) */}
-        <div>
-          <button
-            onClick={() => setIsReportsOpen(!isReportsOpen)}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
-              location.pathname.startsWith('/rapports')
-                ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
-                : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
-            }`}
-          >
-            <div className="flex items-center space-x-3">
-              <ChartBarIcon className="h-5 w-5" />
-              <span className="font-medium">Rapports</span>
-            </div>
-            {isReportsOpen ? (
-              <ChevronUpIcon className="h-4 w-4" />
-            ) : (
-              <ChevronDownIcon className="h-4 w-4" />
-            )}
-          </button>
+        {canAccess('reports') && (
+          <div>
+            <button
+              onClick={() => setIsReportsOpen(!isReportsOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                location.pathname.startsWith('/rapports')
+                  ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <ChartBarIcon className="h-5 w-5" />
+                <span className="font-medium">Rapports</span>
+              </div>
+              {isReportsOpen ? (
+                <ChevronUpIcon className="h-4 w-4" />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4" />
+              )}
+            </button>
 
-          {isReportsOpen && (
-            <div className="mt-1 space-y-1 animate-fadeIn">
-              <NavLink to="/rapports/vue-ensemble" className={subLinkClass} onClick={onClose}>
-                <PresentationChartLineIcon className="h-4 w-4" />
-                <span>Vue d'ensemble</span>
-              </NavLink>
-              <NavLink to="/rapports/finances" className={subLinkClass} onClick={onClose}>
-                <BanknotesIcon className="h-4 w-4" />
-                <span>Finances</span>
-              </NavLink>
-              <NavLink to="/rapports/ventes" className={subLinkClass} onClick={onClose}>
-                <CurrencyDollarIcon className="h-4 w-4" />
-                <span>Ventes</span>
-              </NavLink>
-            </div>
-          )}
-        </div>
+            {isReportsOpen && (
+              <div className="mt-1 space-y-1 animate-fadeIn">
+                <NavLink to="/rapports/vue-ensemble" className={subLinkClass} onClick={onClose}>
+                  <PresentationChartLineIcon className="h-4 w-4" />
+                  <span>Vue d'ensemble</span>
+                </NavLink>
+                <NavLink to="/rapports/finances" className={subLinkClass} onClick={onClose}>
+                  <BanknotesIcon className="h-4 w-4" />
+                  <span>Finances</span>
+                </NavLink>
+                <NavLink to="/rapports/ventes" className={subLinkClass} onClick={onClose}>
+                  <CurrencyDollarIcon className="h-4 w-4" />
+                  <span>Ventes</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
+        )}
 
         {currentUser?.role === 'Admin' && (
           <NavLink to="/parametres" className={linkClass} onClick={onClose}>

@@ -13,30 +13,37 @@ import {
 import * as XLSX from 'xlsx';
 
 const PaymentSchedulesPage: React.FC = () => {
-  const { schedules, updateScheduleStatus, loading } = usePaymentSchedule();
+  const { schedules, updateSchedule, loading } = usePaymentSchedule();
   const [filter, setFilter] = useState('all'); // all, pending, paid, overdue
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredSchedules = schedules.filter(schedule => {
+    // Note: status values from context seem to be 'En attente', 'Encaissé', 'Rejeté' based on mapDBToSchedule/markAsEncashed
+    // But we'll try to handle potential variations or stick to string comparison
+    const status = schedule.status || 'En attente';
+    
     const matchesFilter = 
       filter === 'all' ? true :
-      filter === 'overdue' ? new Date(schedule.dueDate) < new Date() && schedule.status !== 'paid' :
-      schedule.status === filter;
+      filter === 'overdue' ? new Date(schedule.dueDate) < new Date() && status !== 'Encaissé' && status !== 'Payé' :
+      filter === 'pending' ? (status === 'En attente') :
+      filter === 'paid' ? (status === 'Encaissé' || status === 'Payé') :
+      true;
       
+    // We only have IDs in the default context, so search by ID or Amount for now
+    // In a real app we'd fetch invoice/client details
     const matchesSearch = 
-      schedule.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      schedule.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      (schedule.invoiceId && schedule.invoiceId.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (schedule.amount && schedule.amount.toString().includes(searchTerm));
 
     return matchesFilter && matchesSearch;
   });
 
   const exportToExcel = () => {
     const data = filteredSchedules.map(s => ({
-      'Client': s.clientName,
-      'Facture': s.invoiceNumber,
+      'Facture ID': s.invoiceId,
       'Date d\'échéance': format(new Date(s.dueDate), 'dd/MM/yyyy'),
       'Montant': s.amount,
-      'Statut': s.status === 'paid' ? 'Payé' : s.status === 'pending' ? 'En attente' : 'En retard'
+      'Statut': s.status
     }));
     
     const ws = XLSX.utils.json_to_sheet(data);
@@ -46,9 +53,10 @@ const PaymentSchedulesPage: React.FC = () => {
   };
 
   const getStatusBadge = (status: string, dueDate: string) => {
-    const isOverdue = new Date(dueDate) < new Date() && status !== 'paid';
+    const isPaid = status === 'Encaissé' || status === 'Payé';
+    const isOverdue = new Date(dueDate) < new Date() && !isPaid;
     
-    if (status === 'paid') {
+    if (isPaid) {
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
           <CheckCircleIcon className="w-4 h-4 mr-1" />
@@ -95,7 +103,7 @@ const PaymentSchedulesPage: React.FC = () => {
             <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Rechercher un client ou une facture..."
+              placeholder="Rechercher par ID facture ou montant..."
               className="pl-10 w-full rounded-lg border-gray-300 focus:ring-lime-500 focus:border-lime-500"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -121,10 +129,10 @@ const PaymentSchedulesPage: React.FC = () => {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Facture</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Facture (ID)</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date d'échéance</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Méthode</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
@@ -134,27 +142,28 @@ const PaymentSchedulesPage: React.FC = () => {
                 filteredSchedules.map((schedule) => (
                   <tr key={schedule.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {schedule.clientName}
+                      {/* Placeholder for Invoice Number/Client since we only have ID */}
+                      <span title={schedule.invoiceId}>{schedule.invoiceId?.substring(0, 8)}...</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {schedule.invoiceNumber}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {format(new Date(schedule.dueDate), 'dd MMMM yyyy', { locale: fr })}
+                      {schedule.dueDate ? format(new Date(schedule.dueDate), 'dd MMMM yyyy', { locale: fr }) : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {schedule.amount.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                      {schedule.amount?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {schedule.method}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {getStatusBadge(schedule.status, schedule.dueDate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      {schedule.status !== 'paid' && (
+                      {(schedule.status !== 'Encaissé' && schedule.status !== 'Payé') && (
                         <button
-                          onClick={() => updateScheduleStatus(schedule.id, 'paid')}
+                          onClick={() => updateSchedule(schedule.id, { status: 'Encaissé' as any, encashmentDate: new Date().toISOString() })}
                           className="text-lime-600 hover:text-lime-900 font-semibold"
                         >
-                          Marquer payé
+                          Encaisser
                         </button>
                       )}
                     </td>

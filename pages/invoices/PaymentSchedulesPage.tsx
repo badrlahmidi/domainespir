@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { useInvoices } from '../../context/InvoiceContext';
 import { format } from 'date-fns';
@@ -14,10 +14,15 @@ import {
 import * as XLSX from 'xlsx';
 
 const PaymentSchedulesPage: React.FC = () => {
-  const { schedules, updateSchedule, loading } = usePaymentSchedule();
+  const { schedules, updateSchedule, fetchAllSchedules, loading } = usePaymentSchedule();
   const { invoices } = useInvoices();
   const [filter, setFilter] = useState('all'); // all, pending, paid, overdue
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Charger les données au montage du composant
+  useEffect(() => {
+    fetchAllSchedules();
+  }, []);
 
   // Créer une map pour un accès rapide aux clients par ID de facture
   const invoiceClientMap = React.useMemo(() => {
@@ -186,7 +191,7 @@ const PaymentSchedulesPage: React.FC = () => {
               ) : (
                 <tr>
                   <td colSpan={7} className="px-6 py-10 text-center text-gray-500">
-                    Aucune échéance trouvée pour les filtres sélectionnés.
+                    {loading ? "Chargement des données..." : "Aucune échéance trouvée pour les filtres sélectionnés."}
                   </td>
                 </tr>
               )}

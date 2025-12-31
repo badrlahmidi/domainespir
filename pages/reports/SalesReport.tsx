@@ -1,167 +1,141 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useInvoices } from '../../context/InvoiceContext';
 import { useOrders } from '../../context/OrderContext';
-import { useAuth } from '../../context/AuthContext';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { DocumentArrowDownIcon } from '../../components/icons/Icons';
-import { useTheme } from '../../context/ThemeContext';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
+  PieChart, Pie, Cell, Legend
+} from 'recharts';
+import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { ArrowTrendingUpIcon, UserGroupIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 
 const SalesReport: React.FC = () => {
-    const { orders } = useOrders();
-    const { users } = useAuth();
-    const { theme } = useTheme();
-    
-    const today = new Date();
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
-    const todayISO = today.toISOString().split('T')[0];
+  const { invoices } = useInvoices();
+  const { orders } = useOrders();
+  const [dateRange, setDateRange] = useState('year');
 
-    const [startDate, setStartDate] = useState(firstDayOfMonth);
-    const [endDate, setEndDate] = useState(todayISO);
-    const [salespersonFilter, setSalespersonFilter] = useState('all');
+  const filteredData = useMemo(() => {
+    const now = new Date();
+    let start = new Date(0);
+    let end = new Date();
 
-    const salespersons = useMemo(() => users.filter(u => u.role === 'Commercial'), [users]);
+    if (dateRange === 'month') {
+      start = startOfMonth(now);
+      end = endOfMonth(now);
+    } else if (dateRange === 'year') {
+      start = startOfYear(now);
+      end = endOfYear(now);
+    }
 
-    const filteredOrders = useMemo(() => {
-        return orders
-            .filter(o => ['Validée', 'Livré', 'Facturé'].includes(o.status))
-            .filter(o => o.date >= startDate && o.date <= endDate)
-            .filter(o => salespersonFilter === 'all' || o.salesperson === salespersonFilter);
-    }, [orders, startDate, endDate, salespersonFilter]);
+    return invoices.filter(inv => {
+        const d = new Date(inv.date);
+        return dateRange === 'all' ? true : isWithinInterval(d, { start, end });
+    });
+  }, [invoices, dateRange]);
 
-    const totalRevenue = useMemo(() => filteredOrders.reduce((sum, o) => sum + o.total, 0), [filteredOrders]);
-    
-    const salesBySalesperson = useMemo(() => {
-        const salesMap = new Map<string, number>();
-        filteredOrders.forEach(order => {
-            salesMap.set(order.salesperson, (salesMap.get(order.salesperson) || 0) + order.total);
-        });
-        return Array.from(salesMap.entries()).sort((a, b) => b[1] - a[1]);
-    }, [filteredOrders]);
+  // --- STATS PAR CLIENT ---
+  const topClients = useMemo(() => {
+    const map = new Map();
+    filteredData.forEach(inv => {
+        const current = map.get(inv.client.pvName) || 0;
+        map.set(inv.client.pvName, current + inv.total);
+    });
+    return Array.from(map.entries())
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5); // Top 5
+  }, [filteredData]);
 
-    const salesByProduct = useMemo(() => {
-        const productMap = new Map<string, { quantity: number; revenue: number }>();
-        filteredOrders.forEach(order => {
-            order.items.forEach(item => {
-                const current = productMap.get(item.name) || { quantity: 0, revenue: 0 };
-                current.quantity += item.quantity;
-                current.revenue += item.quantity * item.price * (1 - item.discount / 100);
-                productMap.set(item.name, current);
-            });
-        });
-        return Array.from(productMap.entries()).sort((a,b) => b[1].revenue - a[1].revenue);
-    }, [filteredOrders]);
-    
-    const salesChartData = useMemo(() => {
-        const salesByDate = new Map<string, number>();
-        filteredOrders.forEach(order => {
-            salesByDate.set(order.date, (salesByDate.get(order.date) || 0) + order.total);
-        });
-        return Array.from(salesByDate.entries())
-            .map(([date, total]) => ({ name: date, Ventes: total }))
-            .sort((a, b) => new Date(a.name).getTime() - new Date(b.name).getTime());
-    }, [filteredOrders]);
-    
-    const exportData = () => {
-        const doc = new jsPDF();
-        doc.text(`Rapport des Ventes du ${startDate} au ${endDate}`, 14, 15);
-        doc.text(`Chiffre d'affaires total: ${totalRevenue.toFixed(2)} MAD`, 14, 22);
+  // --- STATS PAR COMMERCIAL (via les commandes liées) ---
+  const salesByRep = useMemo(() => {
+    const map = new Map();
+    filteredData.forEach(inv => {
+        // On cherche le commercial via la commande associée (on prend la première si multiple)
+        const orderId = inv.orderIds[0];
+        const order = orders.find(o => o.id === orderId);
+        const repName = order?.salesperson || 'Non assigné';
         
-        autoTable(doc, {
-            head: [['Commercial', 'Chiffre d\'affaires (MAD)']],
-            body: salesBySalesperson.map(([name, total]) => [name, total.toFixed(2)]),
-            startY: 30,
-            didDrawPage: (data) => { doc.text('Ventes par Commercial', 14, data.cursor.y - 5); }
-        });
-        
-        autoTable(doc, {
-            head: [['Produit', 'Quantité vendue', 'Revenu (MAD)']],
-            body: salesByProduct.map(([name, data]) => [name, data.quantity, data.revenue.toFixed(2)]),
-            startY: (doc as any).lastAutoTable.finalY + 15,
-            didDrawPage: (data) => { doc.text('Ventes par Produit', 14, data.cursor.y - 5); }
-        });
-        
-        doc.save(`rapport_ventes_${startDate}_${endDate}.pdf`);
-    };
-    
-    const axisStrokeColor = theme === 'dark' ? '#9ca3af' : '#6b7280';
+        const current = map.get(repName) || 0;
+        map.set(repName, current + inv.total);
+    });
+    return Array.from(map.entries())
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+  }, [filteredData, orders]);
 
-    return (
-        <div className="container mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Rapport des Ventes</h1>
-                 <button onClick={exportData} className="bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 flex items-center gap-2">
-                    <DocumentArrowDownIcon className="h-5 w-5" /> Exporter PDF
-                </button>
-            </div>
+  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
-            {/* Filters */}
-            <div className="p-4 bg-white dark:bg-gray-800 rounded-lg shadow grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Date de début</label>
-                    <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Date de fin</label>
-                    <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600" />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Commercial</label>
-                    <select value={salespersonFilter} onChange={e => setSalespersonFilter(e.target.value)} className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600">
-                        <option value="all">Tous les commerciaux</option>
-                        {salespersons.map(user => <option key={user.id} value={user.name}>{user.name}</option>)}
-                    </select>
-                </div>
-            </div>
+  return (
+    <div className="space-y-6 animate-fadeIn">
+       <div className="flex justify-between items-center">
+        <h2 className="text-xl font-semibold text-gray-800">Analyse Détaillée des Ventes</h2>
+        <select 
+            value={dateRange} 
+            onChange={(e) => setDateRange(e.target.value)}
+            className="border-gray-300 rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
+        >
+            <option value="month">Ce Mois</option>
+            <option value="year">Cette Année</option>
+            <option value="all">Tout l'historique</option>
+        </select>
+      </div>
 
-            {/* Summary Card */}
-            <div className="p-6 bg-lime-600 text-white rounded-lg shadow-lg">
-                <h2 className="text-xl font-semibold">Chiffre d'Affaires Total (période sélectionnée)</h2>
-                <p className="text-4xl font-bold mt-2">{totalRevenue.toFixed(2)} MAD</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Top 5 Clients */}
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-800">Top 5 Clients</h3>
+                <UserGroupIcon className="h-5 w-5 text-gray-400" />
             </div>
-            
-            {/* Chart */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <h2 className="text-xl font-semibold text-gray-700 dark:text-white mb-4">Évolution des Ventes</h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={salesChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#374151' : '#e5e7eb'} />
-                    <XAxis dataKey="name" stroke={axisStrokeColor} />
-                    <YAxis stroke={axisStrokeColor} />
-                    <Tooltip
-                      formatter={(value: number) => `${value.toFixed(2)} MAD`}
-                      contentStyle={{
-                        backgroundColor: theme === 'dark' ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)',
-                        border: `1px solid ${theme === 'dark' ? '#4b5563' : '#ccc'}`,
-                        color: theme === 'dark' ? '#ffffff' : '#000000',
-                      }}
-                    />
-                    <Legend wrapperStyle={{ color: axisStrokeColor }} />
-                    <Line type="monotone" dataKey="Ventes" stroke="#a3c139" strokeWidth={2} />
-                  </LineChart>
+            <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart layout="vertical" data={topClients} margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" hide />
+                        <YAxis dataKey="name" type="category" width={100} tick={{fontSize: 12}} />
+                        <RechartsTooltip formatter={(val: number) => `${val.toLocaleString()} MAD`} />
+                        <Bar dataKey="value" fill="#82ca9d" radius={[0, 4, 4, 0]} barSize={20}>
+                            {topClients.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                        </Bar>
+                    </BarChart>
                 </ResponsiveContainer>
             </div>
+        </div>
 
-            {/* Data Tables */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                    <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Ventes par Commercial</h3>
-                    <table className="w-full text-sm">
-                        <thead className="text-xs uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400"><tr className="border-b dark:border-gray-600"><th className="py-2 text-left">Commercial</th><th className="py-2 text-right">Revenu</th></tr></thead>
-                        <tbody>{salesBySalesperson.map(([name, total]) => <tr key={name} className="border-b dark:border-gray-700"><td className="py-2">{name}</td><td className="py-2 text-right font-semibold">{total.toFixed(2)} MAD</td></tr>)}</tbody>
-                    </table>
-                </div>
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                    <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Top Produits Vendus</h3>
-                    <table className="w-full text-sm">
-                        <thead className="text-xs uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400"><tr className="border-b dark:border-gray-600"><th className="py-2 text-left">Produit</th><th className="py-2 text-center">Qté</th><th className="py-2 text-right">Revenu</th></tr></thead>
-                        <tbody>{salesByProduct.slice(0, 10).map(([name, data]) => <tr key={name} className="border-b dark:border-gray-700"><td className="py-2">{name}</td><td className="py-2 text-center">{data.quantity}</td><td className="py-2 text-right font-semibold">{data.revenue.toFixed(2)} MAD</td></tr>)}</tbody>
-                    </table>
-                </div>
+        {/* Performance Commerciaux */}
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+             <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-800">Performance Commerciale</h3>
+                <ArrowTrendingUpIcon className="h-5 w-5 text-gray-400" />
+            </div>
+            <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                        <Pie
+                            data={salesByRep}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            paddingAngle={5}
+                            dataKey="value"
+                        >
+                            {salesByRep.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                        </Pie>
+                        <RechartsTooltip formatter={(val: number) => `${val.toLocaleString()} MAD`} />
+                        <Legend layout="vertical" verticalAlign="middle" align="right" />
+                    </PieChart>
+                </ResponsiveContainer>
             </div>
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default SalesReport;

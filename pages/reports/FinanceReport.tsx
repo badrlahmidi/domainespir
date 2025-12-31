@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { useInvoices } from '../../context/InvoiceContext';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
-  LineChart, Line, Legend
+  Cell, Legend
 } from 'recharts';
-import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth, addDays } from 'date-fns';
+import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { BanknotesIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 

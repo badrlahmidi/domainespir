@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
+import { useInvoices } from '../../context/InvoiceContext';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { 
@@ -14,13 +15,22 @@ import * as XLSX from 'xlsx';
 
 const PaymentSchedulesPage: React.FC = () => {
   const { schedules, updateSchedule, loading } = usePaymentSchedule();
+  const { invoices } = useInvoices();
   const [filter, setFilter] = useState('all'); // all, pending, paid, overdue
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Créer une map pour un accès rapide aux clients par ID de facture
+  const invoiceClientMap = React.useMemo(() => {
+    const map = new Map<string, string>();
+    invoices.forEach(inv => {
+      map.set(inv.id, inv.client.pvName);
+    });
+    return map;
+  }, [invoices]);
+
   const filteredSchedules = schedules.filter(schedule => {
-    // Note: status values from context seem to be 'En attente', 'Encaissé', 'Rejeté' based on mapDBToSchedule/markAsEncashed
-    // But we'll try to handle potential variations or stick to string comparison
     const status = schedule.status || 'En attente';
+    const clientName = invoiceClientMap.get(schedule.invoiceId) || '';
     
     const matchesFilter = 
       filter === 'all' ? true :
@@ -29,11 +39,10 @@ const PaymentSchedulesPage: React.FC = () => {
       filter === 'paid' ? (status === 'Encaissé' || status === 'Payé') :
       true;
       
-    // We only have IDs in the default context, so search by ID or Amount for now
-    // In a real app we'd fetch invoice/client details
     const matchesSearch = 
       (schedule.invoiceId && schedule.invoiceId.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (schedule.amount && schedule.amount.toString().includes(searchTerm));
+      (schedule.amount && schedule.amount.toString().includes(searchTerm)) ||
+      (clientName.toLowerCase().includes(searchTerm.toLowerCase()));
 
     return matchesFilter && matchesSearch;
   });
@@ -41,8 +50,10 @@ const PaymentSchedulesPage: React.FC = () => {
   const exportToExcel = () => {
     const data = filteredSchedules.map(s => ({
       'Facture ID': s.invoiceId,
+      'Client': invoiceClientMap.get(s.invoiceId) || 'Inconnu',
       'Date d\'échéance': format(new Date(s.dueDate), 'dd/MM/yyyy'),
       'Montant': s.amount,
+      'Méthode': s.method,
       'Statut': s.status
     }));
     
@@ -103,7 +114,7 @@ const PaymentSchedulesPage: React.FC = () => {
             <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Rechercher par ID facture ou montant..."
+              placeholder="Rechercher par Client, ID facture ou montant..."
               className="pl-10 w-full rounded-lg border-gray-300 focus:ring-lime-500 focus:border-lime-500"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -130,6 +141,7 @@ const PaymentSchedulesPage: React.FC = () => {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Facture (ID)</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date d'échéance</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Méthode</th>
@@ -142,8 +154,10 @@ const PaymentSchedulesPage: React.FC = () => {
                 filteredSchedules.map((schedule) => (
                   <tr key={schedule.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {/* Placeholder for Invoice Number/Client since we only have ID */}
-                      <span title={schedule.invoiceId}>{schedule.invoiceId?.substring(0, 8)}...</span>
+                      <span title={schedule.invoiceId}>{schedule.invoiceId}</span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">
+                      {invoiceClientMap.get(schedule.invoiceId) || <span className="text-gray-400 italic">Inconnu</span>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {schedule.dueDate ? format(new Date(schedule.dueDate), 'dd MMMM yyyy', { locale: fr }) : '-'}
@@ -171,7 +185,7 @@ const PaymentSchedulesPage: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-gray-500">
+                  <td colSpan={7} className="px-6 py-10 text-center text-gray-500">
                     Aucune échéance trouvée pour les filtres sélectionnés.
                   </td>
                 </tr>

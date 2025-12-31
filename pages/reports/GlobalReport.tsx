@@ -2,11 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { useInvoices } from '../../context/InvoiceContext';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell, Legend, AreaChart, Area
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
+  PieChart, Pie, Cell, Legend
 } from 'recharts';
-import { ArrowUpIcon, ArrowDownIcon, CalendarIcon } from '@heroicons/react/24/solid';
-import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
+import { ArrowDownIcon, CurrencyDollarIcon, BanknotesIcon } from '@heroicons/react/24/solid';
+import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 const GlobalReport: React.FC = () => {
@@ -93,9 +93,9 @@ const GlobalReport: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      {/* Filtres Rapides */}
-      <div className="flex justify-end gap-2">
-        <select 
+      <div className="flex justify-between items-center">
+         <h2 className="text-xl font-semibold text-gray-800">Vue d'ensemble des Rapports</h2>
+         <select 
             value={dateRange} 
             onChange={(e) => setDateRange(e.target.value)}
             className="border-gray-300 rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"

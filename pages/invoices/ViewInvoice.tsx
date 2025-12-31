@@ -1,15 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useOrders } from '../../context/OrderContext';
 import { useCreditNotes } from '../../context/CreditNoteContext';
-import type { CartItem } from '../../types';
-import { PrinterIcon } from '../../components/icons/Icons';
-import { useSettings } from '../../context/SettingsContext';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
+import type { Payment, CartItem } from '../../types';
+import { PrinterIcon, TrashIcon } from '../../components/icons/Icons';
+import { useSettings } from '../../context/SettingsContext';
 import DocumentWrapper from '../../components/document/DocumentWrapper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import ConfirmationModal from '../../components/ConfirmationModal';
 import PaymentScheduleManager from '../../components/PaymentScheduleManager';
 
 const ViewInvoice: React.FC = () => {
@@ -19,14 +20,18 @@ const ViewInvoice: React.FC = () => {
     const { getOrderById } = useOrders();
     const { creditNotes } = useCreditNotes();
     const { settings } = useSettings();
-    const { getTotalPaidByInvoice, getRemainingAmount } = usePaymentSchedule();
-    
+    const { schedules } = usePaymentSchedule();
+
     const invoice = getInvoiceById(id!);
-    
-    // Calculs basés sur les schedules (Source de vérité unique)
-    const totalPaid = invoice ? getTotalPaidByInvoice(invoice.id) : 0;
-    const balance = invoice ? getRemainingAmount(invoice.id, invoice.total) : 0;
-    
+
+    // Calcul du total payé basé sur les schedules "Encaissé"
+    const totalPaidFromSchedules = useMemo(() => {
+        if (!invoice) return 0;
+        return schedules
+            .filter(s => s.invoiceId === invoice.id && s.status === 'Encaissé')
+            .reduce((sum, s) => sum + s.amount, 0);
+    }, [invoice, schedules]);
+
     const invoiceItems = useMemo(() => {
         if (!invoice) return [];
 
@@ -126,22 +131,8 @@ const ViewInvoice: React.FC = () => {
         doc.text(`Total Net à payer:`, 150, finalY + 30, { align: 'right' });
         doc.text(`${invoice.total.toFixed(2)} MAD`, pageWidth - 14, finalY + 30, { align: 'right' });
         
-        // Ajout des infos de paiement sur le PDF
-        if (totalPaid > 0) {
-            doc.setTextColor(0, 128, 0); // Vert
-            doc.text(`Total Payé:`, 150, finalY + 35, { align: 'right' });
-            doc.text(`${totalPaid.toFixed(2)} MAD`, pageWidth - 14, finalY + 35, { align: 'right' });
-        }
-        
-        if (balance > 0) {
-            doc.setTextColor(255, 0, 0); // Rouge
-            doc.text(`Reste à Payer:`, 150, finalY + 40, { align: 'right' });
-            doc.text(`${balance.toFixed(2)} MAD`, pageWidth - 14, finalY + 40, { align: 'right' });
-        }
-        
-        doc.setTextColor(40); // Reset couleur
         doc.setFontSize(10).setFont(undefined, 'normal');
-        doc.text(settings.invoiceFooterText, 14, finalY + 50);
+        doc.text(settings.invoiceFooterText, 14, finalY + 40);
 
         const footerY = pageHeight - 20;
         doc.setFontSize(8).setTextColor(100);
@@ -160,6 +151,9 @@ const ViewInvoice: React.FC = () => {
         return <div className="text-center p-10">Facture non trouvée.</div>;
     }
 
+    // Calcul correct du solde restant
+    const balance = Math.max(0, invoice.total - totalPaidFromSchedules);
+    
     const subtotalHTBeforeDiscount = invoiceItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
     const totalDiscountAmount = subtotalHTBeforeDiscount - invoice.subtotal;
 
@@ -170,75 +164,76 @@ const ViewInvoice: React.FC = () => {
         { label: 'Date', value: invoice.date },
     ];
     
-    // Totaux mis à jour pour utiliser les calculs payment_schedules
     const totals = [
         { label: 'Total HT', value: subtotalHTBeforeDiscount.toFixed(2) + ' MAD' },
         ...(totalDiscountAmount > 0 ? [{ label: 'Remise', value: `- ${totalDiscountAmount.toFixed(2)} MAD`, className: 'text-red-500' }] : []),
         { label: 'Net Commercial', value: invoice.subtotal.toFixed(2) + ' MAD', isBold: true },
         { label: 'TVA (20%)', value: invoice.taxTotal.toFixed(2) + ' MAD' },
         { label: 'Total Net à payer', value: `${invoice.total.toFixed(2)} MAD`, isBold: true, isTotal: true, className: 'text-lg'},
-        ...(totalPaid > 0 ? [{ label: 'Total Payé', value: `- ${totalPaid.toFixed(2)} MAD`, className: 'text-lime-600' }] : []),
-        ...(balance > 0 && totalPaid > 0 ? [{ label: 'Solde Dû', value: `${balance.toFixed(2)} MAD`, isBold: true, className: 'text-red-600' }] : []),
+        ...(totalPaidFromSchedules > 0 ? [{ label: 'Total Payé', value: `- ${totalPaidFromSchedules.toFixed(2)} MAD`, className: 'text-lime-600' }] : []),
+        ...(balance > 0 ? [{ label: 'Solde Dû', value: `${balance.toFixed(2)} MAD`, isBold: true, className: 'text-red-600' }] : []),
     ];
 
     return (
-        <div className="container mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Facture</h1>
-                    <p className="text-lg text-orange-600 dark:text-orange-400 font-semibold">{invoice.id}</p>
+        <>
+            <div className="container mx-auto space-y-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Facture</h1>
+                        <p className="text-lg text-orange-600 dark:text-orange-400 font-semibold">{invoice.id}</p>
+                    </div>
+                    <div className="flex gap-2">
+                         <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
+                            <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
+                        </button>
+                        <button onClick={() => navigate('/factures/liste')} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">
+                            Retour
+                        </button>
+                    </div>
                 </div>
-                <div className="flex gap-2">
-                     <button onClick={generatePdf} className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700">
-                        <PrinterIcon className="h-5 w-5"/> Imprimer / Aperçu
-                    </button>
-                    <button onClick={() => navigate('/factures/liste')} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">
-                        Retour
-                    </button>
-                </div>
-            </div>
 
-            <DocumentWrapper
-                title="FACTURE"
-                documentInfo={documentInfo}
-                client={invoice.client}
-                totals={totals}
-                footerText={settings.invoiceFooterText}
-                bankDetails={settings.bankDetails}
-            >
-                <table className="w-full text-sm text-left text-gray-500">
-                    <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
-                        <tr>
-                            <th scope="col" className="px-6 py-3 rounded-tl-lg">Référence</th>
-                            <th scope="col" className="px-6 py-3">Désignation</th>
-                            <th scope="col" className="px-6 py-3 text-center">Qté</th>
-                            <th scope="col" className="px-6 py-3 text-right">PU (HT)</th>
-                            <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant (HT)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {invoiceItems.map(item => (
-                            <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
-                                <td className="px-6 py-4">{item.id}</td>
-                                <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
-                                <td className="px-6 py-4 text-center">{item.quantity}</td>
-                                <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
-                                <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
+                <DocumentWrapper
+                    title="FACTURE"
+                    documentInfo={documentInfo}
+                    client={invoice.client}
+                    totals={totals}
+                    footerText={settings.invoiceFooterText}
+                    bankDetails={settings.bankDetails}
+                >
+                    <table className="w-full text-sm text-left text-gray-500">
+                        <thead style={{backgroundColor: settings.documentAccentColor}} className="text-xs text-white uppercase">
+                            <tr>
+                                <th scope="col" className="px-6 py-3 rounded-tl-lg">Référence</th>
+                                <th scope="col" className="px-6 py-3">Désignation</th>
+                                <th scope="col" className="px-6 py-3 text-center">Qté</th>
+                                <th scope="col" className="px-6 py-3 text-right">PU (HT)</th>
+                                <th scope="col" className="px-6 py-3 text-right rounded-tr-lg">Montant (HT)</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </DocumentWrapper>
+                        </thead>
+                        <tbody>
+                            {invoiceItems.map(item => (
+                                <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                    <td className="px-6 py-4">{item.id}</td>
+                                    <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{item.name}</th>
+                                    <td className="px-6 py-4 text-center">{item.quantity}</td>
+                                    <td className="px-6 py-4 text-right">{item.price.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-right font-semibold">{(item.price * item.quantity * (1 - item.discount / 100)).toFixed(2)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </DocumentWrapper>
 
-            {/* Section Paiements Unifiée */}
-            <div className="print:hidden">
-                <PaymentScheduleManager
-                    invoiceId={invoice.id}
-                    totalAmount={invoice.total}
-                    remainingAmount={balance}
-                />
+                {/* Échéancier de paiement */}
+                <div className="print:hidden">
+                    <PaymentScheduleManager
+                        invoiceId={invoice.id}
+                        totalAmount={invoice.total}
+                        remainingAmount={balance}
+                    />
+                </div>
             </div>
-        </div>
+        </>
     );
 };
 

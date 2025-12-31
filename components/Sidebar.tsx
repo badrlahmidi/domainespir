@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useSettings } from '../context/SettingsContext';
 import {
   HomeIcon,
   UsersIcon,
@@ -17,11 +19,18 @@ import {
   ChevronUpIcon,
   PresentationChartLineIcon,
   CurrencyDollarIcon,
-  ShoppingBagIcon
+  ShoppingBagIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 
-const Sidebar: React.FC = () => {
+interface SidebarProps {
+  onClose?: () => void;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   const { currentUser } = useAuth();
+  const { theme } = useTheme();
+  const { settings } = useSettings();
   const location = useLocation();
   const [isReportsOpen, setIsReportsOpen] = useState(false);
 
@@ -36,85 +45,102 @@ const Sidebar: React.FC = () => {
     `flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
       isActive
         ? 'bg-lime-600 text-white shadow-md'
-        : 'text-gray-600 hover:bg-lime-50 hover:text-lime-700'
+        : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700 dark:hover:text-lime-400'
     }`;
 
   const subLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center space-x-3 px-4 py-2 rounded-lg transition-colors text-sm ml-8 ${
       isActive
-        ? 'text-lime-700 font-semibold bg-lime-50'
-        : 'text-gray-500 hover:text-lime-600'
+        ? 'text-lime-700 font-semibold bg-lime-50 dark:bg-gray-700 dark:text-lime-400'
+        : 'text-gray-500 dark:text-gray-400 hover:text-lime-600 dark:hover:text-lime-300'
     }`;
 
   return (
-    <div className="w-64 bg-white h-screen shadow-xl fixed left-0 top-0 overflow-y-auto border-r border-gray-100 z-50 hidden md:block">
-      <div className="p-6 border-b border-gray-100 flex items-center justify-center">
-         <span className="text-2xl font-bold text-lime-600 flex items-center gap-2">
-            <span className="p-1 bg-lime-100 rounded-lg">🌿</span>
-            Nutrilair
-         </span>
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 shadow-xl overflow-y-auto border-r border-gray-100 dark:border-gray-700 relative">
+      
+      {/* Bouton Fermer (Mobile uniquement) */}
+      {onClose && (
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 md:hidden"
+        >
+          <XMarkIcon className="h-6 w-6 text-gray-500" />
+        </button>
+      )}
+
+      <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col items-center">
+        {settings.companyLogoUrl ? (
+             <img src={settings.companyLogoUrl} alt="Logo" className="h-12 w-auto object-contain mb-2" />
+        ) : (
+             <span className="text-2xl font-bold text-lime-600 flex items-center gap-2">
+                <span className="p-1 bg-lime-100 rounded-lg">🌿</span>
+                Nutrilair
+             </span>
+        )}
+        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{settings.companyName || 'Laboratoire NUTRILAIR'}</span>
       </div>
 
-      <nav className="mt-6 px-4 space-y-2 pb-20">
-        <NavLink to="/" className={linkClass} end>
+      <nav className="mt-6 px-4 space-y-2 pb-20 flex-1">
+        <NavLink to="/" className={linkClass} end onClick={onClose}>
           <HomeIcon className="h-5 w-5" />
           <span className="font-medium">Tableau de Bord</span>
         </NavLink>
 
-        <NavLink to="/clients" className={linkClass}>
+        <NavLink to="/clients/liste" className={linkClass} onClick={onClose}>
           <UsersIcon className="h-5 w-5" />
           <span className="font-medium">Clients</span>
         </NavLink>
 
-        <NavLink to="/articles" className={linkClass}>
+        <NavLink to="/articles/liste" className={linkClass} onClick={onClose}>
           <CubeIcon className="h-5 w-5" />
           <span className="font-medium">Articles</span>
         </NavLink>
 
-        <NavLink to="/stock" className={linkClass}>
+        <NavLink to="/stock/liste" className={linkClass} onClick={onClose}>
           <ClipboardDocumentListIcon className="h-5 w-5" />
           <span className="font-medium">Stock</span>
         </NavLink>
 
-        <NavLink to="/commandes" className={linkClass}>
+        <NavLink to="/commandes/liste" className={linkClass} onClick={onClose}>
           <ShoppingBagIcon className="h-5 w-5" />
           <span className="font-medium">Commandes</span>
         </NavLink>
 
-        <NavLink to="/bons-livraison" className={linkClass}>
+        <NavLink to="/bl/liste" className={linkClass} onClick={onClose}>
           <TruckIcon className="h-5 w-5" />
           <span className="font-medium">Bons de livraison</span>
         </NavLink>
 
-        <NavLink to="/factures" className={linkClass}>
-          <DocumentTextIcon className="h-5 w-5" />
-          <span className="font-medium">Factures</span>
-        </NavLink>
-        
-        {/* Nouveau lien vers l'échéancier global */}
-        <NavLink to="/factures/echeances" className={linkClass}>
-          <BanknotesIcon className="h-5 w-5" />
-          <span className="font-medium">Échéances Paiement</span>
-        </NavLink>
+        <div className="space-y-1">
+          <NavLink to="/factures/liste" className={linkClass} onClick={onClose}>
+            <DocumentTextIcon className="h-5 w-5" />
+            <span className="font-medium">Factures</span>
+          </NavLink>
+          
+          <NavLink to="/factures/echeances" className={subLinkClass} onClick={onClose}>
+            <BanknotesIcon className="h-4 w-4" />
+            <span className="font-medium">Échéances</span>
+          </NavLink>
+        </div>
 
-        <NavLink to="/avoirs" className={linkClass}>
+        <NavLink to="/avoirs/liste" className={linkClass} onClick={onClose}>
           <ArrowPathIcon className="h-5 w-5" />
           <span className="font-medium">Avoirs</span>
         </NavLink>
 
-        <NavLink to="/visites" className={linkClass}>
+        <NavLink to="/visits" className={linkClass} onClick={onClose}>
           <MapPinIcon className="h-5 w-5" />
           <span className="font-medium">Visites DPD</span>
         </NavLink>
 
-        {/* Menu Rapports Déroulant */}
+        {/* Menu Rapports Déroulant (NOUVEAU) */}
         <div>
           <button
             onClick={() => setIsReportsOpen(!isReportsOpen)}
             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
               location.pathname.startsWith('/rapports')
-                ? 'bg-lime-50 text-lime-700'
-                : 'text-gray-600 hover:bg-lime-50 hover:text-lime-700'
+                ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
             }`}
           >
             <div className="flex items-center space-x-3">
@@ -130,31 +156,31 @@ const Sidebar: React.FC = () => {
 
           {isReportsOpen && (
             <div className="mt-1 space-y-1 animate-fadeIn">
-              <NavLink to="/rapports/vue-ensemble" className={subLinkClass}>
+              <NavLink to="/rapports/vue-ensemble" className={subLinkClass} onClick={onClose}>
                 <PresentationChartLineIcon className="h-4 w-4" />
                 <span>Vue d'ensemble</span>
               </NavLink>
-              <NavLink to="/rapports/finances" className={subLinkClass}>
+              <NavLink to="/rapports/finances" className={subLinkClass} onClick={onClose}>
                 <BanknotesIcon className="h-4 w-4" />
-                <span>Finances & Trésorerie</span>
+                <span>Finances</span>
               </NavLink>
-              <NavLink to="/rapports/ventes" className={subLinkClass}>
+              <NavLink to="/rapports/ventes" className={subLinkClass} onClick={onClose}>
                 <CurrencyDollarIcon className="h-4 w-4" />
-                <span>Analyse des Ventes</span>
+                <span>Ventes</span>
               </NavLink>
             </div>
           )}
         </div>
 
         {currentUser?.role === 'Admin' && (
-          <NavLink to="/parametres" className={linkClass}>
+          <NavLink to="/parametres" className={linkClass} onClick={onClose}>
             <Cog6ToothIcon className="h-5 w-5" />
             <span className="font-medium">Paramètres</span>
           </NavLink>
         )}
       </nav>
       
-      <div className="absolute bottom-0 left-0 w-full p-4 bg-white border-t border-gray-100 text-center text-xs text-gray-400">
+      <div className="p-4 border-t border-gray-100 dark:border-gray-700 text-center text-xs text-gray-400">
         v2.5.0 - © 2025
       </div>
     </div>

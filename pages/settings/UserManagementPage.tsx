@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { User, UserRole } from '../../types';
 import { PlusIcon, TrashIcon, PencilIcon } from '@heroicons/react/24/outline';
-import { useClient } from '../../context/ClientContext'; // Pour récupérer les types de clients disponibles
+import { useClients } from '../../context/ClientContext'; // Correction ici: useClients au lieu de useClient
 
 const UserManagementPage: React.FC = () => {
   const { users, addUser, deleteUser, updateUser } = useAuth(); // Supposons que updateUser existe dans le contexte
-  const { clients } = useClient();
+  const { clients } = useClients(); // Correction ici: useClients()
   
   // États pour le formulaire
   const [formData, setFormData] = useState<Partial<User>>({
@@ -19,7 +19,7 @@ const UserManagementPage: React.FC = () => {
 
   // Liste des villes disponibles (extraites des clients existants pour l'exemple)
   // Idéalement, cela viendrait d'une liste de villes prédéfinie ou d'une API
-  const availableCities = Array.from(new Set(clients.map(c => c.city))).sort();
+  const availableCities = Array.from(new Set(clients.map(c => c.city).filter(Boolean))).sort();
   const availableClientTypes = ['Pharmacie', 'Parapharmacie', 'Grossiste', 'Autre'];
 
   const handleSubmit = (e: React.FormEvent) => {

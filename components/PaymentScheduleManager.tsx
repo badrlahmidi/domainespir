@@ -18,14 +18,14 @@ import {
 interface PaymentScheduleManagerProps {
   invoiceId: string;
   totalAmount: number;
-  remainingAmount: number;
+  remainingAmount?: number; // Rendu optionnel car calculé en interne maintenant
   onScheduleChange?: () => void;
 }
 
 const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
   invoiceId,
   totalAmount,
-  remainingAmount,
+  remainingAmount: propRemainingAmount,
   onScheduleChange,
 }) => {
   const {
@@ -33,7 +33,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     deleteSchedule,
     markAsEncashed,
     markAsRejected,
-    getTotalPendingAmount,
   } = usePaymentSchedule();
 
   const [schedules, setSchedules] = useState<PaymentSchedule[]>([]);
@@ -109,14 +108,19 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     }
   };
 
-  // Calculs
-  const totalScheduled = schedules.reduce((sum, s) => sum + s.amount, 0);
-  const totalPending = schedules
-    .filter((s) => s.status === 'En attente')
-    .reduce((sum, s) => sum + s.amount, 0);
+  // --- CORRECTION DU CALCUL ---
+  // On recalcule tout localement pour garantir la cohérence d'affichage
   const totalEncashed = schedules
     .filter((s) => s.status === 'Encaissé')
     .reduce((sum, s) => sum + s.amount, 0);
+
+  const totalPending = schedules
+    .filter((s) => s.status === 'En attente')
+    .reduce((sum, s) => sum + s.amount, 0);
+
+  // Le reste à payer est calculé ici pour être synchrone avec l'affichage "Encaissé"
+  // On utilise Math.max(0, ...) pour éviter les négatifs flottants type -0.00001
+  const calculatedRemaining = Math.max(0, totalAmount - totalEncashed);
 
   const getStatusBadge = (status: PaymentScheduleStatus) => {
     const badges = {
@@ -132,7 +136,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
     );
   };
   
-  // Icone selon méthode
   const getMethodIcon = (method: string) => {
     switch (method) {
       case 'Espèces': return <BanknotesIcon className="h-5 w-5 text-green-600" />;
@@ -152,7 +155,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
-      {/* En-tête Renommé */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <h3 className="text-lg font-semibold text-gray-900">Paiements</h3>
@@ -169,7 +171,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
         </button>
       </div>
 
-      {/* Résumé Financier */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-blue-50 rounded-lg p-4">
           <p className="text-sm text-gray-600">Total Facture</p>
@@ -185,13 +186,13 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
         </div>
         <div className="bg-gray-50 rounded-lg p-4">
           <p className="text-sm text-gray-600">Reste à Payer</p>
-          <p className={`text-2xl font-bold ${remainingAmount > 0 ? 'text-red-600' : 'text-gray-600'}`}>
-            {remainingAmount.toFixed(2)} MAD
+          {/* Utilisation du calculatedRemaining au lieu de la prop pour garantir la cohérence */}
+          <p className={`text-2xl font-bold ${calculatedRemaining > 0 ? 'text-red-600' : 'text-gray-600'}`}>
+            {calculatedRemaining.toFixed(2)} MAD
           </p>
         </div>
       </div>
 
-      {/* Liste Unifiée */}
       {loading ? (
         <div className="text-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
@@ -215,7 +216,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
               } transition-colors`}
             >
               <div className="flex justify-between items-start">
-                {/* Info Paiement */}
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <div className="flex items-center gap-2">
@@ -274,7 +274,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
                   )}
                 </div>
 
-                {/* Actions */}
                 <div className="flex flex-col gap-2 ml-4">
                   {schedule.status === 'En attente' && (
                     <>
@@ -315,7 +314,6 @@ const PaymentScheduleManager: React.FC<PaymentScheduleManagerProps> = ({
         </div>
       )}
 
-      {/* Modal */}
       {isModalOpen && (
         <PaymentScheduleModal
           invoiceId={invoiceId}

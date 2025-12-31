@@ -83,10 +83,12 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
       </div>
 
       <nav className="mt-6 px-4 space-y-2 pb-20 flex-1">
-        <NavLink to="/" className={linkClass} end onClick={onClose}>
-          <HomeIcon className="h-5 w-5" />
-          <span className="font-medium">Tableau de Bord</span>
-        </NavLink>
+        {canAccess('dashboard') && (
+          <NavLink to="/" className={linkClass} end onClick={onClose}>
+            <HomeIcon className="h-5 w-5" />
+            <span className="font-medium">Tableau de Bord</span>
+          </NavLink>
+        )}
 
         {canAccess('clients') && (
           <NavLink to="/clients/liste" className={linkClass} onClick={onClose}>
@@ -116,10 +118,12 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </NavLink>
         )}
 
-        <NavLink to="/bl/liste" className={linkClass} onClick={onClose}>
-          <TruckIcon className="h-5 w-5" />
-          <span className="font-medium">Bons de livraison</span>
-        </NavLink>
+        {canAccess('delivery_notes') && (
+          <NavLink to="/bl/liste" className={linkClass} onClick={onClose}>
+            <TruckIcon className="h-5 w-5" />
+            <span className="font-medium">Bons de livraison</span>
+          </NavLink>
+        )}
 
         {canAccess('invoices') && (
           <div className="space-y-1">
@@ -142,10 +146,12 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </NavLink>
         )}
 
-        <NavLink to="/visits" className={linkClass} onClick={onClose}>
-          <MapPinIcon className="h-5 w-5" />
-          <span className="font-medium">Visites DPD</span>
-        </NavLink>
+        {canAccess('visits') && (
+          <NavLink to="/visits" className={linkClass} onClick={onClose}>
+            <MapPinIcon className="h-5 w-5" />
+            <span className="font-medium">Visites DPD</span>
+          </NavLink>
+        )}
 
         {/* Menu Rapports Déroulant (NOUVEAU) */}
         {canAccess('reports') && (

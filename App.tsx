@@ -65,6 +65,7 @@ import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext';
 import PermissionsPage from './pages/settings/PermissionsPage';
 import { PaymentScheduleProvider } from './context/PaymentScheduleContext';
+import PaymentSchedulesPage from './pages/invoices/PaymentSchedulesPage';
 
 const AppContent  : React.FC = () => (
   <ErrorBoundary>
@@ -102,6 +103,7 @@ const AppContent  : React.FC = () => (
         
         <Route path="/factures/liste" element={<InvoiceList />} />
         <Route path="/factures/consulter/:id" element={<ViewInvoice />} />
+        <Route path="/factures/echeances" element={<PaymentSchedulesPage />} />
         
         <Route path="/avoirs/liste" element={<CreditNoteList />} />
         <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />

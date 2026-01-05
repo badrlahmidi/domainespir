@@ -111,6 +111,13 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </NavLink>
         )}
 
+
+              {canAccess('orders') && (
+        <NavLink to="/commandes/pos" className={linkClass} onClick={onClose}>
+          <ShoppingBagIcon className="h-5 w-5" />
+          <span className="font-medium">Point de Vente</span>
+        </NavLink>
+      )}
         {canAccess('orders') && (
           <NavLink to="/commandes/liste" className={linkClass} onClick={onClose}>
             <ShoppingBagIcon className="h-5 w-5" />

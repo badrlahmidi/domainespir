@@ -17,7 +17,7 @@ export const usePermissions = () => {
       case 'stock':
         return ['Validateur', 'Livreur'].includes(currentUser.role);
       case 'orders':
-        return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
+        return ['Commercial', 'Validateur', 'Livreur', 'Délégué'].includes(currentUser.role);
       case 'delivery_notes':
         return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
       case 'invoices':

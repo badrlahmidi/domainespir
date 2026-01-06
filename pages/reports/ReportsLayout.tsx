@@ -1,28 +1,23 @@
 import React from 'react';
-import { Outlet, NavLink, Navigate } from 'react-router-dom';
-import { usePermissions } from '../../hooks/usePermissions';
+import { Outlet, NavLink } from 'react-router-dom';
 import { 
   ChartBarIcon, 
   CurrencyDollarIcon, 
   ShoppingCartIcon 
 } from '@heroicons/react/24/outline';
 
+/**
+ * Layout pour la section Rapports.
+ * La protection est gérée par ProtectedReportsRoute dans App.tsx.
+ * Ce composant se concentre uniquement sur la présentation.
+ */
 const ReportsLayout: React.FC = () => {
-  // HOOKS EN PREMIER - TOUJOURS APPELÉS
-  const { canAccess } = usePermissions();
-
   const navItems = [
     { to: 'vue-ensemble', label: 'Vue d\'ensemble', icon: ChartBarIcon },
     { to: 'finances', label: 'Finances', icon: CurrencyDollarIcon },
     { to: 'ventes', label: 'Ventes', icon: ShoppingCartIcon },
   ];
 
-  // REDIRECTION DÉCLARATIVE - EMPÊCHE LE RENDU DE <Outlet />
-  if (!canAccess('reports')) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  // RENDU NORMAL SI PERMISSIONS OK
   return (
     <div className="space-y-6">
       {/* Header avec Navigation */}
@@ -50,7 +45,7 @@ const ReportsLayout: React.FC = () => {
         </nav>
       </div>
 
-      {/* Contenu du rapport - Seulement si permissions OK */}
+      {/* Contenu du rapport */}
       <Outlet />
     </div>
   );

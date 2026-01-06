@@ -12,10 +12,12 @@ const normalizePVType = (raw: any): PVType => {
   if (v === 'pharmacie' || v === 'pharmacy') return 'Pharmacie';
   // Parapharmacie
   if (v === 'parapharmacie') return 'Parapharmacie';
-  // Grossiste (toutes variantes)
-  if (v.includes('grossiste')) return 'Grossiste';
+  // Grossiste Pharmacie
+  if (v === 'grossiste pharmacie' || v.includes('grossiste') && v.includes('pharmaci')) return 'Grossiste Pharmacie';
+  // Grossiste Parapharmacie
+  if (v === 'grossiste parapharmacie' || v.includes('grossiste') && v.includes('parapharma')) return 'Grossiste Parapharmacie';
   // Divers / Autre
-  if (v === 'divers' || v === 'autre' || v === 'others') return 'Autre';
+  if (v === 'divers' || v === 'autre' || v === 'others') return 'Divers';
   // Par défaut: Pharmacie
   return 'Pharmacie';
 };

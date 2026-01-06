@@ -46,10 +46,9 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   // Ouvrir automatiquement le menu rapports si on est sur une page rapport
   React.useEffect(() => {
     if (location.pathname.startsWith('/rapports')) {
-        const [isAvoirsOpen, setIsAvoirsOpen] = useState(false);
       setIsReportsOpen(true);
     }
-  }, [location.pathname]);
+  
 
   // Ouvrir automatiquement le menu clients si on est sur une page client
   React.useEffect(() => {
@@ -302,13 +301,42 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </div>
         )}
 
-        {canAccess('invoices') && (
-          <NavLink to="/avoirs/liste" className={linkClass} onClick={onClose}>
-            <ArrowPathIcon className="h-5 w-5" />
-            <span className="font-medium">Avoirs</span>
-          </NavLink>
-        )}
+      {/* Menu Avoirs Déroulant (NOUVEAU) */}
+      {canAccess('invoices') && (
+        <div>
+          <button
+            onClick={() => setIsAvoirsOpen(!isAvoirsOpen)}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+              location.pathname.startsWith('/avoirs')
+                ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+            }`}
+          >
+            <div className="flex items-center space-x-3">
+              <ArrowPathIcon className="h-5 w-5" />
+              <span className="font-medium">Avoirs</span>
+            </div>
+            {isAvoirsOpen ? (
+              <ChevronUpIcon className="h-4 w-4" />
+            ) : (
+              <ChevronDownIcon className="h-4 w-4" />
+            )}
+          </button>
 
+          {isAvoirsOpen && (
+            <div className="mt-1 space-y-1 animate-fadeIn">
+              <NavLink to="/avoirs/liste" className={subLinkClass} onClick={onClose}>
+                <ArrowPathIcon className="h-4 w-4" />
+                <span>Liste des avoirs</span>
+              </NavLink>
+              <NavLink to="/avoirs/statistiques" className={subLinkClass} onClick={onClose}>
+                <PresentationChartLineIcon className="h-4 w-4" />
+                <span>Statistiques</span>
+              </NavLink>
+            </div>
+          )}
+        </div>
+      )}
         {canAccess('visits') && (
           <NavLink to="/visits" className={linkClass} onClick={onClose}>
             <MapPinIcon className="h-5 w-5" />

@@ -334,7 +334,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                 <span>Statistiques</span>
               </NavLink>
             </div>
-          )}
+      )}
         </div>
       )}
         {canAccess('visits') && (

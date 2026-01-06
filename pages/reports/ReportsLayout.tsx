@@ -8,25 +8,9 @@ import {
 } from '@heroicons/react/24/outline';
 
 const ReportsLayout: React.FC = () => {
-  // HOOKS EN PREMIER
+  // HOOKS EN PREMIER - TOUJOURS APPELÉS
   const { canAccess } = usePermissions();
   const navigate = useNavigate();
-
-  // REDIRECTION SI PAS D'ACCÈS
-  useEffect(() => {
-    if (!canAccess('reports')) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [canAccess, navigate]);
-
-  // SI PAS D'ACCÈS, AFFICHER UN LOADING PENDANT LA REDIRECTION
-  if (!canAccess('reports')) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-gray-500 dark:text-gray-400">Redirection...</div>
-      </div>
-    );
-  }
 
   const navItems = [
     { to: 'vue-ensemble', label: 'Vue d\'ensemble', icon: ChartBarIcon },
@@ -34,6 +18,14 @@ const ReportsLayout: React.FC = () => {
     { to: 'ventes', label: 'Ventes', icon: ShoppingCartIcon },
   ];
 
+  // REDIRECTION ASYNCHRONE VIA useEffect - PAS DE EARLY RETURN
+  useEffect(() => {
+    if (!canAccess('reports')) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [canAccess, navigate]);
+
+  // TOUJOURS RENDRE LE COMPOSANT - PAS DE CONDITION AVANT LE RETURN
   return (
     <div className="space-y-6">
       {/* Header avec Navigation */}
@@ -61,7 +53,7 @@ const ReportsLayout: React.FC = () => {
         </nav>
       </div>
 
-      {/* Contenu du rapport */}
+      {/* Contenu du rapport - TOUJOURS RENDU */}
       <Outlet />
     </div>
   );

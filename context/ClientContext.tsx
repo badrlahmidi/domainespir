@@ -65,6 +65,7 @@ const mapDbClientToAppClient = (c: any): Client => ({
   pvQuarter: c.pv_quarter || undefined,
   city: c.city || undefined,
   phone: c.phone || undefined,
+      ownerName: c.owner_name || undefined,
 
   // Gérant Information ✨ (NOUVEAU)
   managerName: c.manager_name || undefined,
@@ -111,6 +112,7 @@ const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => clean({
   pv_quarter: client.pvQuarter,
   city: client.city,
   phone: client.phone,
+      owner_name: client.ownerName,
 
   // Gérant Information ✨ (NOUVEAU)
   manager_name: client.managerName,

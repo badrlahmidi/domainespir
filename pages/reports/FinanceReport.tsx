@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
@@ -9,8 +10,24 @@ import { fr } from 'date-fns/locale';
 import { BanknotesIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 
 const FinanceReport: React.FC = () => {
+  // HOOKS EN PREMIER (toujours appelés dans le même ordre)
+  const { canAccess } = usePermissions();
   const { schedules } = usePaymentSchedule();
   const [dateRange, setDateRange] = useState('year');
+
+  // EARLY RETURN APRÈS tous les hooks
+  if (!canAccess('reports')) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Accès refusé</h3>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">
+            Vous n'avez pas les permissions pour accéder aux rapports.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredSchedules = useMemo(() => {
     const now = new Date();
@@ -82,11 +99,11 @@ const FinanceReport: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
        <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-800">Suivi Financier & Trésorerie</h2>
+        <h2 className="text-xl font-semibold text-gray-800 dark:text-white">Suivi Financier & Trésorerie</h2>
         <select 
             value={dateRange} 
             onChange={(e) => setDateRange(e.target.value)}
-            className="border-gray-300 rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
+            className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
         >
             <option value="month">Ce Mois</option>
             <option value="year">Cette Année</option>
@@ -96,9 +113,9 @@ const FinanceReport: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Flux de Trésorerie (Entrées Réelles vs Prévues) */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">Flux de Trésorerie (Entrées)</h3>
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Flux de Trésorerie (Entrées)</h3>
                 <BanknotesIcon className="h-5 w-5 text-gray-400" />
             </div>
             <div className="h-80">
@@ -117,9 +134,9 @@ const FinanceReport: React.FC = () => {
         </div>
 
         {/* État des Créances */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">État des Créances</h3>
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">État des Créances</h3>
                 <ExclamationTriangleIcon className="h-5 w-5 text-gray-400" />
             </div>
             <div className="h-80">
@@ -137,7 +154,7 @@ const FinanceReport: React.FC = () => {
                     </BarChart>
                 </ResponsiveContainer>
             </div>
-            <div className="mt-4 text-center text-sm text-gray-500">
+            <div className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
                 Total des retards : <span className="text-red-600 font-bold">{debtStatus.find(d => d.name === 'En Retard')?.value.toLocaleString()} MAD</span>
             </div>
         </div>

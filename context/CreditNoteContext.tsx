@@ -12,6 +12,7 @@ interface CreditNoteContextType {
   addCreditNote: (order: Order, itemsToReturn: CartItem[], reason: string, restock: boolean) => Promise<void>;
   getCreditNoteById: (id: string) => CreditNote | undefined;
   deleteCreditNote: (id: string, orderId: string) => Promise<void>;
+    updateCreditNote: (id: string, updates: Partial<CreditNote>) => Promise<void>;
 }
 
 const CreditNoteContext = createContext<CreditNoteContextType | undefined>(undefined);
@@ -163,8 +164,34 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   };
 
+    const updateCreditNote = async (id: string, updates: Partial<CreditNote>) => {
+    const { error } = await supabase
+      .from('credit_notes')
+      .update({
+        numero_avoir: updates.numero_avoir,
+        date_emission: updates.date_emission,
+        client_id: updates.client_id,
+        client_name: updates.client_name,
+        motif: updates.motif,
+        montant_total: updates.montant_total,
+        statut: updates.statut,
+      })
+      .eq('id', id);
+
+    if (error) {
+      showNotification("Erreur lors de la mise à jour de l'avoir.", "error");
+      throw error;
+    } else {
+      // Update local state
+      setCreditNotes(prev =>
+        prev.map(cn => (cn.id === id ? { ...cn, ...updates } : cn))
+      );
+      showNotification("Avoir mis à jour avec succès.", "success");
+    }
+  };
+
   return (
-    <CreditNoteContext.Provider value={{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote }}>
+    <, updateCreditNote{{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote }}>
       {children}
     </CreditNoteContext.Provider>
   );
@@ -177,3 +204,6 @@ export const useCreditNotes = (): CreditNoteContextType => {
   }
   return context;
 };
+
+// Alias for singular naming convention
+export const useCreditNote = useCreditNotes;

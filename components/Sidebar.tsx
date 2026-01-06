@@ -21,7 +21,10 @@ import {
   PresentationChartLineIcon,
   CurrencyDollarIcon,
   ShoppingBagIcon,
-  XMarkIcon
+  XMarkIcon,
+  PlusIcon,
+  DocumentArrowUpIcon,
+  MapIcon
 } from '@heroicons/react/24/outline';
 
 interface SidebarProps {
@@ -35,11 +38,43 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   const { canAccess } = usePermissions();
   const location = useLocation();
   const [isReportsOpen, setIsReportsOpen] = useState(false);
+  const [isClientsOpen, setIsClientsOpen] = useState(false);
+  const [isArticlesOpen, setIsArticlesOpen] = useState(false);
+  const [isStockOpen, setIsStockOpen] = useState(false);
+  const [isCommandesOpen, setIsCommandesOpen] = useState(false);
 
   // Ouvrir automatiquement le menu rapports si on est sur une page rapport
   React.useEffect(() => {
     if (location.pathname.startsWith('/rapports')) {
       setIsReportsOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Ouvrir automatiquement le menu clients si on est sur une page client
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/clients')) {
+      setIsClientsOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Ouvrir automatiquement le menu articles si on est sur une page article
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/articles')) {
+      setIsArticlesOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Ouvrir automatiquement le menu stock si on est sur une page stock
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/stock')) {
+      setIsStockOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Ouvrir automatiquement le menu commandes si on est sur une page commande
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/commandes')) {
+      setIsCommandesOpen(true);
     }
   }, [location.pathname]);
 
@@ -72,12 +107,12 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
 
       <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col items-center">
         {settings.companyLogoUrl ? (
-             <img src={settings.companyLogoUrl} alt="Logo" className="h-12 w-auto object-contain mb-2" />
+          <img src={settings.companyLogoUrl} alt="Logo" className="h-12 w-auto object-contain mb-2" />
         ) : (
-             <span className="text-2xl font-bold text-lime-600 flex items-center gap-2">
-                <span className="p-1 bg-lime-100 rounded-lg">🌿</span>
-                Nutrilair
-             </span>
+          <span className="text-2xl font-bold text-lime-600 flex items-center gap-2">
+            <span className="p-1 bg-lime-100 rounded-lg">🌿</span>
+            Nutrilair
+          </span>
         )}
         <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{settings.companyName || 'Laboratoire NUTRILAIR'}</span>
       </div>
@@ -90,39 +125,152 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </NavLink>
         )}
 
+        {/* Menu Clients Déroulant (NOUVEAU) */}
         {canAccess('clients') && (
-          <NavLink to="/clients/liste" className={linkClass} onClick={onClose}>
-            <UsersIcon className="h-5 w-5" />
-            <span className="font-medium">Clients</span>
-          </NavLink>
+          <div>
+            <button
+              onClick={() => setIsClientsOpen(!isClientsOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                location.pathname.startsWith('/clients')
+                  ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <UsersIcon className="h-5 w-5" />
+                <span className="font-medium">Clients</span>
+              </div>
+              {isClientsOpen ? (
+                <ChevronUpIcon className="h-4 w-4" />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4" />
+              )}
+            </button>
+            {isClientsOpen && (
+              <div className="mt-1 space-y-1 animate-fadeIn">
+                <NavLink to="/clients/liste" className={subLinkClass} onClick={onClose}>
+                  <UsersIcon className="h-4 w-4" />
+                  <span>Liste</span>
+                </NavLink>
+                <NavLink to="/clients/add" className={subLinkClass} onClick={onClose}>
+                  <PlusIcon className="h-4 w-4" />
+                  <span>Ajouter</span>
+                </NavLink>
+                <NavLink to="/clients/import" className={subLinkClass} onClick={onClose}>
+                  <DocumentArrowUpIcon className="h-4 w-4" />
+                  <span>Importer</span>
+                </NavLink>
+                <NavLink to="/clients/map" className={subLinkClass} onClick={onClose}>
+                  <MapIcon className="h-4 w-4" />
+                  <span>Carte</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
         )}
 
+        {/* Menu Articles Déroulant (NOUVEAU) */}
         {canAccess('products') && (
-          <NavLink to="/articles/liste" className={linkClass} onClick={onClose}>
-            <CubeIcon className="h-5 w-5" />
-            <span className="font-medium">Articles</span>
-          </NavLink>
+          <div>
+            <button
+              onClick={() => setIsArticlesOpen(!isArticlesOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                location.pathname.startsWith('/articles')
+                  ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <CubeIcon className="h-5 w-5" />
+                <span className="font-medium">Articles</span>
+              </div>
+              {isArticlesOpen ? (
+                <ChevronUpIcon className="h-4 w-4" />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4" />
+              )}
+            </button>
+            {isArticlesOpen && (
+              <div className="mt-1 space-y-1 animate-fadeIn">
+                <NavLink to="/articles/liste" className={subLinkClass} onClick={onClose}>
+                  <CubeIcon className="h-4 w-4" />
+                  <span>Liste</span>
+                </NavLink>
+                <NavLink to="/products/add" className={subLinkClass} onClick={onClose}>
+                  <PlusIcon className="h-4 w-4" />
+                  <span>Ajouter</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
         )}
 
+        {/* Menu Stock Déroulant (NOUVEAU) */}
         {canAccess('stock') && (
-          <NavLink to="/stock/liste" className={linkClass} onClick={onClose}>
-            <ClipboardDocumentListIcon className="h-5 w-5" />
-            <span className="font-medium">Stock</span>
-          </NavLink>
+          <div>
+            <button
+              onClick={() => setIsStockOpen(!isStockOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                location.pathname.startsWith('/stock')
+                  ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <ClipboardDocumentListIcon className="h-5 w-5" />
+                <span className="font-medium">Stock</span>
+              </div>
+              {isStockOpen ? (
+                <ChevronUpIcon className="h-4 w-4" />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4" />
+              )}
+            </button>
+            {isStockOpen && (
+              <div className="mt-1 space-y-1 animate-fadeIn">
+                <NavLink to="/stock/liste" className={subLinkClass} onClick={onClose}>
+                  <ClipboardDocumentListIcon className="h-4 w-4" />
+                  <span>Inventaire</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
         )}
 
-
-              {canAccess('orders') && (
-        <NavLink to="/commandes/pos" className={linkClass} onClick={onClose}>
-          <ShoppingBagIcon className="h-5 w-5" />
-          <span className="font-medium">Point de Vente</span>
-        </NavLink>
-      )}
+        {/* Menu Commandes Déroulant (NOUVEAU) */}
         {canAccess('orders') && (
-          <NavLink to="/commandes/liste" className={linkClass} onClick={onClose}>
-            <ShoppingBagIcon className="h-5 w-5" />
-            <span className="font-medium">Commandes</span>
-          </NavLink>
+          <div>
+            <button
+              onClick={() => setIsCommandesOpen(!isCommandesOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                location.pathname.startsWith('/commandes')
+                  ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <ShoppingBagIcon className="h-5 w-5" />
+                <span className="font-medium">Commandes</span>
+              </div>
+              {isCommandesOpen ? (
+                <ChevronUpIcon className="h-4 w-4" />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4" />
+              )}
+            </button>
+            {isCommandesOpen && (
+              <div className="mt-1 space-y-1 animate-fadeIn">
+                <NavLink to="/commandes/pos" className={subLinkClass} onClick={onClose}>
+                  <ShoppingBagIcon className="h-4 w-4" />
+                  <span>Point de Vente</span>
+                </NavLink>
+                <NavLink to="/commandes/liste" className={subLinkClass} onClick={onClose}>
+                  <ClipboardDocumentListIcon className="h-4 w-4" />
+                  <span>Liste</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
         )}
 
         {canAccess('delivery_notes') && (
@@ -160,7 +308,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
           </NavLink>
         )}
 
-        {/* Menu Rapports Déroulant (NOUVEAU) */}
+        {/* Menu Rapports Déroulant (EXISTANT) */}
         {canAccess('reports') && (
           <div>
             <button
@@ -181,7 +329,6 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                 <ChevronDownIcon className="h-4 w-4" />
               )}
             </button>
-
             {isReportsOpen && (
               <div className="mt-1 space-y-1 animate-fadeIn">
                 <NavLink to="/rapports/vue-ensemble" className={subLinkClass} onClick={onClose}>

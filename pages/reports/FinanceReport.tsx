@@ -1,6 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { usePermissions } from '../../hooks/usePermissions';
+import React, { useMemo, useState } from 'react';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
@@ -11,18 +9,9 @@ import { fr } from 'date-fns/locale';
 import { BanknotesIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 
 const FinanceReport: React.FC = () => {
-  // HOOKS EN PREMIER (toujours appelés dans le même ordre)
-  const { canAccess } = usePermissions();
-  const navigate = useNavigate();
+  // Plus besoin de vérification - ReportsLayout s'en charge
   const { schedules } = usePaymentSchedule();
   const [dateRange, setDateRange] = useState('year');
-
-  // REDIRECTION ASYNCHRONE - PAS DE EARLY RETURN
-  useEffect(() => {
-    if (!canAccess('reports')) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [canAccess, navigate]);
 
   const filteredSchedules = useMemo(() => {
     const now = new Date();
@@ -38,19 +27,16 @@ const FinanceReport: React.FC = () => {
     }
 
     return schedules.filter(sch => {
-        // On filtre sur la date d'échéance
         const d = new Date(sch.dueDate);
         return dateRange === 'all' ? true : isWithinInterval(d, { start, end });
     });
   }, [schedules, dateRange]);
 
-  // --- PRÉVISIONS DE TRÉSORERIE ---
   const cashFlowData = useMemo(() => {
     const data = new Map();
-    // On groupe par mois
     filteredSchedules.forEach(s => {
         const month = format(new Date(s.dueDate), 'MMM yyyy', { locale: fr });
-        const current = data.get(month) || { name: month, entrant: 0, sortant: 0, prévu: 0 }; // Sortant = 0 pour l'instant (pas de dépenses)
+        const current = data.get(month) || { name: month, entrant: 0, sortant: 0, prévu: 0 };
         
         if (s.status === 'Encaissé') {
             current.entrant += s.amount;
@@ -60,14 +46,11 @@ const FinanceReport: React.FC = () => {
         data.set(month, current);
     });
 
-    // Tri chronologique simple
     return Array.from(data.values()).sort((a, b) => {
-        // Astuce simple pour trier par date string, à améliorer si besoin
         return new Date(a.name).getTime() - new Date(b.name).getTime();
     });
   }, [filteredSchedules]);
 
-  // --- STATUT DES CRÉANCES ---
   const debtStatus = useMemo(() => {
       let paid = 0;
       let pending = 0;
@@ -91,7 +74,6 @@ const FinanceReport: React.FC = () => {
       ];
   }, [filteredSchedules]);
 
-  // TOUJOURS RENDRE LE COMPOSANT
   return (
     <div className="space-y-6 animate-fadeIn">
        <div className="flex justify-between items-center">
@@ -108,7 +90,6 @@ const FinanceReport: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Flux de Trésorerie (Entrées Réelles vs Prévues) */}
         <div className="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Flux de Trésorerie (Entrées)</h3>
@@ -129,7 +110,6 @@ const FinanceReport: React.FC = () => {
             </div>
         </div>
 
-        {/* État des Créances */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
              <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">État des Créances</h3>

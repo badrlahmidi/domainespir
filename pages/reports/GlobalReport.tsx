@@ -1,6 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { usePermissions } from '../../hooks/usePermissions';
+import React, { useMemo, useState } from 'react';
 import { useInvoices } from '../../context/InvoiceContext';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
@@ -13,18 +11,10 @@ import { fr } from 'date-fns/locale';
 
 const GlobalReport: React.FC = () => {
   // HOOKS EN PREMIER (toujours appelés dans le même ordre)
-  const { canAccess } = usePermissions();
-  const navigate = useNavigate();
+  // Plus besoin de vérification - ReportsLayout s'en charge
   const { invoices } = useInvoices();
   const { schedules } = usePaymentSchedule();
   const [dateRange, setDateRange] = useState('year'); // 'month', 'year', 'all'
-
-  // REDIRECTION ASYNCHRONE - PAS DE EARLY RETURN
-  useEffect(() => {
-    if (!canAccess('reports')) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [canAccess, navigate]);
 
   // --- FILTRAGE DES DONNÉES ---
   const filteredData = useMemo(() => {
@@ -46,7 +36,7 @@ const GlobalReport: React.FC = () => {
     });
 
     const filteredSchedules = schedules.filter(sch => {
-        const d = new Date(sch.dueDate); // Ou encashmentDate si disponible
+        const d = new Date(sch.dueDate);
         return dateRange === 'all' ? true : isWithinInterval(d, { start, end });
     });
 
@@ -69,7 +59,6 @@ const GlobalReport: React.FC = () => {
 
   // --- DONNÉES GRAPHIQUES ---
   const chartData = useMemo(() => {
-    // Évolution mensuelle (pour l'année en cours ou tout)
     const monthlyData = new Map();
     
     filteredData.filteredInvoices.forEach(inv => {
@@ -88,7 +77,6 @@ const GlobalReport: React.FC = () => {
         }
     });
 
-    // Tri chronologique simple (à améliorer si sur plusieurs années)
     const monthsOrder = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     return Array.from(monthlyData.values()).sort((a, b) => monthsOrder.indexOf(a.name) - monthsOrder.indexOf(b.name));
   }, [filteredData]);
@@ -103,7 +91,6 @@ const GlobalReport: React.FC = () => {
 
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
-  // TOUJOURS RENDRE LE COMPOSANT
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="flex justify-between items-center">
@@ -153,7 +140,6 @@ const GlobalReport: React.FC = () => {
 
       {/* Graphiques */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Graphique Principal : Évolution CA vs Encaissement */}
           <div className="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Évolution Financière</h3>
               <div className="h-80">
@@ -181,7 +167,6 @@ const GlobalReport: React.FC = () => {
               </div>
           </div>
 
-          {/* Graphique Secondaire : Méthodes de Paiement */}
           <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Répartition Paiements</h3>
               <div className="h-80">
@@ -212,7 +197,6 @@ const GlobalReport: React.FC = () => {
   );
 };
 
-// Composant Helper pour les Cartes KPI
 const KpiCard = ({ title, value, icon, color, trend }: any) => (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 flex items-start justify-between transition-transform hover:-translate-y-1">
         <div>
@@ -228,7 +212,6 @@ const KpiCard = ({ title, value, icon, color, trend }: any) => (
     </div>
 );
 
-// Icone Manquante helper
 const PieChartIcon = ({ className }: { className: string }) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
         <path fillRule="evenodd" d="M2.25 13.5a8.25 8.25 0 018.25-8.25.75.75 0 01.75.75v6.75H18a.75.75 0 01.75.75 8.25 8.25 0 01-16.5 0z" clipRule="evenodd" />

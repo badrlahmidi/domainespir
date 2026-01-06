@@ -89,6 +89,7 @@ const ImportClients: React.FC = () => {
           // V\u00e9rifier les champs obligatoires
           const pvName = row['Nom PV'] || row.pv_name || row['Nom'] || row.nom;
           const pvType = row['Type'] || row.pv_type || row.categorie;
+                    const city = row['Ville'] || row.city || row.ville;
           
           if (!pvName || String(pvName).trim() === '') {
             throw new Error(`Champ obligatoire manquant 'Nom PV' \u00e0 la ligne ${index + 2}`);
@@ -96,6 +97,10 @@ const ImportClients: React.FC = () => {
           
           if (!pvType || String(pvType).trim() === '') {
             throw new Error(`Champ obligatoire manquant 'Type' \u00e0 la ligne ${index + 2}`);
+          }
+
+                    if (!city || String(city).trim() === '') {
+            throw new Error(`Champ obligatoire manquant 'Ville' \u00e0 la ligne ${index + 2}`);
           }
 
           return parseClientFromRow(row) as NewClient;
@@ -169,7 +174,7 @@ const ImportClients: React.FC = () => {
         <h2 className="text-xl font-semibold mb-4">\u00c9tape 1: T\u00e9l\u00e9charger le mod\u00e8le</h2>
         <p className="text-gray-600 dark:text-gray-300 mb-4">
           T\u00e9l\u00e9chargez le mod\u00e8le Excel avec les colonnes en fran\u00e7ais (identique \u00e0 l'export).
-          Les colonnes obligatoires sont : Nom PV et Type. Toutes les autres colonnes sont optionnelles.
+          Les colonnes obligatoires sont : Nom PV, Type et Ville. Toutes les autres colonnes sont optionnelles.
         </p>
         <button
           onClick={downloadTemplate}

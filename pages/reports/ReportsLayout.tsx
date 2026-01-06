@@ -1,5 +1,6 @@
-import React from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { usePermissions } from '../../hooks/usePermissions';
 import { 
   ChartBarIcon, 
   CurrencyDollarIcon, 
@@ -7,6 +8,26 @@ import {
 } from '@heroicons/react/24/outline';
 
 const ReportsLayout: React.FC = () => {
+  // HOOKS EN PREMIER
+  const { canAccess } = usePermissions();
+  const navigate = useNavigate();
+
+  // REDIRECTION SI PAS D'ACCÈS
+  useEffect(() => {
+    if (!canAccess('reports')) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [canAccess, navigate]);
+
+  // SI PAS D'ACCÈS, AFFICHER UN LOADING PENDANT LA REDIRECTION
+  if (!canAccess('reports')) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500 dark:text-gray-400">Redirection...</div>
+      </div>
+    );
+  }
+
   const navItems = [
     { to: 'vue-ensemble', label: 'Vue d\'ensemble', icon: ChartBarIcon },
     { to: 'finances', label: 'Finances', icon: CurrencyDollarIcon },

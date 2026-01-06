@@ -185,16 +185,18 @@ const ImportClients: React.FC = () => {
       <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Importer des clients depuis Excel</h1>
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-        <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">
-        <p className="text-gray-600 dark:text-gray-300 mb-4">        <button 
-                                                                                 Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>pv_name, pv_type</b>. Les autres colonnes sont optionnelles. La colonne <b>pv_type</b> peut être "Pharmacie" ou "Parapharmacie".
-          onClick={downloadTemplate}
-          className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700"
-        >
-          Télécharger le modèle
-        </button>
-      </div>
+  <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
+  <p className="text-gray-600 dark:text-gray-300 mb-4">
+    Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>pv_name, pv_type</b>. Les autres colonnes sont optionnelles. La colonne <b>pv_type</b> peut être "Pharmacie" ou "Parapharmacie".
+  </p>
+  <button 
+    onClick={downloadTemplate}
+    className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700"
+  >
+    Télécharger le modèle
+  </button>
+</div>
+
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-4">Étape 2: Charger votre fichier</h2>

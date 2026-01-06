@@ -145,7 +145,7 @@ const ImportClients: React.FC = () => {
   const handleImportConfirm = () => {
     if (importedClients.length > 0) {
       importClients(importedClients);
-      showNotification(`${importedClients.length} clients importés avec succ\u00e8s !`, 'success');
+      showNotification(`${importedClients.length} clients importés avec succès !`, 'success');
       navigate('/clients/liste');
     }
   };
@@ -178,16 +178,16 @@ const ImportClients: React.FC = () => {
       <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Importer des clients depuis Excel</h1>
       
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-        <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le mod\u00e8le</h2>
+        <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
         <p className="text-gray-600 dark:text-gray-300 mb-4">
-          Téléchargez le mod\u00e8le Excel avec les colonnes en français (identique à l'export).
+          Téléchargez le modèle Excel avec les colonnes en français (identique à l'export).
           Les colonnes obligatoires sont : Nom PV, Type et Ville. Toutes les autres colonnes sont optionnelles.
         </p>
         <button
           onClick={downloadTemplate}
           className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700"
         >
-          Télécharger le mod\u00e8le
+          Télécharger le modèle
         </button>
       </div>
 

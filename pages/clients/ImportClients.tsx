@@ -50,6 +50,7 @@ const parseClientFromRow = (row: any): Partial<NewClient> => {
   // Support des colonnes en français ET techniques
   return {
     pvName: row['Nom PV'] || row.pv_name || row['Nom'] || row.nom,
+        ownerName: row['Nom Propriétaire'] || row.owner_name || row['Nom Acheteur'] || row.buyer_name || row['Acheteur'] || row.contact_principal || '',
     pvType: normalizePVType(row['Type'] || row.pv_type || row.categorie),
     pvStatus: normalizePVStatus(row['Statut'] || row.pv_status) || 'Nouveau',
     pvAddress: row['Adresse'] || row.pv_address || row.adresse,

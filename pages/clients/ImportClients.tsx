@@ -91,8 +91,7 @@ const ImportClients: React.FC = () => {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json<any>(worksheet);
 
-        const requiredFields = ['pv_name', 'city'];
-        const clientsData: NewClient[] = json.map((row, index) => {
+      const requiredFields = ['pv_name', 'pv_type'];        const clientsData: NewClient[] = json.map((row, index) => {
           // Vérifier les champs obligatoires (avec compatibilité ancienne structure)
           const pvName = row.pv_name || row['Nom PV'] || row.nom;
           const city = row.city || row['Ville'] || row.ville;
@@ -103,6 +102,12 @@ const ImportClients: React.FC = () => {
           if (!city || String(city).trim() === '') {
             throw new Error(`Champ obligatoire manquant 'city' (ou 'ville') à la ligne ${index + 2}`);
           }
+
+                    // Vérifier pv_type obligatoire
+            const pvType = row.pv_type || row['Type'] || row.categorie;
+            if (!pvType || String(pvType).trim() === '') {
+              throw new Error(`Champ obligatoire manquant 'pv_type' (ou 'Type') à la ligne ${index + 2}`);
+            }
 
           return parseClientFromRow(row) as NewClient;
         });
@@ -182,10 +187,7 @@ const ImportClients: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Étape 1: Télécharger le modèle</h2>
         <p className="text-gray-600 dark:text-gray-300 mb-4">
-          Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>pv_name, city</b>. 
-          Les autres colonnes sont optionnelles. La colonne <b>pv_type</b> peut être "Pharmacie" ou "Parapharmacie". 
-          La colonne <b>pv_status</b> peut être "Nouveau", "Actif", "Dormant" ou "Sans stock".
-        </p>
+        Assurez-vous que votre fichier Excel contient bien les colonnes obligatoires : <b>pv_name, pv_type</b>.           Les autres colonnes sont optionnelles. La colonne <b>pv_type</b> peut être "Pharmacie" ou "Parapharmacie". 
         <button 
           onClick={downloadTemplate}
           className="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-700"

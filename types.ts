@@ -129,6 +129,7 @@ export interface Payment {
   status: 'En attente' | 'Encaissé' | 'Rejeté'; // Statut du paiement (surtout pour chèques)
 }
 
+export type CreditNoteStatus = 'Ouvert' | 'Validé' | 'Utilisé' | 'Remboursé' | 'Annulé';
 export interface CreditNote {
   id: string;
   originalInvoiceId?: string; // Facture d'origine (optionnel)
@@ -138,21 +139,4 @@ export interface CreditNote {
   items: CartItem[]; // Articles retournés
   total: number;
   reason: string;
-  status: 'Brouillon' | 'Validé' | 'Utilisé'; // Utilisé si déduit d'une prochaine facture
-}
-
-// --- NOUVEAUX TYPES POUR LES VISITES MÉDICALES (DPD) ---
-
-export interface MedicalVisit {
-  id: string;
-  clientId: string; // Médecin ou Pharmacie visitée
-  clientName: string;
-  visitorName: string; // Délégué médical
-  date: string;
-  type: 'Prospection' | 'Suivi' | 'Commande' | 'Recouvrement';
-  feedback: string; // Compte rendu de la visite
-  samplesGiven?: string[]; // Échantillons remis
-  nextVisitDate?: string; // Date prochaine visite
-  location?: { lat: number; lng: number }; // Géolocalisation visite
-  photoUrl?: string; // Photo prise sur place (preuve de visite)
-}
+    status: CreditNoteStatus; // Utilisé si déduit d'une prochaine facture

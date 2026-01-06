@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useInvoices } from '../../context/InvoiceContext';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
@@ -10,9 +11,25 @@ import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMo
 import { fr } from 'date-fns/locale';
 
 const GlobalReport: React.FC = () => {
+  // HOOKS EN PREMIER (toujours appelés dans le même ordre)
+  const { canAccess } = usePermissions();
   const { invoices } = useInvoices();
   const { schedules } = usePaymentSchedule();
   const [dateRange, setDateRange] = useState('year'); // 'month', 'year', 'all'
+
+  // EARLY RETURN APRÈS tous les hooks pour éviter React error #321
+  if (!canAccess('reports')) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Accès refusé</h3>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">
+            Vous n'avez pas les permissions pour accéder aux rapports.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // --- FILTRAGE DES DONNÉES ---
   const filteredData = useMemo(() => {
@@ -94,11 +111,11 @@ const GlobalReport: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="flex justify-between items-center">
-         <h2 className="text-xl font-semibold text-gray-800">Vue d'ensemble des Rapports</h2>
+         <h2 className="text-xl font-semibold text-gray-800 dark:text-white">Vue d'ensemble des Rapports</h2>
          <select 
             value={dateRange} 
             onChange={(e) => setDateRange(e.target.value)}
-            className="border-gray-300 rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
+            className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
         >
             <option value="month">Ce Mois</option>
             <option value="year">Cette Année</option>
@@ -141,8 +158,8 @@ const GlobalReport: React.FC = () => {
       {/* Graphiques */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Graphique Principal : Évolution CA vs Encaissement */}
-          <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Évolution Financière</h3>
+          <div className="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Évolution Financière</h3>
               <div className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData}>
@@ -169,8 +186,8 @@ const GlobalReport: React.FC = () => {
           </div>
 
           {/* Graphique Secondaire : Méthodes de Paiement */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Répartition Paiements</h3>
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Répartition Paiements</h3>
               <div className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -201,11 +218,11 @@ const GlobalReport: React.FC = () => {
 
 // Composant Helper pour les Cartes KPI
 const KpiCard = ({ title, value, icon, color, trend }: any) => (
-    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex items-start justify-between transition-transform hover:-translate-y-1">
+    <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 flex items-start justify-between transition-transform hover:-translate-y-1">
         <div>
-            <p className="text-gray-500 text-sm font-medium">{title}</p>
-            <h4 className="text-2xl font-bold text-gray-900 mt-2">{value}</h4>
-            <div className={`mt-2 inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${trend.includes('Attention') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">{title}</p>
+            <h4 className="text-2xl font-bold text-gray-900 dark:text-white mt-2">{value}</h4>
+            <div className={`mt-2 inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${trend.includes('Attention') ? 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400' : 'bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400'}`}>
                 {trend}
             </div>
         </div>

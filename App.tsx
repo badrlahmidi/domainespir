@@ -112,8 +112,8 @@ const AppContent  : React.FC = () => (
         <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
         <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-        {/* ROUTES RAPPORTS - PROTECTION AU NIVEAU ROUTER */}
-        <Route path="/rapports" element={
+        {/* ROUTES RAPPORTS - ReportsLayout DANS la protection */}
+        <Route path="/rapports/*" element={
           <ProtectedReportsRoute>
             <ReportsLayout />
           </ProtectedReportsRoute>

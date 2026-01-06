@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
 import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { 
@@ -12,22 +13,16 @@ import { BanknotesIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outl
 const FinanceReport: React.FC = () => {
   // HOOKS EN PREMIER (toujours appelés dans le même ordre)
   const { canAccess } = usePermissions();
+  const navigate = useNavigate();
   const { schedules } = usePaymentSchedule();
   const [dateRange, setDateRange] = useState('year');
 
-  // EARLY RETURN APRÈS tous les hooks
-  if (!canAccess('reports')) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Accès refusé</h3>
-          <p className="text-gray-500 dark:text-gray-400 mt-2">
-            Vous n'avez pas les permissions pour accéder aux rapports.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // REDIRECTION ASYNCHRONE - PAS DE EARLY RETURN
+  useEffect(() => {
+    if (!canAccess('reports')) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [canAccess, navigate]);
 
   const filteredSchedules = useMemo(() => {
     const now = new Date();
@@ -96,6 +91,7 @@ const FinanceReport: React.FC = () => {
       ];
   }, [filteredSchedules]);
 
+  // TOUJOURS RENDRE LE COMPOSANT
   return (
     <div className="space-y-6 animate-fadeIn">
        <div className="flex justify-between items-center">

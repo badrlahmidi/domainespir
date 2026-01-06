@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useCreditNotes } from '../../context/CreditNoteContext';
 import type { CreditNote, CreditNoteStatus } from '../../types';
 import ConfirmationModal from '../../components/ConfirmationModal';
+import CreateCreditNoteModal from '../../components/CreateCreditNoteModal';
+import { PlusIcon } from '../../components/icons/Icons';
 import { TrashIcon } from '../../components/icons/Icons';
 
 const CreditNoteList: React.FC = () => {
     const { creditNotes, deleteCreditNote } = useCreditNotes();
     const navigate = useNavigate();
     const [noteToDelete, setNoteToDelete] = useState<CreditNote | null>(null);
+      const [isModalOpen, setIsModalOpen] = useState(false);
 
       // Filtres
       const [clientFilter, setClientFilter] = useState('');
@@ -49,7 +52,16 @@ const CreditNoteList: React.FC = () => {
                             {/* Section filtres */}
                             <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
                                           <input
-                                                          type="text"
+                                                          type="<div className="flex justify-between items-center mb-6">
+            <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Liste des Avoirs</h1>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 bg-lime-600 text-white px-4 py-2 rounded-lg hover:bg-lime-700 font-semibold transition-colors"
+            >
+              <PlusIcon className="h-5 w-5" />
+              Créer Avoir
+            </button>
+          </div>
                                                           placeholder="Filtrer par client..."
                                                           value={clientFilter}
                                                           onChange={e => setClientFilter(e.target.value)}
@@ -143,6 +155,10 @@ const CreditNoteList: React.FC = () => {
                 title="Confirmer la suppression"
                 message={`Êtes-vous sûr de vouloir supprimer l'avoir "${noteToDelete?.id}" ? Cette action est irréversible.`}
             />
+                      <CreateCreditNoteModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      />
         </>
     );
 };

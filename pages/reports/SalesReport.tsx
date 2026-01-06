@@ -1,6 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { usePermissions } from '../../hooks/usePermissions';
+import React, { useMemo, useState } from 'react';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useOrders } from '../../context/OrderContext';
 import { 
@@ -11,19 +9,10 @@ import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMo
 import { ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 
 const SalesReport: React.FC = () => {
-  // HOOKS EN PREMIER (toujours appelés dans le même ordre)
-  const { canAccess } = usePermissions();
-  const navigate = useNavigate();
+  // Plus besoin de vérification - ReportsLayout s'en charge
   const { invoices } = useInvoices();
   const { orders } = useOrders();
   const [dateRange, setDateRange] = useState('year');
-
-  // REDIRECTION ASYNCHRONE - PAS DE EARLY RETURN
-  useEffect(() => {
-    if (!canAccess('reports')) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [canAccess, navigate]);
 
   const filteredData = useMemo(() => {
     const now = new Date();
@@ -44,7 +33,6 @@ const SalesReport: React.FC = () => {
     });
   }, [invoices, dateRange]);
 
-  // --- STATS PAR CLIENT ---
   const topClients = useMemo(() => {
     const map = new Map();
     filteredData.forEach(inv => {
@@ -54,14 +42,12 @@ const SalesReport: React.FC = () => {
     return Array.from(map.entries())
         .map(([name, value]) => ({ name, value }))
         .sort((a, b) => b.value - a.value)
-        .slice(0, 5); // Top 5
+        .slice(0, 5);
   }, [filteredData]);
 
-  // --- STATS PAR COMMERCIAL (via les commandes liées) ---
   const salesByRep = useMemo(() => {
     const map = new Map();
     filteredData.forEach(inv => {
-        // On cherche le commercial via la commande associée (on prend la première si multiple)
         const orderId = inv.orderIds[0];
         const order = orders.find(o => o.id === orderId);
         const repName = order?.salesperson || 'Non assigné';
@@ -76,7 +62,6 @@ const SalesReport: React.FC = () => {
 
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
-  // TOUJOURS RENDRE LE COMPOSANT
   return (
     <div className="space-y-6 animate-fadeIn">
        <div className="flex justify-between items-center">
@@ -93,7 +78,6 @@ const SalesReport: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Top 5 Clients */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Top 5 Clients</h3>
@@ -116,7 +100,6 @@ const SalesReport: React.FC = () => {
             </div>
         </div>
 
-        {/* Performance Commerciaux */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
              <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Performance Commerciale</h3>

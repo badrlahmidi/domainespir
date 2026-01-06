@@ -191,7 +191,7 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
   };
 
   return (
-    <, updateCreditNote{{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote }}>
+    <CreditNoteContext.Provider value={{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote, updateCreditNote }}>
       {children}
     </CreditNoteContext.Provider>
   );

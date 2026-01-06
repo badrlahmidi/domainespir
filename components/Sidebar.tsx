@@ -81,8 +81,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
     }
   }, [location.pathname]);
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-
+  
       // Ouvrir automatiquement le menu avoirs si on est sur une page avoir
       React.useEffect(() => {
             if (location.pathname.startsWith('/avoirs')) {

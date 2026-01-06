@@ -46,8 +46,10 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   // Ouvrir automatiquement le menu rapports si on est sur une page rapport
   React.useEffect(() => {
     if (location.pathname.startsWith('/rapports')) {
+        const [isAvoirsOpen, setIsAvoirsOpen] = useState(false);
       setIsReportsOpen(true);
     }
+      }, [location.pathname]);
   
 
   // Ouvrir automatiquement le menu clients si on est sur une page client

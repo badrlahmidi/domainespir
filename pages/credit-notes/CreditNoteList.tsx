@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useStateuseMemo,  } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreditNotes } from '../../context/CreditNoteContext';
 import type { CreditNote, CreditNoteStatus } from '../../types';
@@ -9,6 +9,21 @@ const CreditNoteList: React.FC = () => {
     const { creditNotes, deleteCreditNote } = useCreditNotes();
     const navigate = useNavigate();
     const [noteToDelete, setNoteToDelete] = useState<CreditNote | null>(null);
+
+      // Filtres
+      const [clientFilter, setClientFilter] = useState('');
+      const [statusFilter, setStatusFilter] = useState<CreditNoteStatus | 'all'>('all');
+      const [dateFilter, setDateFilter] = useState({ start: '', end: '' });
+
+      // Liste filtrée
+      const filteredCreditNotes = useMemo(() => {
+              return creditNotes
+                .filter(cn => clientFilter === '' || cn.client.pvName.toLowerCase().includes(clientFilter.toLowerCase()))
+                .filter(cn => statusFilter === 'all' || cn.status === statusFilter)
+                .filter(cn => dateFilter.start === '' || cn.date >= dateFilter.start)
+                .filter(cn => dateFilter.end === '' || cn.date <= dateFilter.end)
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            }, [creditNotes, clientFilter, statusFilter, dateFilter]);
 
     const getStatusClass = (status: CreditNoteStatus) => {
         switch (status) {
@@ -31,6 +46,46 @@ const CreditNoteList: React.FC = () => {
             <div className="container mx-auto">
                 <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Liste des Avoirs</h1>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                            {/* Section filtres */}
+                            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200 dark:border-gray-700">
+                                          <input
+                                                          type="text"
+                                                          placeholder="Filtrer par client..."
+                                                          value={clientFilter}
+                                                          onChange={e => setClientFilter(e.target.value)}
+                                                          className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                        />
+
+                                          <select
+                                                          value={statusFilter}
+                                                          onChange={e => setStatusFilter(e.target.value as CreditNoteStatus | 'all')}
+                                                          className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                        >
+                                                          <option value="all">Tous les statuts</option>
+                                                          <option value="Ouvert">Ouvert</option>
+                                                          <option value="Validé">Validé</option>
+                                                          <option value="Utilisé">Utilisé</option>
+                                                          <option value="Remboursé">Remboursé</option>
+                                                          <option value="Annulé">Annulé</option>
+                                                        </select>
+
+                                          <div className="grid grid-cols-2 gap-2">
+                                                          <input
+                                                                            type="date"
+                                                                            value={dateFilter.start}
+                                                                            onChange={e => setDateFilter(prev => ({ ...prev, start: e.target.value }))}
+                                                                            className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500"
+                                                                            placeholder="Date début"
+                                                                          />
+                                                          <input
+                                                                            type="date"
+                                                                            value={dateFilter.end}
+                                                                            onChange={e => setDateFilter(prev => ({ ...prev, end: e.target.value }))}
+                                                                            className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 text-gray-500"
+                                                                            placeholder="Date fin"
+                                                                          />
+                                                        </div>
+                                        </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
                             <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
@@ -45,7 +100,7 @@ const CreditNoteList: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {creditNotes.map(cn => (
+                                {filteredCreditNotes.map(cn => (
                                     <tr key={cn.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
                                         <td className="px-6 py-4 font-bold text-yellow-600 dark:text-yellow-400">{cn.id}</td>
                                         <td className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">{cn.orderId}</td>
@@ -69,7 +124,7 @@ const CreditNoteList: React.FC = () => {
                                         </td>
                                     </tr>
                                 ))}
-                                {creditNotes.length === 0 && (
+                                {filteredCreditfilteredCreditNotes.lengthNotes.map === 0 && (
                                     <tr>
                                         <td colSpan={7} className="text-center py-10 text-gray-500 dark:text-gray-400">
                                             Aucun avoir créé.

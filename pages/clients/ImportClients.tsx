@@ -42,7 +42,7 @@ const templateHeaders = [
   'Fonction Acheteur',
   'Nom Dealer',
   'Téléphone Dealer',
-  "D' Stock Actuel",
+    'Stock Actuel',
   'Notes'
 ];
 
@@ -50,11 +50,9 @@ const parseClientFromRow = (row: any): Partial<NewClient> => {
   // Support des colonnes en français ET techniques
   return {
     pvName: row['Nom PV'] || row.pv_name || row['Nom'] || row.nom,
-        ownerName: row['Nom Propriétaire'] || row.owner_name || row['Nom Acheteur'] || row.buyer_name || row['Acheteur'] || row.contact_principal || '',
     pvType: normalizePVType(row['Type'] || row.pv_type || row.categorie),
     pvStatus: normalizePVStatus(row['Statut'] || row.pv_status) || 'Nouveau',
     pvAddress: row['Adresse'] || row.pv_address || row.adresse,
-    pvQuarter: row['Quartier'] || row.pv_quarter,
     city: row['Ville'] || row.city || row.ville,
     phone: String(row['Téléphone'] || row.phone || row['Téléphone'] || row.telephone || ''),
     buyerName: row['Nom Acheteur'] || row.buyer_name || row['Acheteur'] || row.contact_principal,
@@ -164,7 +162,7 @@ const ImportClients: React.FC = () => {
       'Fonction Acheteur': 'Pharmacien titulaire',
       'Nom Dealer': 'Mr. Martin',
       'Téléphone Dealer': '0661000000',
-      "D' Stock Actuel": '50 boites',
+            'Stock Actuel': '50 boites',
       'Notes': 'Informations additionnelles ici'
     }];
 

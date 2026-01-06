@@ -47,11 +47,9 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   // Ouvrir automatiquement le menu rapports si on est sur une page rapport
   React.useEffect(() => {
     if (location.pathname.startsWith('/rapports')) {
-        const [isAvoirsOpen, setIsAvoirsOpen] = useState(false);
       setIsReportsOpen(true);
     }
-      }, [location.pathname]);
-  
+  }, [location.pathname]);
 
   // Ouvrir automatiquement le menu clients si on est sur une page client
   React.useEffect(() => {
@@ -81,19 +79,19 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
     }
   }, [location.pathname]);
 
-  
-      // Ouvrir automatiquement le menu avoirs si on est sur une page avoir
-      React.useEffect(() => {
-            if (location.pathname.startsWith('/avoirs')) {
-                    setIsAvoirsOpen(true);
-                  }
-          }, [location.pathname]);
-    const linkClass = ({ isActive }: { isActive: boolean }) =>  // ✅ Plus de useEffect ici!
-  `flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-    isActive
-      ? 'bg-lime-600 text-white shadow-md'
-      : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700 dark:hover:text-lime-400'
-  }`;
+  // Ouvrir automatiquement le menu avoirs si on est sur une page avoir
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/avoirs')) {
+      setIsAvoirsOpen(true);
+    }
+  }, [location.pathname]);
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+      isActive
+        ? 'bg-lime-600 text-white shadow-md'
+        : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700 dark:hover:text-lime-400'
+    }`;
 
   const subLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center space-x-3 px-4 py-2 rounded-lg transition-colors text-sm ml-8 ${

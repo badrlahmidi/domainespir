@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useInvoices } from '../../context/InvoiceContext';
 import { useOrders } from '../../context/OrderContext';
 import { 
@@ -9,9 +10,25 @@ import { startOfYear, endOfYear, format, isWithinInterval, startOfMonth, endOfMo
 import { ArrowTrendingUpIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 
 const SalesReport: React.FC = () => {
+  // HOOKS EN PREMIER (toujours appelés dans le même ordre)
+  const { canAccess } = usePermissions();
   const { invoices } = useInvoices();
   const { orders } = useOrders();
   const [dateRange, setDateRange] = useState('year');
+
+  // EARLY RETURN APRÈS tous les hooks
+  if (!canAccess('reports')) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Accès refusé</h3>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">
+            Vous n'avez pas les permissions pour accéder aux rapports.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredData = useMemo(() => {
     const now = new Date();
@@ -67,11 +84,11 @@ const SalesReport: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
        <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-800">Analyse Détaillée des Ventes</h2>
+        <h2 className="text-xl font-semibold text-gray-800 dark:text-white">Analyse Détaillée des Ventes</h2>
         <select 
             value={dateRange} 
             onChange={(e) => setDateRange(e.target.value)}
-            className="border-gray-300 rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
+            className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-lime-500 focus:border-lime-500"
         >
             <option value="month">Ce Mois</option>
             <option value="year">Cette Année</option>
@@ -81,9 +98,9 @@ const SalesReport: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Top 5 Clients */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">Top 5 Clients</h3>
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Top 5 Clients</h3>
                 <UserGroupIcon className="h-5 w-5 text-gray-400" />
             </div>
             <div className="h-80">
@@ -104,9 +121,9 @@ const SalesReport: React.FC = () => {
         </div>
 
         {/* Performance Commerciaux */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">Performance Commerciale</h3>
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Performance Commerciale</h3>
                 <ArrowTrendingUpIcon className="h-5 w-5 text-gray-400" />
             </div>
             <div className="h-80">

@@ -66,7 +66,7 @@ const parseClientFromRow = (row: any): Partial<NewClient> => {
     dealerMotivation: row.dealer_motivation,
     dealerSchedule: row.dealer_schedule,
     dealerContractInfo: row.dealer_contract_info,
-    currentStock: row["D' Stock Actuel"] || row.current_stock,
+    currentStock: row["D' Stock Actuel"] || row.current_stock || '0',
     activationType: row.activation_type,
     wholesalerName: row.wholesaler_name || row['Grossiste'],
     selectedPack: row.selected_pack || row['Pack'],

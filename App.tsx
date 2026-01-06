@@ -2,6 +2,7 @@ import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
+import PermissionGuard from './components/PermissionGuard';
 import Dashboard from './pages/Dashboard';
 import ClientList from './pages/clients/ClientList';
 import ProductList from './pages/products/ProductList';
@@ -111,8 +112,12 @@ const AppContent  : React.FC = () => (
         <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
         <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-        {/* NOUVELLE STRUCTURE RAPPORTS */}
-        <Route path="/rapports" element={<ReportsLayout />}>
+        {/* ROUTES RAPPORTS PROTÉGÉES PAR PERMISSIONS */}
+        <Route path="/rapports" element={
+          <PermissionGuard requiredModule="reports">
+            <ReportsLayout />
+          </PermissionGuard>
+        }>
            <Route index element={<Navigate to="vue-ensemble" replace />} />
            <Route path="vue-ensemble" element={<GlobalReport />} />
            <Route path="finances" element={<FinanceReport />} />

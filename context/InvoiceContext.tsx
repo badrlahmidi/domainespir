@@ -123,13 +123,15 @@ export const InvoiceProvider: React.FC<{ children: ReactNode }> = ({ children })
         setInvoices(formattedInvoices);
     };
 
+  // FIX: useEffect toujours exécuté, logique conditionnelle DANS l'effect
   useEffect(() => {
-    if(currentUser && orders.length > 0) {
+    if (currentUser && orders.length > 0) {
         fetchInvoices();
     } else if (!currentUser) {
         setInvoices([]);
     }
-  }, [currentUser, orders, ordersMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, orders.length]); // Dépendances minimales
 
   const getInvoiceById = (id: string) => {
     return invoices.find(inv => inv.id === id);

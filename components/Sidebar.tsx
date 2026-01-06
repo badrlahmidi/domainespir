@@ -397,6 +397,6 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
       </div>
     </div>
   );
-};
+}
 
 export default Sidebar;

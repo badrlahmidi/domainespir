@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Outlet, NavLink, Navigate } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
 import { 
   ChartBarIcon, 
@@ -10,7 +10,6 @@ import {
 const ReportsLayout: React.FC = () => {
   // HOOKS EN PREMIER - TOUJOURS APPELÉS
   const { canAccess } = usePermissions();
-  const navigate = useNavigate();
 
   const navItems = [
     { to: 'vue-ensemble', label: 'Vue d\'ensemble', icon: ChartBarIcon },
@@ -18,14 +17,12 @@ const ReportsLayout: React.FC = () => {
     { to: 'ventes', label: 'Ventes', icon: ShoppingCartIcon },
   ];
 
-  // REDIRECTION ASYNCHRONE VIA useEffect - PAS DE EARLY RETURN
-  useEffect(() => {
-    if (!canAccess('reports')) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [canAccess, navigate]);
+  // REDIRECTION DÉCLARATIVE - EMPÊCHE LE RENDU DE <Outlet />
+  if (!canAccess('reports')) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
-  // TOUJOURS RENDRE LE COMPOSANT - PAS DE CONDITION AVANT LE RETURN
+  // RENDU NORMAL SI PERMISSIONS OK
   return (
     <div className="space-y-6">
       {/* Header avec Navigation */}
@@ -53,7 +50,7 @@ const ReportsLayout: React.FC = () => {
         </nav>
       </div>
 
-      {/* Contenu du rapport - TOUJOURS RENDU */}
+      {/* Contenu du rapport - Seulement si permissions OK */}
       <Outlet />
     </div>
   );

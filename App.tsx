@@ -46,6 +46,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { SettingsProvider } from './context/SettingsContext';
 import LoginPage from './pages/auth/LoginPage';
 import ProtectedRoute from './components/ProtectedRoute';
+import ProtectedReportsRoute from './components/ProtectedReportsRoute';
 import { PermissionsProvider } from './context/PermissionsContext';
 import SettingsLayout from './pages/settings/SettingsLayout';
 import CompanyInfoPage from './pages/settings/CompanyInfoPage';
@@ -111,8 +112,12 @@ const AppContent  : React.FC = () => (
         <Route path="/avoirs/creer/:orderId" element={<CreateCreditNote />} />
         <Route path="/avoirs/consulter/:id" element={<ViewCreditNote />} />
 
-        {/* ROUTES RAPPORTS - Protection gérée dans chaque composant */}
-        <Route path="/rapports" element={<ReportsLayout />}>
+        {/* ROUTES RAPPORTS - PROTECTION AU NIVEAU ROUTER */}
+        <Route path="/rapports" element={
+          <ProtectedReportsRoute>
+            <ReportsLayout />
+          </ProtectedReportsRoute>
+        }>
            <Route index element={<Navigate to="vue-ensemble" replace />} />
            <Route path="vue-ensemble" element={<GlobalReport />} />
            <Route path="finances" element={<FinanceReport />} />

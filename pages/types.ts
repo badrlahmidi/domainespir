@@ -1,5 +1,9 @@
 // Types for Medical Visits - Pharmacy Visit Management
 
+// Type definitions
+export type PVType = 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';
+export type PVStatus = 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock';
+
 export interface MedicalVisit {
   id?: string;
   visit_date: string;
@@ -7,9 +11,8 @@ export interface MedicalVisit {
   
   // Pharmacy Information (Point de Vente)
   pv_name: string;  // Nom de la pharmacie
-  pv_type?: string;
-  pv_status?: string;
-  
+    pv_type?: PVType;
+  pv_status?: PVStatus;  
   // Location Information
   city: string;     // Ville
   address?: string; // Adresse complète

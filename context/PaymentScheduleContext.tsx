@@ -47,7 +47,7 @@ export const PaymentScheduleProvider: React.FC<PaymentScheduleProviderProps> = (
   const [schedules, setSchedules] = useState<PaymentSchedule[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { currentUser } = useAuth(); // FIX: Changer user en currentUser
 
   // Mapper les données de la base vers le modèle TypeScript
   const mapDBToSchedule = (dbSchedule: any): PaymentSchedule => ({
@@ -81,7 +81,7 @@ export const PaymentScheduleProvider: React.FC<PaymentScheduleProviderProps> = (
     notes: schedule.notes,
     encashment_date: schedule.encashmentDate,
     rejection_reason: schedule.rejectionReason,
-    created_by: user?.id,
+    created_by: currentUser?.id, // FIX: Utiliser currentUser
   });
 
   // Récupérer toutes les échéances
@@ -264,10 +264,10 @@ export const PaymentScheduleProvider: React.FC<PaymentScheduleProviderProps> = (
 
   // Charger les échéances au montage
   useEffect(() => {
-    if (user) {
+    if (currentUser) { // FIX: Utiliser currentUser
       fetchAllSchedules();
     }
-  }, [user]);
+  }, [currentUser]); // FIX: Dépendance sur currentUser
 
   const value: PaymentScheduleContextType = {
     schedules,

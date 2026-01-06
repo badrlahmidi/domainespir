@@ -11,7 +11,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
-const pvTypes: PVType[] = ['Pharmacie', 'Parapharmacie'];
+const pvTypes: PVType[] = ['Pharmacie', 'Parapharmacie', 'Grossiste', 'Autre'];
 const pvStatuses: PVStatus[] = ['Nouveau', 'Actif', 'Dormant', 'Sans stock'];
 
 const DEFAULT_PAGE_SIZE = Number(localStorage.getItem('clients_page_size') || 100);

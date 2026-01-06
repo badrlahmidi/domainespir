@@ -162,7 +162,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                   <UsersIcon className="h-4 w-4" />
                   <span>Liste</span>
                 </NavLink>
-                <NavLink to="/clients/add" className={subLinkClass} onClick={onClose}>
+                <NavLink to="/clients/ajouter" className={subLinkClass} onClick={onClose}>
                   <PlusIcon className="h-4 w-4" />
                   <span>Ajouter</span>
                 </NavLink>
@@ -170,7 +170,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                   <DocumentArrowUpIcon className="h-4 w-4" />
                   <span>Importer</span>
                 </NavLink>
-                <NavLink to="/clients/map" className={subLinkClass} onClick={onClose}>
+                <NavLink to="/clients/carte" className={subLinkClass} onClick={onClose}>
                   <MapIcon className="h-4 w-4" />
                   <span>Carte</span>
                 </NavLink>
@@ -206,7 +206,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                   <CubeIcon className="h-4 w-4" />
                   <span>Liste</span>
                 </NavLink>
-                <NavLink to="/products/add" className={subLinkClass} onClick={onClose}>
+                <NavLink to="/articles/ajouter" className={subLinkClass} onClick={onClose}>
                   <PlusIcon className="h-4 w-4" />
                   <span>Ajouter</span>
                 </NavLink>

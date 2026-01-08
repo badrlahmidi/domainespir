@@ -121,11 +121,18 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const fetchOrders = useCallback(async () => {
     if (!currentUser) return;
-    const { data, error } = await supabase
+    // Filtrer les commandes pour Commercial (seulement ses propres commandes)
+    let query = supabase
       .from('orders')
       .select(`*, client:clients(*), order_items(*, product:products(*))`);
+    
+    if (currentUser.role === 'Commercial') {
+      query = query.eq('salesperson', currentUser.username);
+    }
+    
+    const { data, error } = await query; 
+        
     if (error) {
-      console.error(error);
       showNotification("Erreur de chargement des commandes.", "error");
     } else {
       const mappedOrders = data.map(mapRawDataToOrder).filter((o): o is Order => o !== null);

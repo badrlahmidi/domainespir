@@ -163,11 +163,29 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('clients')
-          .select('*')
-          .order('pv_name', { ascending: true });
-        
+              
+      // Filtrage par villes et types assignés pour Commercial/Délégué
+      const assignedCities = currentUser.assigned_cities || [];
+      const assignedTypes = currentUser.assigned_client_types || [];
+      const isRestrictedRole = ['Commercial', 'Délégué'].includes(currentUser.role);
+      
+      let query = supabase
+                .from('clients')
+        .select('*')
+        .order('pv_name', { ascending: true });
+      
+      // Appliquer les filtres pour Commercial/Délégué
+      if (isRestrictedRole) {
+        if (assignedCities.length > 0) {
+          query = query.in('city', assignedCities);
+        }
+        if (assignedTypes.length > 0) {
+          query = query.in('pv_type', assignedTypes);
+        }
+      }
+      
+      const { data, error } = await query;
+      
         if (error) throw error;
         
         if (data) {

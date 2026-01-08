@@ -9,23 +9,22 @@ export const usePermissions = () => {
 
     switch (module) {
       case 'dashboard':
-        return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
+        return false; // Commercial n'a pas accès au dashboard
       case 'clients':
-        return ['Commercial', 'Validateur'].includes(currentUser.role);
-      case 'products':
-        return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
+        return false; // Commercial n'a pas accès aux clients
+        return false; // Commercial n'a pas accès aux produits
       case 'stock':
         return ['Validateur', 'Livreur'].includes(currentUser.role);
       case 'orders':
         return ['Commercial', 'Validateur', 'Livreur', 'Délégué'].includes(currentUser.role);
       case 'delivery_notes':
-        return ['Commercial', 'Validateur', 'Livreur'].includes(currentUser.role);
+        return false; // Commercial n'a pas accès aux bons de livraison
       case 'invoices':
-        return ['Validateur', 'Commercial'].includes(currentUser.role);
+        return false; // Commercial n'a pas accès aux factures
       case 'visits':
         return ['Délégué', 'Commercial'].includes(currentUser.role);
       case 'reports':
-        return ['Validateur', 'Commercial'].includes(currentUser.role);
+        return false; // Commercial n'a pas accès aux rapports
       case 'settings':
         return false;
       default:

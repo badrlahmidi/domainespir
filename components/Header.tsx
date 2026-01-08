@@ -1,7 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { useNotification } from '../context/NotificationContext';
 import {
   MoonIcon,
   SunIcon,
@@ -18,8 +17,6 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
   const { currentUser, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { notifications } = useNotification();
-  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
     <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 py-3 sm:py-4 print:hidden">
@@ -54,17 +51,12 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
             )}
           </button>
 
-          {/* Notifications */}
+          {/* Notifications (sans compteur pour l'instant) */}
           <button
             className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             title="Notifications"
           >
             <BellIcon className="h-5 w-5 sm:h-6 sm:w-6 text-gray-600 dark:text-gray-300" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                {unreadCount}
-              </span>
-            )}
           </button>
 
           {/* Profil */}

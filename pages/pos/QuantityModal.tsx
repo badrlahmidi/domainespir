@@ -91,8 +91,17 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isO
                     type="number"
                     id="quantity"
                     value={quantity}
-                    onChange={(e) => setQuantity(Math.max(1, Math.min(maxQuantity, Number(e.target.value))))}
-                    min="1"
+              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '' || val === '-') {
+                                                    setQuantity(val as any); // Permet la saisie vide temporaire
+                                                  } else {
+                                                    const num = parseInt(val, 10);
+                                                    if (!isNaN(num)) {
+                                                                          setQuantity(Math.max(1, Math.min(maxQuantity, num)));
+                                                                        }
+                                                  }
+                              }}min="1"
                     max={maxQuantity}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
@@ -104,8 +113,17 @@ const QuantityModal: React.FC<QuantityModalProps> = ({ product, tax, client, isO
                     type="number"
                     id="discount"
                     value={discount}
-                    onChange={handleDiscountChange}
-                    min="0"
+              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '') {
+                                                    setDiscount(val as any); // Permet la saisie vide temporaire
+                                                  } else {
+                                                    const num = parseFloat(val);
+                                                    if (!isNaN(num)) {
+                                                                          setDiscount(Math.max(0, Math.min(maxDiscount, num)));
+                                                                        }
+                                                  }
+                              }}min="0"
                     max={maxDiscount}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
                 />

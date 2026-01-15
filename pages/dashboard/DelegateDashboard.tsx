@@ -1,6 +1,5 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { UserCircle } from 'lucide-react';
 
 const DelegateDashboard: React.FC = () => {
   const { currentUser } = useAuth();
@@ -11,7 +10,7 @@ const DelegateDashboard: React.FC = () => {
         {/* En-tête de bienvenue */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 mb-6">
           <div className="flex items-center space-x-4 mb-4">
-            <UserCircle className="h-16 w-16 text-emerald-600" />
+            
             <div>
               <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
                 Bienvenue, {currentUser?.name || 'Délégué'}

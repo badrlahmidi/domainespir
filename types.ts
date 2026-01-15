@@ -19,7 +19,7 @@ export interface Client {
   ice?: string; // Identifiant Commun de l'Entreprise
   patent?: string; // Patente
   rc?: string; // Registre de Commerce
-  clientType: 'Pharmacie' | 'Parapharmacie' | 'Grossiste' | 'Autre';
+  clientType: 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers';;
   segment?: 'A' | 'B' | 'C'; // Segmentation client
   zone?: string; // Zone géographique
   brick?: string; // Brick (sous-zone)

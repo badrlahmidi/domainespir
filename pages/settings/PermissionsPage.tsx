@@ -31,6 +31,7 @@ const PermissionsPage: React.FC = () => {
   const [hasChanges, setHasChanges] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
     const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({});
+    const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const { showNotification } = useNotification();
   const tableRef = useRef<HTMLDivElement | null>(null);
 

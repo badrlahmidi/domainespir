@@ -25,6 +25,12 @@ export const usePermissions = () => {
       settings: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
     };
 
+
+    // SÉCURITÉ CRITIQUE: Accès settings réservé UNIQUEMENT aux Admins
+    if (module === 'settings') {
+      return currentUser.role === 'Admin';
+    }
+
     const requiredPermissions = permissionMap[module];
     if (!requiredPermissions) return false;
 

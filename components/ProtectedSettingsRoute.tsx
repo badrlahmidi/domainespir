@@ -1,7 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { usePermissions as usePermissionsContext } from '../context/PermissionsContext';
 
 interface ProtectedSettingsRouteProps {
   children: JSX.Element;
@@ -9,7 +8,6 @@ interface ProtectedSettingsRouteProps {
 
 const ProtectedSettingsRoute: React.FC<ProtectedSettingsRouteProps> = ({ children }) => {
   const { currentUser, loading } = useAuth();
-  const { hasPermission } = usePermissionsContext();
 
   if (loading) {
     return (
@@ -19,16 +17,10 @@ const ProtectedSettingsRoute: React.FC<ProtectedSettingsRouteProps> = ({ childre
     );
   }
 
-  // Vérifier si l'utilisateur a AU MOINS UNE permission settings.*
-  const settingsPermissions = [
-    'settings.view.company',
-    'settings.view.users', 
-    'settings.view.documents',
-    'settings.view.permissions'
-  ] as any;
-
-  const hasAccess = currentUser && hasPermission(currentUser.role, settingsPermissions);
-
+    // SÉCURITÉ CRITIQUE: Seuls les Admins peuvent accéder aux paramètres
+  // Les paramètres contiennent des sections sensibles (Rôles, Permissions, Accès complet)
+  // AUCUN autre rôle ne doit avoir accès à cette zone
+  const hasAccess = currentUser && currentUser.role === 'Admin';
   return hasAccess ? children : <Navigate to="/" replace />;
 };
 

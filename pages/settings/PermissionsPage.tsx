@@ -20,7 +20,13 @@ const GROUPS: PermissionGroup[] = [
   { group: 'Commandes', icon: ClipboardCheckIcon, description: 'Gestion des commandes clients', permissions: [ { id: 'orders.view.own', label: 'Ses commandes' }, { id: 'orders.view.all', label: 'Toutes les commandes' }, { id: 'orders.manage', label: 'Gérer', critical: true } ] },
   { group: 'Bons de Livraison', icon: ClipboardCheckIcon, description: 'Gestion des documents de livraison', permissions: [ { id: 'deliverynotes.view', label: 'Consulter' }, { id: 'deliverynotes.manage', label: 'Gérer' } ] },
   { group: 'Factures', icon: ClipboardCheckIcon, description: 'Gestion de la facturation', permissions: [ { id: 'invoices.view', label: 'Consulter' }, { id: 'invoices.manage', label: 'Gérer', critical: true } ] },
-  { group: 'Avoirs', icon: ClipboardCheckIcon, description: 'Gestion des avoirs et remboursements', permissions: [ { id: 'creditnotes.view', label: 'Consulter' }, { id: 'creditnotes.manage', label: 'Gérer', critical: true } ] },
+  
+  { group: 'Visites DPD', icon: ClipboardCheckIcon, description: 'Suivi et gestion des visites clients',
+    permissions: [
+      { id: 'visits.view', label: 'Consulter', description: 'Voir les visites clients' }
+    ]
+  },
+           { group: 'Avoirs', icon: ClipboardCheckIcon, description: 'Gestion des avoirs et remboursements', permissions: [ { id: 'creditnotes.view', label: 'Consulter' }, { id: 'creditnotes.manage', label: 'Gérer', critical: true } ] },
   { group: 'Rapports', icon: ClipboardCheckIcon, description: 'Accès aux analyses et statistiques', permissions: [ { id: 'reports.view', label: 'Consulter les rapports' } ] },
   { group: 'Paramètres', icon: ShieldCheckIcon, description: 'Configuration du système', permissions: [ { id: 'settings.view.company', label: 'Infos Société' }, { id: 'settings.view.documents', label: 'Documents & Apparence' }, { id: 'settings.view.users', label: 'Utilisateurs', critical: true }, { id: 'settings.view.permissions', label: 'Permissions', critical: true } ] },
 ];

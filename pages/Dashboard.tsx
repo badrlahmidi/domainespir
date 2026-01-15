@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import GerrantDashboard from './dashboard/GerrantDashboard';
 import CommercialDashboard from './dashboard/CommercialDashboard';
 import ReceptionDashboard from './dashboard/ReceptionDashboard';
+import DelegateDashboard from './dashboard/DelegateDashboard';
 
 const Dashboard: React.FC = () => {
   try {
@@ -22,6 +23,8 @@ const Dashboard: React.FC = () => {
         return <CommercialDashboard />;
       case 'Reception':
         return <ReceptionDashboard />;
+              case 'Délégué':
+                return <DelegateDashboard />;
       default:
         return <CommercialDashboard />;
     }

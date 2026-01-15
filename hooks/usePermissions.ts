@@ -1,35 +1,35 @@
 import { useAuth } from '../context/AuthContext';
+import { usePermissions as usePermissionsContext } from '../context/PermissionsContext';
 
 export const usePermissions = () => {
   const { currentUser } = useAuth();
+  const { hasPermission } = usePermissionsContext();
 
   const canAccess = (module: 'dashboard' | 'clients' | 'products' | 'stock' | 'orders' | 'delivery_notes' | 'invoices' | 'visits' | 'settings' | 'reports') => {
     if (!currentUser) return false;
+    
+    // Admin a tous les accès
     if (currentUser.role === 'Admin') return true;
 
-    switch (module) {
-      case 'dashboard':
-        return false; // Commercial n'a pas accès au dashboard
-      case 'clients':
-              return ['Commercial', 'Délégué'].includes(currentUser.role); // Commercial peut voir clients pour POS
-    case 'products':
-      return false; // Commercial n'a pas accès aux produitsse 'stock':
-        return ['Validateur', 'Livreur'].includes(currentUser.role);
-      case 'orders':
-        return ['Commercial', 'Validateur', 'Livreur', 'Délégué'].includes(currentUser.role);
-      case 'delivery_notes':
-        return false; // Commercial n'a pas accès aux bons de livraison
-      case 'invoices':
-        return false; // Commercial n'a pas accès aux factures
-      case 'visits':
-        return ['Délégué', 'Commercial'].includes(currentUser.role);
-      case 'reports':
-        return false; // Commercial n'a pas accès aux rapports
-      case 'settings':
-        return false;
-      default:
-        return false;
-    }
+    // Mapping module → permissions requises (au moins une)
+    const permissionMap: Record<string, string[]> = {
+      dashboard: ['dashboard.view'],
+      clients: ['clients.view', 'clients.manage'],
+      products: ['products.view', 'products.manage'],
+      stock: ['stock.view', 'stock.manage'],
+      orders: ['orders.view.own', 'orders.view.all', 'orders.manage', 'pos.access'],
+      delivery_notes: ['deliverynotes.view', 'deliverynotes.manage'],
+      invoices: ['invoices.view', 'invoices.manage'],
+      visits: ['dashboard.view'],
+      reports: ['reports.view'],
+      settings: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
+    };
+
+    const requiredPermissions = permissionMap[module];
+    if (!requiredPermissions) return false;
+
+    // Retourne true si l'utilisateur a AU MOINS UNE des permissions requises
+    return hasPermission(currentUser.role, requiredPermissions as any);
   };
 
   const isDelegate = currentUser?.role === 'Délégué';

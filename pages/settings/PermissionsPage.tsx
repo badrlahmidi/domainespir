@@ -28,9 +28,9 @@ const GROUPS: PermissionGroup[] = [
 const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', 'Logistique'];
 const PermissionsPage: React.FC = () => {
   const { permissionsMap, updateRolePermissions, loading } = usePermissions();
-const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', 'Logistique'];  const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const [hasChanges, setHasChanges] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
+    const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({});
   const { showNotification } = useNotification();
   const tableRef = useRef<HTMLDivElement | null>(null);
 

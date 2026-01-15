@@ -36,8 +36,14 @@ const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', '
 
   useEffect(() => {
     if (!loading) {
-      setLocalPermissions(permissionsMap);
-    }
+      // Initialiser les rôles manquants avec un tableau vide
+      const initializedMap = { ...permissionsMap };
+      ROLES.forEach(role => {
+        if (!initializedMap[role]) {
+          initializedMap[role] = [];
+        }
+      });
+      setLocalPermissions(initializedMap);    }
   }, [permissionsMap, loading]);
 
   const totalPermissions = useMemo(() => GROUPS.reduce((acc, g) => acc + g.permissions.length, 0), []);

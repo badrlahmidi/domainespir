@@ -20,8 +20,7 @@ export const usePermissions = () => {
       orders: ['orders.view.own', 'orders.view.all', 'orders.manage', 'pos.access'],
       delivery_notes: ['deliverynotes.view', 'deliverynotes.manage'],
       invoices: ['invoices.view', 'invoices.manage'],
-      visits: ['dashboard.view'],
-      reports: ['reports.view'],
+    visits: ['visits.view'],      reports: ['reports.view'],
       settings: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
     };
 

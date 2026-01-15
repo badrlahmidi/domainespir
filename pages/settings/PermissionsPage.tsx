@@ -25,12 +25,10 @@ const GROUPS: PermissionGroup[] = [
   { group: 'Paramètres', icon: ShieldCheckIcon, description: 'Configuration du système', permissions: [ { id: 'settings.view.company', label: 'Infos Société' }, { id: 'settings.view.documents', label: 'Documents & Apparence' }, { id: 'settings.view.users', label: 'Utilisateurs', critical: true }, { id: 'settings.view.permissions', label: 'Permissions', critical: true } ] },
 ];
 
-const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Logistique'];
-
+const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', 'Logistique'];
 const PermissionsPage: React.FC = () => {
   const { permissionsMap, updateRolePermissions, loading } = usePermissions();
-  const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({} as any);
-  const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
+const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', 'Logistique'];  const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const [hasChanges, setHasChanges] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const { showNotification } = useNotification();

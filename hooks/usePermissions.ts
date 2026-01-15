@@ -11,9 +11,9 @@ export const usePermissions = () => {
       case 'dashboard':
         return false; // Commercial n'a pas accès au dashboard
       case 'clients':
-        return false; // Commercial n'a pas accès aux clients
-        return false; // Commercial n'a pas accès aux produits
-      case 'stock':
+              return ['Commercial', 'Délégué'].includes(currentUser.role); // Commercial peut voir clients pour POS
+    case 'products':
+      return false; // Commercial n'a pas accès aux produitsse 'stock':
         return ['Validateur', 'Livreur'].includes(currentUser.role);
       case 'orders':
         return ['Commercial', 'Validateur', 'Livreur', 'Délégué'].includes(currentUser.role);

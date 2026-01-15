@@ -353,7 +353,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
             </div>
           )}
 
-          {currentUser?.role === 'Admin' && (
+         {canAccess('settings') && (
             <NavLink to="/parametres" className={linkClass} onClick={handleLinkClick}>
               <Cog6ToothIcon className="h-5 w-5" />
               <span className="font-medium">Paramètres</span>

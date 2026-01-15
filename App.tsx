@@ -48,6 +48,7 @@ import LoginPage from './pages/auth/LoginPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProtectedReportsRoute from './components/ProtectedReportsRoute';
 import { PermissionsProvider } from './context/PermissionsContext';
+import ProtectedSettingsRoute from './components/ProtectedSettingsRoute';
 import SettingsLayout from './pages/settings/SettingsLayout';
 import CompanyInfoPage from './pages/settings/CompanyInfoPage';
 import UserManagementPage from './pages/settings/UserManagementPage';
@@ -125,7 +126,9 @@ const AppContent  : React.FC = () => (
         </Route>
 
         <Route path="/parametres/*" element={
-          <SettingsLayout>
+  <ProtectedSettingsRoute>
+    <SettingsLayout>
+
               <Routes>
                   <Route index element={<CompanyInfoPage />} />
                   <Route path="utilisateurs" element={<UserManagementPage />} />
@@ -136,7 +139,8 @@ const AppContent  : React.FC = () => (
                   <Route path="apparence" element={<DocumentAppearancePage />} />
               </Routes>
           </SettingsLayout>
-        } />
+  </ProtectedSettingsRoute>
+} />
          
         {/* Routes pour le module Visites */}
         <Route path="/visits" element={<MedicalVisitsPage />} />

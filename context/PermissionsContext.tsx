@@ -6,7 +6,7 @@ import { useNotification } from './NotificationContext';
 
 export type UserRole = AuthUserRole;
 
-export type Permission = 
+export type Permission =
   | 'dashboard.view'
   | 'clients.view'
   | 'clients.manage'
@@ -24,6 +24,7 @@ export type Permission =
   | 'invoices.manage'
   | 'creditnotes.view'
   | 'creditnotes.manage'
+  | 'visits.view'
   | 'reports.view'
   | 'settings.view.company'
   | 'settings.view.users'
@@ -47,62 +48,52 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
 
   useEffect(() => {
     const fetchPermissions = async () => {
-        setLoading(true);
-        const { data, error } = await supabase.from('role_permissions').select('*');
-        if (error) {
-            console.error("Error fetching permissions:", error);
-        } else if (data) {
-            const map = data.reduce((acc, record) => {
-                acc[record.role] = record.permissions;
-                return acc;
-            }, {} as Record<UserRole, Permission[]>);
-
-            // Valeurs par défaut pour Logistique
-            if (!map['Logistique' as UserRole]) {
-              map['Logistique' as UserRole] = [
-                'orders.view.all',
-                'deliverynotes.manage',
-                'deliverynotes.view',
-                'stock.view'
-              ];
-              // Persister immédiatement en base pour que Paramètres reflète le rôle
-              await supabase.from('role_permissions').upsert({ role: 'Logistique', permissions: map['Logistique' as UserRole] }, { onConflict: 'role' });
-            }
-
-            setPermissionsMap(map);
-        }
-        setLoading(false);
+      setLoading(true);
+      const { data, error } = await supabase.from('role_permissions').select('*');
+      if (error) {
+        console.error("Error fetching permissions:", error);
+      } else if (data) {
+        const map = data.reduce((acc, record) => {
+          acc[record.role] = record.permissions;
+          return acc;
+        }, {} as Record<UserRole, Permission[]>);
+        
+        setPermissionsMap(map);
+      }
+      setLoading(false);
     };
 
     if (currentUser) {
-        fetchPermissions();
+      fetchPermissions();
     }
   }, [currentUser]);
 
-  const hasPermission = useCallback((role: UserRole, requiredPermission: Permission | Permission[]): boolean => {
-    if (loading || !permissionsMap) return false;
-    const userPermissions = permissionsMap[role];
-    if (!userPermissions) {
-      return false;
-    }
-    if (Array.isArray(requiredPermission)) {
-      return requiredPermission.some(p => userPermissions.includes(p));
-    }
-    return userPermissions.includes(requiredPermission);
-  }, [permissionsMap, loading]);
-
-  const updateRolePermissions = async (role: UserRole, permissions: Permission[]) => {
-    const { error } = await supabase
-        .from('role_permissions')
-        .upsert({ role, permissions }, { onConflict: 'role' });
+  const hasPermission = useCallback((role: UserRole, permission: Permission | Permission[]): boolean => {
+    if (!permissionsMap[role]) return false;
     
+    const permissions = Array.isArray(permission) ? permission : [permission];
+    return permissions.some(p => permissionsMap[role].includes(p));
+  }, [permissionsMap]);
+
+  const updateRolePermissions = useCallback(async (role: UserRole, permissions: Permission[]) => {
+    const { error } = await supabase
+      .from('role_permissions')
+      .upsert({ role, permissions }, { onConflict: 'role' });
+
     if (error) {
-        showNotification(`Erreur lors de la mise à jour des permissions pour le rôle ${role}.`, "error");
-    } else {
-        setPermissionsMap(prev => ({ ...prev, [role]: permissions }));
-        showNotification(`Permissions mises à jour pour le rôle ${role}.`, 'success');
+      throw error;
     }
-  };
+
+    setPermissionsMap(prev => ({
+      ...prev,
+      [role]: permissions
+    }));
+
+    showNotification({
+      type: 'success',
+      message: `Permissions mises à jour pour le rôle ${role}`
+    });
+  }, [showNotification]);
 
   return (
     <PermissionsContext.Provider value={{ permissionsMap, loading, hasPermission, updateRolePermissions }}>
@@ -111,10 +102,10 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
   );
 };
 
-export const usePermissions = (): PermissionsContextType => {
+export const usePermissionsContext = () => {
   const context = useContext(PermissionsContext);
-  if (context === undefined) {
-    throw new Error('usePermissions must be used within a PermissionsProvider');
+  if (!context) {
+    throw new Error('usePermissionsContext must be used within PermissionsProvider');
   }
   return context;
 };

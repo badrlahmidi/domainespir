@@ -151,34 +151,41 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
   
   const addUser = async (userData: Omit<User, 'id'> & { password?: string, email?: string }) => {
-     if (!userData.email || !userData.password) {
-        showNotification("L'email et le mot de passe sont requis pour créer un utilisateur.", 'error');
-        return;
+    if (!userData.email || !userData.password) {
+      showNotification("L'email et le mot de passe sont requis pour créer un utilisateur.", 'error');
+      return;
     }
     
-    const { data, error: signUpError } = await supabase.auth.signUp({
-        email: userData.email,
-        password: userData.password,
-    });
-
-    if (signUpError) {
-        showNotification(signUpError.message, 'error');
-        return;
-    }
-
-    if (data.user) {
-        const { error: profileError } = await supabase.from('profiles').insert({
-            id: data.user.id,
-            name: userData.name,
-            role: userData.role,
-        });
-
-        if (profileError) {
-            showNotification('Erreur lors de la création du profil utilisateur.', 'error');
-        } else {
-            showNotification(`Utilisateur "${userData.name}" ajouté avec succès.`, 'success');
-            await fetchAllUsers();
+    try {
+      // Appel à l'Edge Function create-user
+      const { data, error } = await supabase.functions.invoke('create-user', {
+        body: { 
+          name: userData.name,
+          email: userData.email,
+          password: userData.password,
+          role: userData.role,
+          assignedCities: userData.assignedCities,
+          assignedClientTypes: userData.assignedClientTypes
         }
+      });
+      
+      if (error) {
+        console.error('Error creating user:', error);
+        showNotification("Erreur lors de la création de l'utilisateur.", 'error');
+        return;
+      }
+
+      if (data?.error) {
+        console.error('Function returned error:', data.error);
+        showNotification(data.error, 'error');
+        return;
+      }
+      
+      showNotification(`Utilisateur "${userData.name}" ajouté avec succès.`, 'success');
+      await fetchAllUsers();
+    } catch (error) {
+      console.error('Exception during user creation:', error);
+      showNotification("Erreur lors de la création de l'utilisateur.", 'error');
     }
   };
 

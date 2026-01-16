@@ -120,3 +120,6 @@ export const usePermissionsContext = () => {
   }
   return context;
 };
+
+          // Export alias pour compatibilité avec les anciens imports
+export const usePermissions = usePermissionsContext;

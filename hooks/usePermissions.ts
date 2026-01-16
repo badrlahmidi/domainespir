@@ -1,5 +1,5 @@
 import { useAuth } from '../context/AuthContext';
-import { usePermissions as usePermissionsContext } from '../context/PermissionsContext';
+import { usePermissionsContext } from '../context/PermissionsContext';
 
 export const usePermissions = () => {
   const { currentUser } = useAuth();

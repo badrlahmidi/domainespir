@@ -3,13 +3,14 @@ import { useClients } from '../../context/ClientContext';
 import type { ClientType } from '../../types';
 import { useAuth, User, UserRole } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
-import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
+import { PencilSquareIcon, TrashIcon, CheckIcon, XMarkIcon, KeyIcon } from '../../components/icons/Icons';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import MultiSelectDropdown from '../../components/MultiSelectDropdown';
 import CitySelectorModal from '../../components/CitySelectorModal';
+import PasswordResetModal from '../../components/PasswordResetModal';
 
 const UserManagementPage: React.FC = () => {
-  const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
+  const { users, addUser, updateUser, deleteUser, currentUser, resetUserPassword } = useAuth();
   const { clients } = useClients();
   
   const allCities = useMemo(() => [...new Set(clients.map(c => c.city))].sort(), [clients]);
@@ -22,6 +23,12 @@ const UserManagementPage: React.FC = () => {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [cityModalOpen, setCityModalOpen] = useState(false);
+
+  // États pour le modal de réinitialisation de mot de passe
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [userForPasswordReset, setUserForPasswordReset] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +44,28 @@ const UserManagementPage: React.FC = () => {
     if (editingUser) {
       updateUser(editingUser);
       setEditingUser(null);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    if (newPassword !== confirmPassword) {
+      showNotification('Les mots de passe ne correspondent pas.', 'error');
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      showNotification('Le mot de passe doit contenir au moins 6 caractères.', 'error');
+      return;
+    }
+    
+    if (userForPasswordReset) {
+      const success = await resetUserPassword(userForPasswordReset.id, newPassword);
+      if (success) {
+        setPasswordModalOpen(false);
+        setUserForPasswordReset(null);
+        setNewPassword('');
+        setConfirmPassword('');
+      }
     }
   };
 
@@ -100,7 +129,7 @@ const UserManagementPage: React.FC = () => {
                           />
                         </td>
                         <td className="px-4 py-2 text-right align-top">
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 justify-end">
                             <button onClick={handleUpdateUser} className="text-lime-500 hover:text-lime-700" title="Enregistrer"><CheckIcon className="h-5 w-5"/></button>
                             <button onClick={() => setEditingUser(null)} className="text-red-500 hover:text-red-700" title="Annuler"><XMarkIcon className="h-5 w-5"/></button>
                           </div>
@@ -117,8 +146,33 @@ const UserManagementPage: React.FC = () => {
                           {user.assignedClientTypes?.join(', ')}
                         </td>
                         <td className="px-4 py-2 text-right">
-                          <button onClick={() => setEditingUser(user)} className="text-blue-500 hover:text-blue-700 mr-4" title="Modifier"><PencilSquareIcon className="h-5 w-5"/></button>
-                          <button onClick={() => setUserToDelete(user)} disabled={currentUser?.id === user.id} className="text-red-500 hover:text-red-700 disabled:text-gray-400 disabled:cursor-not-allowed" title="Supprimer"><TrashIcon className="h-5 w-5"/></button>
+                          <div className="flex gap-2 justify-end">
+                            <button 
+                              onClick={() => setEditingUser(user)} 
+                              className="text-blue-500 hover:text-blue-700" 
+                              title="Modifier"
+                            >
+                              <PencilSquareIcon className="h-5 w-5"/>
+                            </button>
+                            <button 
+                              onClick={() => {
+                                setUserForPasswordReset(user);
+                                setPasswordModalOpen(true);
+                              }} 
+                              className="text-orange-500 hover:text-orange-700" 
+                              title="Réinitialiser mot de passe"
+                            >
+                              <KeyIcon className="h-5 w-5"/>
+                            </button>
+                            <button 
+                              onClick={() => setUserToDelete(user)} 
+                              disabled={currentUser?.id === user.id} 
+                              className="text-red-500 hover:text-red-700 disabled:text-gray-400 disabled:cursor-not-allowed" 
+                              title="Supprimer"
+                            >
+                              <TrashIcon className="h-5 w-5"/>
+                            </button>
+                          </div>
                         </td>
                       </>
                     )}
@@ -162,6 +216,22 @@ const UserManagementPage: React.FC = () => {
         selected={editingUser?.assignedCities || []}
         onApply={(next)=> editingUser && setEditingUser({...editingUser, assignedCities: next})}
         title={`Villes assignées — ${editingUser?.name || ''}`}
+      />
+
+      <PasswordResetModal
+        isOpen={passwordModalOpen}
+        onClose={() => {
+          setPasswordModalOpen(false);
+          setUserForPasswordReset(null);
+          setNewPassword('');
+          setConfirmPassword('');
+        }}
+        onConfirm={handlePasswordReset}
+        userName={userForPasswordReset?.name || ''}
+        newPassword={newPassword}
+        confirmPassword={confirmPassword}
+        onPasswordChange={setNewPassword}
+        onConfirmPasswordChange={setConfirmPassword}
       />
 
       <ConfirmationModal

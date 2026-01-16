@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Cog6ToothIcon, SearchIcon, ChevronDownIcon } from '../../components/icons/Icons';
 import { useAuth } from '../../context/AuthContext';
 import { usePermissions, Permission } from '../../context/PermissionsContext';
+import SettingsGuard from '../../components/SettingsGuard';
 
 const tabsDef: { name: string; path: string; exact: boolean; permission: Permission; }[] = [
   { name: 'Informations', path: '/parametres', exact: true, permission: 'settings.view.company' },
@@ -23,6 +24,7 @@ const SettingsLayout: React.FC<{children: React.ReactNode}> = ({ children }) => 
   const tabs = useMemo(() => tabsDef.filter(t => currentUser && hasPermission(currentUser.role, t.permission)), [currentUser, hasPermission]);
 
   return (
+        <SettingsGuard>
     <div className="max-w-7xl mx-auto space-y-4">
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 sm:p-6 flex items-center justify-between sticky top-0 z-10">
@@ -59,6 +61,7 @@ const SettingsLayout: React.FC<{children: React.ReactNode}> = ({ children }) => 
         </div>
       </div>
     </div>
+    </SettingsGuard>
   );
 };
 

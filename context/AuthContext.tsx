@@ -25,6 +25,7 @@ interface AuthContextType {
   addUser: (user: Omit<User, 'id'> & { password?: string, email?: string }) => Promise<void>;
   updateUser: (user: User) => Promise<void>;
   deleteUser: (userId: string) => Promise<void>;
+  resetUserPassword: (userId: string, newPassword: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -220,8 +221,36 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const resetUserPassword = async (userId: string, newPassword: string): Promise<boolean> => {
+    try {
+      // Appel à l'Edge Function Supabase pour réinitialiser le mot de passe
+      const { data, error } = await supabase.functions.invoke('reset-user-password', {
+        body: { userId, newPassword }
+      });
+      
+      if (error) {
+        console.error('Error resetting password:', error);
+        showNotification('Erreur lors de la modification du mot de passe.', 'error');
+        return false;
+      }
+
+      if (data?.error) {
+        console.error('Function returned error:', data.error);
+        showNotification('Erreur lors de la modification du mot de passe.', 'error');
+        return false;
+      }
+      
+      showNotification('Mot de passe modifié avec succès.', 'success');
+      return true;
+    } catch (error) {
+      console.error('Exception during password reset:', error);
+      showNotification('Erreur lors de la modification du mot de passe.', 'error');
+      return false;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ currentUser, authUser, users, loading, login, logout, addUser, updateUser, deleteUser }}>
+    <AuthContext.Provider value={{ currentUser, authUser, users, loading, login, logout, addUser, updateUser, deleteUser, resetUserPassword }}>
       {children}
     </AuthContext.Provider>
   );

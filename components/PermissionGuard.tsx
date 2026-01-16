@@ -11,6 +11,7 @@ const PermissionGuard: React.FC<PermissionGuardProps> = ({ children, requiredMod
   const { canAccess } = usePermissions();
 
   if (!canAccess(requiredModule)) {
+        console.warn(`[SECURITY] Accès refusé au module: ${requiredModule}`);
     return <Navigate to="/dashboard" replace />;
   }
 

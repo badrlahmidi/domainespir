@@ -49,6 +49,7 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
   useEffect(() => {
     const fetchPermissions = async () => {
       setLoading(true);
+          console.log('[PERMISSIONS] Chargement des permissions...');
       const { data, error } = await supabase.from('role_permissions').select('*');
       if (error) {
         console.error("Error fetching permissions:", error);
@@ -59,6 +60,7 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
         }, {} as Record<UserRole, Permission[]>);
         
         setPermissionsMap(map);
+              console.log('[PERMISSIONS] Permissions chargées pour les rôles:', Object.keys(map));
       }
       setLoading(false);
     };
@@ -70,8 +72,17 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
 
   const hasPermission = useCallback((role: UserRole, permission: Permission | Permission[]): boolean => {
     if (!permissionsMap[role]) return false;
-    
+        // SÉCURITÉ CRITIQUE: Bloquer toute permission settings.* pour les non-Admins
     const permissions = Array.isArray(permission) ? permission : [permission];
+    const hasSettingsPermission = permissions.some(p => p.startsWith('settings.'));
+    
+    if (hasSettingsPermission && role !== 'Admin') {
+      console.warn(`[SECURITY] Tentative d'accès aux paramètres refusée pour le rôle: ${role}`);
+      return false;
+    }
+
+    
+
     return permissions.some(p => permissionsMap[role].includes(p));
   }, [permissionsMap]);
 

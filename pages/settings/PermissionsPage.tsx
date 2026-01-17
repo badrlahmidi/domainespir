@@ -23,7 +23,11 @@ const GROUPS: PermissionGroup[] = [
   
   { group: 'Visites DPD', icon: ClipboardCheckIcon, description: 'Suivi et gestion des visites clients',
     permissions: [
-      { id: 'visits.view', label: 'Consulter', description: 'Voir les visites clients' }
+      { id: 'visits.view', label: 'Consulter', description: 'Voir les visites clients' },
+            { id: 'visits.create', label: 'Créer', description: 'Créer des visites' },
+            { id: 'visits.edit', label: 'Éditer', description: 'Modifier ses propres visites' },
+            { id: 'visits.delete', label: 'Supprimer', description: 'Supprimer ses propres visites' },
+            { id: 'visits.manage', label: 'Gérer tout', description: 'Gérer toutes les visites (admin)' }
     ]
   },
            { group: 'Avoirs', icon: ClipboardCheckIcon, description: 'Gestion des avoirs et remboursements', permissions: [ { id: 'creditnotes.view', label: 'Consulter' }, { id: 'creditnotes.manage', label: 'Gérer', critical: true } ] },

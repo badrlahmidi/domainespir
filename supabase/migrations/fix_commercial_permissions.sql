@@ -93,7 +93,6 @@ SELECT
   role, 
   permissions,
   array_length(permissions, 1) as nombre_permissions,
-  created_at,
   updated_at
 FROM role_permissions 
 WHERE role = 'Commercial';
@@ -103,7 +102,6 @@ SELECT
   role, 
   permissions,
   array_length(permissions, 1) as nombre_permissions,
-  created_at,
   updated_at
 FROM role_permissions 
 WHERE role = 'Délégué';
@@ -113,7 +111,6 @@ SELECT
   role, 
   permissions,
   array_length(permissions, 1) as nombre_permissions,
-  created_at,
   updated_at
 FROM role_permissions 
 WHERE role = 'Gérant';
@@ -170,6 +167,18 @@ COMPORTEMENT ATTENDU APRÈS CETTE MIGRATION:
 ✅ ADMIN:
    - Accès total sans restriction (géré par le code, pas la DB)
    - Peut accéder aux settings et gérer les permissions
+   
+
+🔄 APRÈS L'EXÉCUTION:
+1. Déconnectez-vous de l'application
+2. Reconnectez-vous avec le compte Commercial
+3. Vérifiez que:
+   - La liste des clients charge dans le POS ✅
+   - Les boutons "Modifier" et "Supprimer" sont masqués ✅
+   - Le menu "Point de Vente" est visible ✅
+   - Le menu "Visites DPD" est visible ✅
 */
 
 -- FIN DE LA MIGRATION
+
+-- 🎉 SUCCESS: Les permissions ont été configurées avec succès!

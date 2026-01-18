@@ -37,7 +37,6 @@ const GROUPS: PermissionGroup[] = [
 const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', 'Logistique'];
 const PermissionsPage: React.FC = () => {
   const { permissionsMap, updateRolePermissions, loading } = usePermissions();
-  const [hasChanges, setHasChanges] = useState(false);
     const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({});
     const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const { showNotification } = useNotification();
@@ -65,14 +64,14 @@ const PermissionsPage: React.FC = () => {
       if (checked) current.add(perm); else current.delete(perm);
       return { ...prev, [role]: Array.from(current) };
     });
-    setHasChanges(true);
+    // hasChanges supprimé - bouton toujours actif
   };
 
   const onSave = async () => {
     try {
       if (!selectedRole) return;
       await updateRolePermissions(selectedRole, localPermissions[selectedRole] || []);
-      setHasChanges(false);
+      // hasChanges supprimé
     } catch (e) {
       showNotification('Erreur lors de la sauvegarde.', 'error');
     }
@@ -128,7 +127,7 @@ const PermissionsPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onSave} disabled={!hasChanges} className={`px-4 py-2 rounded-lg ${hasChanges ? 'bg-lime-600 hover:bg-lime-700 text-white' : 'bg-gray-300 text-gray-600 cursor-not-allowed'}`}>Enregistrer</button>
+            <button onClick={onSave} className="px-4 py-2 rounded-lg bg-lime-600 hover:bg-lime-700 text-white transition-colors">Enregistrer</button>
           </div>
         </div>
         <div className="overflow-x-auto">

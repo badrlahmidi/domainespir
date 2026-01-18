@@ -9,38 +9,38 @@
 -- ============================================================
 DELETE FROM role_permissions 
 WHERE role = 'Commercial' 
-AND permission IN ('clients.view', 'clients.manage', 'pos.access');
+AND permissions IN ('clients.view', 'clients.manage', 'pos.access');
 
 -- Étape 2: Ajouter les nouvelles permissions pour Commercial
 -- ============================================================
 
 -- ✅ CLIENTS: Lecture seule (peut voir mais ne peut PAS modifier/supprimer)
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', 'clients.view')      -- Voir la liste et les détails des clients
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 -- ✅ POS: Accès complet au Point de Vente
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', 'pos.access')        -- Accès au module POS pour créer des commandes
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 -- ✅ COMMANDES: Voir ses propres commandes
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', 'orders.view.own')   -- Voir uniquement ses propres commandes
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 -- ✅ VISITES: Accès complet aux visites médicales
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', 'visits.view'),      -- Voir les visites
 ('Commercial', 'visits.create'),    -- Créer des visites
 ('Commercial', 'visits.edit'),      -- Modifier ses visites
 ('Commercial', 'visits.manage')     -- Gestion complète des visites
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 -- ✅ DASHBOARD: Accès au tableau de bord
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', 'dashboard.view')    -- Voir le tableau de bord
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 
 -- Étape 3: Configuration pour le rôle Délégué (similaire à Commercial)
@@ -48,16 +48,16 @@ ON CONFLICT (role, permission) DO NOTHING;
 
 DELETE FROM role_permissions 
 WHERE role = 'Délégué' 
-AND permission IN ('clients.view', 'clients.manage', 'pos.access');
+AND permissions IN ('clients.view', 'clients.manage', 'pos.access');
 
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Délégué', 'clients.view'),
 ('Délégué', 'visits.view'),
 ('Délégué', 'visits.create'),
 ('Délégué', 'visits.edit'),
 ('Délégué', 'visits.manage'),
 ('Délégué', 'dashboard.view')
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 
 -- Étape 4: Configuration pour le rôle Gérant (accès complet)
@@ -65,9 +65,9 @@ ON CONFLICT (role, permission) DO NOTHING;
 
 DELETE FROM role_permissions 
 WHERE role = 'Gérant' 
-AND permission LIKE 'clients.%';
+AND permissions LIKE 'clients.%';
 
-INSERT INTO role_permissions (role, permission) VALUES
+INSERT INTO role_permissions (role, permissions) VALUES
 ('Gérant', 'clients.view'),        -- Voir les clients
 ('Gérant', 'clients.manage'),      -- Modifier/Supprimer les clients
 ('Gérant', 'pos.access'),          -- Accès POS
@@ -87,29 +87,29 @@ INSERT INTO role_permissions (role, permission) VALUES
 ('Gérant', 'invoices.view'),
 ('Gérant', 'invoices.manage'),
 ('Gérant', 'reports.view')
-ON CONFLICT (role, permission) DO NOTHING;
+ON CONFLICT (role, permissions) DO NOTHING;
 
 
 -- Étape 5: Vérification des permissions
 -- ========================================
 
 -- Afficher toutes les permissions pour Commercial
-SELECT role, permission, created_at 
+SELECT role, permissions, created_at 
 FROM role_permissions 
 WHERE role = 'Commercial'
-ORDER BY permission;
+ORDER BY permissions;
 
 -- Afficher toutes les permissions pour Délégué
-SELECT role, permission, created_at 
+SELECT role, permissions, created_at 
 FROM role_permissions 
 WHERE role = 'Délégué'
-ORDER BY permission;
+ORDER BY permissions;
 
 -- Afficher toutes les permissions pour Gérant
-SELECT role, permission, created_at 
+SELECT role, permissions, created_at 
 FROM role_permissions 
 WHERE role = 'Gérant'
-ORDER BY permission;
+ORDER BY permissions;
 
 
 -- Étape 6: Notes importantes

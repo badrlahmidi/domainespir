@@ -1,120 +1,265 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { useAuth } from '../../context/AuthContext';
-import VisitForm from './components/VisitForm';
-import { MedicalVisit } from '../../types';
+import { usePermissions } from '../../hooks/usePermissions';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 const CreateVisitPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { canAccess } = usePermissions();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [delegates, setDelegates] = useState<any[]>([]);
 
-  // Vérifier que l'utilisateur est connecté
-  if (!currentUser) {
+  const [formData, setFormData] = useState({
+    delegate_id: currentUser?.id || '',
+    visit_date: new Date().toISOString().split('T')[0],
+    pv_name: '',
+    pv_type: 'Pharmacie',
+    pv_status: 'Nouveau',
+    city: '',
+    address: '',
+    phone: '',
+    buyer_name: '',
+    buyer_speciality: '',
+    current_stock: '',
+    notes: ''
+  });
+
+  // Vérifier l'accès
+  if (!canAccess('visits')) {
     return (
       <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">Vous devez être connecté pour créer une visite.</p>
+            <p className="text-red-800">Vous n'avez pas accès à cette page.</p>
           </div>
         </div>
       </div>
     );
   }
 
-  /**
-   * Gère la soumission du formulaire
-   * Les données reçues de VisitForm sont déjà au format snake_case compatible avec Supabase
-   */
-  const handleSubmit = async (formData: Partial<MedicalVisit>) => {
+  useEffect(() => {
+    // Si Admin/Gérant, charger la liste des délégués
+    if (currentUser?.role === 'Admin' || currentUser?.role === 'Gérant') {
+      fetchDelegates();
+    }
+  }, [currentUser]);
+
+  const fetchDelegates = async () => {
     try {
-      setLoading(true);
-      setError(null);
-      setSuccess(false);
-      
-      // Préparation du payload final
-      const payload = {
-        ...formData,
-        delegate_id: currentUser.id,
-        // On peut aussi stocker le nom pour l'historique si la colonne existe
-        delegate_name: currentUser.name, 
-        visit_date: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      
-      console.log('Envoi de la visite à Supabase:', payload);
-      
-      const { data: insertedData, error: insertError } = await supabase
-        .from('medical_visits')
-        .insert([payload])
-        .select();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name, role')
+        .in('role', ['Délégué', 'Commercial'])
+        .order('name');
 
-      if (insertError) {
-        console.error('Erreur Supabase insertion:', insertError);
-        throw new Error(`Erreur lors de l'enregistrement: ${insertError.message}`);
-      }
+      if (error) throw error;
+      setDelegates(data || []);
+    } catch (error) {
+      console.error('Erreur lors du chargement des délégués:', error);
+    }
+  };
 
-      console.log('✅ Visite créée avec succès:', insertedData);
-      setSuccess(true);
-      
-      // Redirection vers la liste des visites
-      setTimeout(() => {
-        navigate('/visits');
-      }, 1500);
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de l\'enregistrement';
-      console.error('Erreur complète lors de la création:', errorMessage);
-      setError(errorMessage);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.from('medical_visits').insert([formData]);
+
+      if (error) throw error;
+
+      alert('Visite créée avec succès!');
+      navigate('/visits');
+    } catch (error: any) {
+      console.error('Erreur lors de la création:', error);
+      alert(`Erreur: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCancel = () => {
-    navigate('/visits');
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8 transition-colors duration-200">
-      <div className="max-w-4xl mx-auto">
-        {/* En-tête */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Nouvelle Visite</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Saisie en tant que : <span className="font-semibold text-green-600 dark:text-green-400">{currentUser.name}</span>
-          </p>
-        </div>
+    <div className="min-h-screen bg-gray-50 p-8">
+      <div className="max-w-3xl mx-auto">
+        <button
+          onClick={() => navigate('/visits')}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
+        >
+          <ArrowLeftIcon className="w-5 h-5" />
+          Retour aux visites
+        </button>
 
-        {/* Message d'erreur */}
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg animate-pulse">
-            <div className="flex items-center">
-              <span className="text-red-800 dark:text-red-400 font-bold mr-2">❌ Erreur :</span>
-              <p className="text-red-700 dark:text-red-300 text-sm">{error}</p>
+        <div className="bg-white rounded-lg shadow p-6">
+          <h1 className="text-2xl font-bold text-gray-900 mb-6">Nouvelle Visite Médicale</h1>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Champ Délégué - Visible uniquement pour Admin/Gérant */}
+            {(currentUser?.role === 'Admin' || currentUser?.role === 'Gérant') && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Délégué *
+                </label>
+                <select
+                  required
+                  value={formData.delegate_id}
+                  onChange={(e) => setFormData({ ...formData, delegate_id: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="">Sélectionner un délégué</option>
+                  {delegates.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Date de visite *</label>
+              <input
+                type="date"
+                required
+                value={formData.visit_date}
+                onChange={(e) => setFormData({ ...formData, visit_date: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
             </div>
-          </div>
-        )}
 
-        {/* Message de succès */}
-        {success && (
-          <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-            <p className="text-green-800 dark:text-green-400 font-semibold flex items-center">
-              <span className="mr-2">✓</span> Visite enregistrée avec succès !
-            </p>
-            <p className="text-green-700 dark:text-green-500 text-sm mt-1 ml-6">Redirection vers le journal des visites...</p>
-          </div>
-        )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Nom du PV *</label>
+              <input
+                type="text"
+                required
+                value={formData.pv_name}
+                onChange={(e) => setFormData({ ...formData, pv_name: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                placeholder="Pharmacie / Cabinet médical"
+              />
+            </div>
 
-        {/* Formulaire de visite (VisitForm gère ses propres sections Gérant, Acheteur, etc.) */}
-        <VisitForm 
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          loading={loading}
-        />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+                <select
+                  required
+                  value={formData.pv_type}
+                  onChange={(e) => setFormData({ ...formData, pv_type: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="Pharmacie">Pharmacie</option>
+                  <option value="Cabinet">Cabinet médical</option>
+                  <option value="Clinique">Clinique</option>
+                  <option value="Hôpital">Hôpital</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Statut *</label>
+                <select
+                  required
+                  value={formData.pv_status}
+                  onChange={(e) => setFormData({ ...formData, pv_status: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="Nouveau">Nouveau</option>
+                  <option value="Actif">Actif</option>
+                  <option value="Dormant">Dormant</option>
+                  <option value="Inactif">Inactif</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Ville</label>
+              <input
+                type="text"
+                value={formData.city}
+                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+              <input
+                type="text"
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+              <input
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'acheteur</label>
+              <input
+                type="text"
+                value={formData.buyer_name}
+                onChange={(e) => setFormData({ ...formData, buyer_name: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Spécialité de l'acheteur</label>
+              <input
+                type="text"
+                value={formData.buyer_speciality}
+                onChange={(e) => setFormData({ ...formData, buyer_speciality: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Stock actuel</label>
+              <input
+                type="text"
+                value={formData.current_stock}
+                onChange={(e) => setFormData({ ...formData, current_stock: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                placeholder="Ex: 50 boîtes"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+              <textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                rows={4}
+              />
+            </div>
+
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => navigate('/visits')}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+              >
+                {loading ? 'Création...' : 'Créer la visite'}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

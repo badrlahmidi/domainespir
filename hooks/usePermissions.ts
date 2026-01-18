@@ -20,10 +20,10 @@ export const usePermissions = () => {
       orders: ['orders.view.own', 'orders.view.all', 'orders.manage', 'pos.access'],
       delivery_notes: ['deliverynotes.view', 'deliverynotes.manage'],
       invoices: ['invoices.view', 'invoices.manage'],
-    visits: ['visits.view'],      reports: ['reports.view'],
+      visits: ['visits.view', 'visits.create', 'visits.edit', 'visits.delete', 'visits.manage'],
+      reports: ['reports.view'],
       settings: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
     };
-
 
     // SÉCURITÉ CRITIQUE: Accès settings réservé UNIQUEMENT aux Admins
     if (module === 'settings') {
@@ -37,7 +37,25 @@ export const usePermissions = () => {
     return hasPermission(currentUser.role, requiredPermissions as any);
   };
 
+  // Helper pour vérifier une permission spécifique
+  const can = (permission: string): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'Admin') return true;
+    return hasPermission(currentUser.role, permission as any);
+  };
+
+  const isAdmin = currentUser?.role === 'Admin';
+  const isManager = currentUser?.role === 'Gérant';
   const isDelegate = currentUser?.role === 'Délégué';
+  const isCommercial = currentUser?.role === 'Commercial';
   
-  return { canAccess, isDelegate, role: currentUser?.role };
+  return { 
+    canAccess, 
+    can,
+    isAdmin,
+    isManager,
+    isDelegate, 
+    isCommercial,
+    role: currentUser?.role 
+  };
 };

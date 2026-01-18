@@ -66,7 +66,7 @@ const mapDbClientToAppClient = (c: any): Client => ({
   city: c.city || undefined,
   phone: c.phone || undefined,
 
-  // Gérant Information ✨ (NOUVEAU)
+  // Gérant Information ✨
   managerName: c.manager_name || undefined,
 
   
@@ -112,7 +112,7 @@ const mapAppClientToDbClient = (client: Partial<NewClient | Client>) => clean({
   city: client.city,
   phone: client.phone,
 
-  // Gérant Information ✨ (NOUVEAU)
+  // Gérant Information ✨
   manager_name: client.managerName,
   
   // Acheteur
@@ -156,14 +156,11 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const fetchAll = async () => {
       if (!currentUser) { 
-        console.log('[CLIENTS] ❌ Aucun utilisateur connecté, skip chargement');
         setClients([]); 
         setLoading(false); 
         return; 
       }
       
-      console.log('[CLIENTS] 🔄 Démarrage chargement clients...');
-      console.log('[CLIENTS] 👤 Utilisateur:', currentUser.name, '- Rôle:', currentUser.role);
       setLoading(true);
       
       try {
@@ -172,42 +169,19 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .select('*')
           .order('pv_name', { ascending: true });
         
-        console.log('[CLIENTS] 📥 Réponse Supabase:');
-        console.log('[CLIENTS]   - Data:', data ? `${data.length} clients` : 'null');
-        console.log('[CLIENTS]   - Error:', error);
-        
-        if (error) {
-          console.error('[CLIENTS] ❌ Erreur Supabase:', error);
-          throw error;
-        }
+        if (error) throw error;
         
         if (data) {
           const mappedClients = data.map(mapDbClientToAppClient);
           setClients(mappedClients);
-          console.log('[CLIENTS] ✅ Chargement réussi:', mappedClients.length, 'clients');
-          
-          // Afficher les 5 premiers clients pour vérification
-          if (mappedClients.length > 0) {
-            console.log('[CLIENTS] 👀 Aperçu (5 premiers):', 
-              mappedClients.slice(0, 5).map(c => ({ id: c.id, name: c.pvName, city: c.city }))
-            );
-          }
         } else {
-          console.log('[CLIENTS] ⚠️ Data est null, aucun client retourné');
           setClients([]);
         }
       } catch (err: any) {
-        console.error('[CLIENTS] ❌ Erreur chargement clients:', err);
-        console.error('[CLIENTS] ❌ Détails:', {
-          message: err.message,
-          code: err.code,
-          details: err.details,
-          hint: err.hint
-        });
+        console.error('Erreur chargement clients:', err);
         showNotification("Erreur de chargement des clients.", 'error');
       } finally {
         setLoading(false);
-        console.log('[CLIENTS] 🏁 Fin chargement (loading=false)');
       }
     };
     fetchAll();

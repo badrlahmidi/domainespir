@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePermissions, Permission, UserRole } from '../../context/PermissionsContext';
 import { useNotification } from '../../context/NotificationContext';
 import { ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon, ExclamationTriangleIcon, TemplateIcon, RefreshIcon } from '../../components/icons/Icons';
-import RoleTemplatesModal from '../../components/RoleTemplatesModal';
 
 interface PermissionGroup {
   group: string;
@@ -39,7 +38,6 @@ const ROLES: UserRole[] = ['Gérant', 'Reception', 'Commercial', 'Délégué', '
 const PermissionsPage: React.FC = () => {
   const { permissionsMap, updateRolePermissions, loading } = usePermissions();
   const [hasChanges, setHasChanges] = useState(false);
-  const [showTemplateModal, setShowTemplateModal] = useState(false);
     const [localPermissions, setLocalPermissions] = useState<Record<UserRole, Permission[]>>({});
     const [selectedRole, setSelectedRole] = useState<UserRole>('Gérant');
   const { showNotification } = useNotification();
@@ -130,7 +128,6 @@ const PermissionsPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowTemplateModal(true)} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2"><TemplateIcon className="h-4 w-4" /> Modèles</button>
             <button onClick={onSave} disabled={!hasChanges} className={`px-4 py-2 rounded-lg ${hasChanges ? 'bg-lime-600 hover:bg-lime-700 text-white' : 'bg-gray-300 text-gray-600 cursor-not-allowed'}`}>Enregistrer</button>
           </div>
         </div>
@@ -185,9 +182,6 @@ const PermissionsPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* Templates */}
-      <RoleTemplatesModal isOpen={showTemplateModal} onClose={() => setShowTemplateModal(false)} selectedRole={selectedRole} onApplyTemplate={(perms) => { setLocalPermissions(prev => ({ ...prev, [selectedRole]: perms })); setHasChanges(true); }} currentPermissions={localPermissions[selectedRole] || []} />
     </div>
   );
 };

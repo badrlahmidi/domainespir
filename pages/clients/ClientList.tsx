@@ -140,9 +140,11 @@ const ClientList: React.FC = () => {
             <DocumentTextIcon className="h-5 w-5" />
             PDF
           </button>
-          <Link to="/clients/ajouter" className="bg-lime-600 text-white px-4 py-2 rounded-lg hover:bg-lime-700 transition">
-            Ajouter un Client
-          </Link>
+          {canManage && (
+            <Link to="/clients/ajouter" className="bg-lime-600 text-white px-4 py-2 rounded-lg hover:bg-lime-700 transition">
+              Ajouter un Client
+            </Link>
+          )}
         </div>
       </div>
 

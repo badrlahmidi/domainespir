@@ -99,10 +99,7 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
           
           // Notifier l'utilisateur si ce n'est pas lui qui a fait le changement
           if (payload.eventType === 'UPDATE') {
-            showNotification({
-              type: 'info',
-              message: 'Les permissions ont été mises à jour'
-            });
+            showNotification('Les permissions ont été mises à jour', 'info');
           }
         }
       )
@@ -146,10 +143,7 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
       [role]: permissions
     }));
 
-    showNotification({
-      type: 'success',
-      message: `Permissions mises à jour pour le rôle ${role}`
-    });
+    showNotification(`Permissions mises à jour pour le rôle ${role}`, 'success');
   }, [showNotification]);
 
   return (

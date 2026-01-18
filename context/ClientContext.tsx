@@ -156,30 +156,58 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const fetchAll = async () => {
       if (!currentUser) { 
+        console.log('[CLIENTS] ❌ Aucun utilisateur connecté, skip chargement');
         setClients([]); 
         setLoading(false); 
         return; 
       }
       
+      console.log('[CLIENTS] 🔄 Démarrage chargement clients...');
+      console.log('[CLIENTS] 👤 Utilisateur:', currentUser.name, '- Rôle:', currentUser.role);
       setLoading(true);
+      
       try {
-        // ✅ FIX: Ne PAS filtrer ici - Laisser Supabase RLS gérer les permissions
-        // Le filtrage par ville/type sera fait dans le POS uniquement pour l'affichage UI
         const { data, error } = await supabase
           .from('clients')
           .select('*')
           .order('pv_name', { ascending: true });
         
-        if (error) throw error;
+        console.log('[CLIENTS] 📥 Réponse Supabase:');
+        console.log('[CLIENTS]   - Data:', data ? `${data.length} clients` : 'null');
+        console.log('[CLIENTS]   - Error:', error);
+        
+        if (error) {
+          console.error('[CLIENTS] ❌ Erreur Supabase:', error);
+          throw error;
+        }
         
         if (data) {
-          setClients(data.map(mapDbClientToAppClient));
+          const mappedClients = data.map(mapDbClientToAppClient);
+          setClients(mappedClients);
+          console.log('[CLIENTS] ✅ Chargement réussi:', mappedClients.length, 'clients');
+          
+          // Afficher les 5 premiers clients pour vérification
+          if (mappedClients.length > 0) {
+            console.log('[CLIENTS] 👀 Aperçu (5 premiers):', 
+              mappedClients.slice(0, 5).map(c => ({ id: c.id, name: c.pvName, city: c.city }))
+            );
+          }
+        } else {
+          console.log('[CLIENTS] ⚠️ Data est null, aucun client retourné');
+          setClients([]);
         }
-      } catch (err) {
-        console.error('Erreur chargement clients:', err);
+      } catch (err: any) {
+        console.error('[CLIENTS] ❌ Erreur chargement clients:', err);
+        console.error('[CLIENTS] ❌ Détails:', {
+          message: err.message,
+          code: err.code,
+          details: err.details,
+          hint: err.hint
+        });
         showNotification("Erreur de chargement des clients.", 'error');
       } finally {
         setLoading(false);
+        console.log('[CLIENTS] 🏁 Fin chargement (loading=false)');
       }
     };
     fetchAll();

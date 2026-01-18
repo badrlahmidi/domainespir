@@ -13,10 +13,12 @@ import {
   PencilIcon,
   TrashIcon
 } from '@heroicons/react/24/outline';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const MedicalVisitsPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { canAccess } = usePermissions();
   const [visits, setVisits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,8 +26,8 @@ const MedicalVisitsPage: React.FC = () => {
   const [delegates, setDelegates] = useState<any[]>([]);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
-  // Vérifier que l'utilisateur a accès - ADAPTÉ AUX VRAIS RÔLES
-  const hasAccess = currentUser && ['Admin', 'Gérant', 'Délégué'].includes(currentUser.role);
+  // ✅ CORRECTION: Vérification basée sur les permissions de la base de données
+  const hasAccess = canAccess('visits');
   const canConvert = currentUser && ['Admin', 'Gérant'].includes(currentUser.role);
   const canDelete = currentUser && ['Admin', 'Gérant'].includes(currentUser.role);
 
@@ -63,8 +65,8 @@ const MedicalVisitsPage: React.FC = () => {
           delegate:profiles!delegate_id(id, name)
         `);
 
-      // Si délégué, voir uniquement ses visites
-      if (currentUser?.role === 'Délégué') {
+      // Si délégué ou commercial, voir uniquement ses visites
+      if (currentUser?.role === 'Délégué' || currentUser?.role === 'Commercial') {
         query = query.eq('delegate_id', currentUser.id);
       }
 
@@ -179,10 +181,10 @@ const MedicalVisitsPage: React.FC = () => {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              {currentUser?.role === 'Délégué' ? 'Mes Visites' : 'Visites Médicales'}
+              {(currentUser?.role === 'Délégué' || currentUser?.role === 'Commercial') ? 'Mes Visites' : 'Visites Médicales'}
             </h1>
             <p className="text-gray-600 mt-2">
-              {currentUser?.role === 'Délégué' 
+              {(currentUser?.role === 'Délégué' || currentUser?.role === 'Commercial') 
                 ? 'Gestion de vos visites' 
                 : 'Gestion des visites des délégués médicaux'
               }
@@ -213,7 +215,7 @@ const MedicalVisitsPage: React.FC = () => {
             </div>
             
             {/* Filtre délégué - Uniquement pour Admin/Gérant */}
-            {currentUser?.role !== 'Délégué' && (
+            {(currentUser?.role !== 'Délégué' && currentUser?.role !== 'Commercial') && (
               <select
                 value={filterDelegate}
                 onChange={(e) => setFilterDelegate(e.target.value)}
@@ -265,7 +267,7 @@ const MedicalVisitsPage: React.FC = () => {
                 <thead className="bg-gray-50 border-b">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                    {currentUser?.role !== 'Délégué' && (
+                    {(currentUser?.role !== 'Délégué' && currentUser?.role !== 'Commercial') && (
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Délégué</th>
                     )}
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pharmacie</th>
@@ -283,7 +285,7 @@ const MedicalVisitsPage: React.FC = () => {
                       <td className="px-4 py-3 text-sm text-gray-900">
                         {new Date(visit.visit_date).toLocaleDateString('fr-FR')}
                       </td>
-                      {currentUser?.role !== 'Délégué' && (
+                      {(currentUser?.role !== 'Délégué' && currentUser?.role !== 'Commercial') && (
                         <td className="px-4 py-3 text-sm text-gray-900">
                           {visit.delegate?.name || 'N/A'}
                         </td>

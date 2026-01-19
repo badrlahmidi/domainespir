@@ -167,6 +167,7 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const { data, error } = await supabase
           .from('clients')
           .select('*')
+          .limit(2000)
           .order('pv_name', { ascending: true });
         
         if (error) throw error;

@@ -169,12 +169,15 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .select('*')
           .limit(2000)
           .order('pv_name', { ascending: true });
+              console.log('[ClientContext] Supabase query result:', { dataLength: data?.length, error });
         
         if (error) throw error;
         
         if (data) {
           const mappedClients = data.map(mapDbClientToAppClient);
+                  console.log('[ClientContext] Mapped clients:', { mappedLength: mappedClients.length, firstClient: mappedClients[0]?.nom_prenom });
           setClients(mappedClients);
+                  console.log('[ClientContext] setClients called with:', { count: mappedClients.length });
         } else {
           setClients([]);
         }

@@ -33,15 +33,10 @@ const UserManagementPage: React.FC = () => {
     () => [...new Set(clients.map(c => c.city))].sort(),
     [clients]
   );
-  // Utiliser CLIENT_TYPES depuis les types pour cohérence
+  // 5 types officiels de clients
   const allClientTypes: ClientType[] = [
     'Pharmacie',
-    'Pharmacie 1',
-    'Pharmacie 2',
-    'Pharmacie 3',
     'Parapharmacie',
-    'Parapharmacie 1',
-    'Parapharmacie 2',
     'Grossiste Pharmacie',
     'Grossiste Parapharmacie',
     'Divers',

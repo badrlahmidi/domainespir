@@ -12,67 +12,59 @@ import { MarkerClusterer } from '@googlemaps/markerclusterer';
 import type { Client, ClientType } from '@/types';
 import { Link } from 'react-router-dom';
 
-// Nouveaux types alignés avec l'app
+// 5 types officiels de clients
 const clientTypes: ClientType[] = [
-  'Pharmacie 1',
-  'Pharmacie 2',
-  'Pharmacie 3',
-  'Parapharmacie 1',
-  'Parapharmacie 2',
+  'Pharmacie',
+  'Parapharmacie',
   'Grossiste Pharmacie',
   'Grossiste Parapharmacie',
   'Divers',
 ];
 
-// Palette regroupée par famille pour garder une légende simple
+// Palette de couleurs par type
 const getPinStyle = (clientType: ClientType) => {
-  if (clientType.startsWith('Pharmacie')) {
-    return {
-      background: '#16a34a',
-      borderColor: '#15803d',
-      glyphColor: '#ffffff',
-    }; // Vert
+  switch (clientType) {
+    case 'Pharmacie':
+      return {
+        background: '#16a34a',
+        borderColor: '#15803d',
+        glyphColor: '#ffffff',
+      }; // Vert
+    case 'Parapharmacie':
+      return {
+        background: '#2563eb',
+        borderColor: '#1d4ed8',
+        glyphColor: '#ffffff',
+      }; // Bleu
+    case 'Grossiste Pharmacie':
+      return {
+        background: '#f59e0b',
+        borderColor: '#d97706',
+        glyphColor: '#ffffff',
+      }; // Ambre
+    case 'Grossiste Parapharmacie':
+      return {
+        background: '#7c3aed',
+        borderColor: '#6d28d9',
+        glyphColor: '#ffffff',
+      }; // Violet
+    case 'Divers':
+    default:
+      return {
+        background: '#4b5563',
+        borderColor: '#374151',
+        glyphColor: '#ffffff',
+      }; // Gris
   }
-  if (clientType.startsWith('Parapharmacie')) {
-    return {
-      background: '#2563eb',
-      borderColor: '#1d4ed8',
-      glyphColor: '#ffffff',
-    }; // Bleu
-  }
-  if (clientType.startsWith('Grossiste')) {
-    return {
-      background: '#f59e0b',
-      borderColor: '#d97706',
-      glyphColor: '#ffffff',
-    }; // Ambre
-  }
-  return {
-    background: '#4b5563',
-    borderColor: '#374151',
-    glyphColor: '#ffffff',
-  }; // Gris
 };
 
 const MapLegend: React.FC = () => {
   const legendData = [
-    {
-      type: 'Pharmacie (1,2,3)',
-      style: getPinStyle('Pharmacie 1' as ClientType),
-    },
-    {
-      type: 'Parapharmacie (1,2)',
-      style: getPinStyle('Parapharmacie 1' as ClientType),
-    },
-    {
-      type: 'Grossiste Pharmacie',
-      style: getPinStyle('Grossiste Pharmacie' as ClientType),
-    },
-    {
-      type: 'Grossiste Parapharmacie',
-      style: getPinStyle('Grossiste Parapharmacie' as ClientType),
-    },
-    { type: 'Divers', style: getPinStyle('Divers' as ClientType) },
+    { type: 'Pharmacie', style: getPinStyle('Pharmacie') },
+    { type: 'Parapharmacie', style: getPinStyle('Parapharmacie') },
+    { type: 'Grossiste Pharmacie', style: getPinStyle('Grossiste Pharmacie') },
+    { type: 'Grossiste Parapharmacie', style: getPinStyle('Grossiste Parapharmacie') },
+    { type: 'Divers', style: getPinStyle('Divers') },
   ];
 
   return (

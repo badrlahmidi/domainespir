@@ -23,7 +23,7 @@ export interface ClientListParams {
   pageSize: number;
   search?: string;
   city?: string;
-  pvType?: 'Pharmacie' | 'Parapharmacie' | 'all';
+  pvType?: 'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers' | 'all';
   pvStatus?: 'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock' | 'all';
 }
 

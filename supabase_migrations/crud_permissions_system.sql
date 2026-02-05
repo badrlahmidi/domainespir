@@ -192,25 +192,25 @@ DO UPDATE SET
   updated_at = NOW();
 
 
--- Commercial: Accès limité, peut créer clients mais pas supprimer
+-- Commercial: Accès limité, peut créer clients mais pas modifier/supprimer
 DELETE FROM role_permissions WHERE role = 'Commercial';
 INSERT INTO role_permissions (role, permissions) VALUES
 ('Commercial', ARRAY[
   -- Dashboard
   'dashboard.view',
   
-  -- Clients - peut créer mais pas supprimer
+  -- Clients - peut créer mais pas modifier ni supprimer
   'clients.view',
   'clients.create',
   -- PAS clients.edit ni clients.delete
   
-  -- Produits - consultation uniquement
+  -- Produits - consultation uniquement (PAS de create/edit/delete)
   'products.view',
   
-  -- POS
+  -- POS - accès complet
   'pos.access',
   
-  -- Commandes - ses propres commandes
+  -- Commandes - ses propres commandes + créer
   'orders.view.own',
   'orders.create',
   

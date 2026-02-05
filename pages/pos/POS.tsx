@@ -85,13 +85,13 @@ const POS: React.FC = () => {
         ? normalizedCities.includes(clientCity) || normalizedCities.length === 0
         : true;
 
-      // Vérifier le type (avec gestion des valeurs nulles/undefined)
-      const clientType = client.pvType || client.type || '';
+      // Vérifier le type (comparaison simple et insensible à la casse)
+      const clientType = (client.pvType || client.type || '').toLowerCase().trim();
       const inAssignedType = hasTypeAssignment 
-        ? assignedTypes.some(t => 
-            t === clientType || 
-            (t && clientType && t.toLowerCase().trim() === clientType.toLowerCase().trim())
-          )
+        ? assignedTypes.some(assignedType => {
+            const normalizedAssigned = (assignedType || '').toLowerCase().trim();
+            return normalizedAssigned === clientType;
+          })
         : true;
 
       // Logique: si les deux filtres sont actifs, le client doit correspondre aux DEUX

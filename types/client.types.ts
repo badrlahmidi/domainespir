@@ -5,16 +5,11 @@
  */
 
 /**
- * Types de Points de Vente
+ * Types de Points de Vente (5 types officiels)
  */
 export type PVType =
   | 'Pharmacie'
-  | 'Pharmacie 1'
-  | 'Pharmacie 2'
-  | 'Pharmacie 3'
   | 'Parapharmacie'
-  | 'Parapharmacie 1'
-  | 'Parapharmacie 2'
   | 'Grossiste Pharmacie'
   | 'Grossiste Parapharmacie'
   | 'Divers';
@@ -25,16 +20,11 @@ export type PVType =
 export type ClientType = PVType;
 
 /**
- * Liste des types de clients
+ * Liste des types de clients (5 types officiels)
  */
 export const CLIENT_TYPES: ClientType[] = [
   'Pharmacie',
-  'Pharmacie 1',
-  'Pharmacie 2',
-  'Pharmacie 3',
   'Parapharmacie',
-  'Parapharmacie 1',
-  'Parapharmacie 2',
   'Grossiste Pharmacie',
   'Grossiste Parapharmacie',
   'Divers',

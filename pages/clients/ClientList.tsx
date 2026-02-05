@@ -32,7 +32,7 @@ const ClientList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCity, setFilterCity] = useState('');
   const [filterType, setFilterType] = useState<
-    'Pharmacie' | 'Parapharmacie' | 'all'
+    'Pharmacie' | 'Parapharmacie' | 'Grossiste Pharmacie' | 'Grossiste Parapharmacie' | 'Divers' | 'all'
   >('all');
   const [filterStatus, setFilterStatus] = useState<
     'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock' | 'all'
@@ -227,6 +227,9 @@ const ClientList: React.FC = () => {
               <option value="all">Tous les types</option>
               <option value="Pharmacie">Pharmacie</option>
               <option value="Parapharmacie">Parapharmacie</option>
+              <option value="Grossiste Pharmacie">Grossiste Pharmacie</option>
+              <option value="Grossiste Parapharmacie">Grossiste Parapharmacie</option>
+              <option value="Divers">Divers</option>
             </select>
             <select
               value={filterStatus}

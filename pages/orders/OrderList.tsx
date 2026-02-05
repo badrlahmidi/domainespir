@@ -425,7 +425,7 @@ const OrderList: React.FC = () => {
                           >
                             <EyeIcon className="h-5 w-5" />
                           </button>
-                          {hasPermission(currentUser.role, 'orders.manage') &&
+                          {canEditOrder &&
                             order.status === 'En attente' && (
                               <button
                                 onClick={() =>

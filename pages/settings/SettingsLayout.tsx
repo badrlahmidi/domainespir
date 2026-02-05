@@ -6,7 +6,8 @@ import {
   ChevronDownIcon,
 } from '../../components/icons/Icons';
 import { useAuth } from '../../context/AuthContext';
-import { usePermissions, Permission } from '../../context/PermissionsContext';
+import { usePermissions } from '../../hooks/usePermissions';
+import type { Permission } from '@/types';
 import SettingsGuard from '../../components/SettingsGuard';
 
 const tabsDef: {
@@ -65,14 +66,12 @@ const SettingsLayout: React.FC<{ children: React.ReactNode }> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { hasPermission } = usePermissions();
+  const { can } = usePermissions();
 
   const tabs = useMemo(
     () =>
-      tabsDef.filter(
-        t => currentUser && hasPermission(currentUser.role, t.permission)
-      ),
-    [currentUser, hasPermission]
+      tabsDef.filter(t => currentUser && can(t.permission)),
+    [currentUser, can]
   );
 
   return (

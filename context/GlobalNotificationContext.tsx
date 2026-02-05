@@ -12,7 +12,7 @@ import { useOrders } from './OrderContext';
 import { useProducts } from './ProductContext';
 import { useInvoices } from './InvoiceContext';
 import { useAuth } from './AuthContext';
-import { usePermissions } from './PermissionsContext';
+import { usePermissionsContext } from './PermissionsContext';
 
 const notificationSound = '/commande.mp3';
 
@@ -46,7 +46,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({
   const { products } = useProducts();
   const { invoices } = useInvoices();
   const { currentUser } = useAuth();
-  const { hasPermission } = usePermissions();
+  const { hasPermission } = usePermissionsContext();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const prevOrdersRef = useRef<Order[]>([]);
   const prevProductsRef = useRef<Product[]>([]);

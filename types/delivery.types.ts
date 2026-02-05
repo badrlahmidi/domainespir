@@ -74,58 +74,58 @@ export interface DeliveryNote {
 
 /**
  * Bon de livraison depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'delivery_notes'
  */
 export interface DbDeliveryNote {
-  id: number;
-  delivery_number?: string;
-  order_id?: number;
-  order_number?: string;
-  client_id?: number;
-  client_name?: string;
-  client_address?: string;
-  delivery_agent?: string;
-  delivery_agent_id?: string;
+  id: string; // text dans la DB!
+  order_id?: string;
   date?: string;
-  delivery_date?: string;
-  items?: any;
+  client_id?: number;
+  subtotal?: number;
+  tax_total?: number;
+  total?: number;
   status?: string;
-  signature?: string;
-  signed_at?: string;
-  signed_by?: string;
-  notes?: string;
-  return_reason?: string;
-  created_at?: string;
-  updated_at?: string;
-  created_by?: string;
+  invoice_id?: string;
 }
 
 /**
  * Mapper un BL DB vers un DeliveryNote app
+ * Basé sur la structure réelle de la table Supabase 'delivery_notes'
  */
 export function mapDbDeliveryNoteToDeliveryNote(
-  db: DbDeliveryNote
+  db: DbDeliveryNote,
+  items: CartItem[] = []
 ): DeliveryNote {
   return {
     id: db.id,
-    deliveryNumber: db.delivery_number,
-    orderId: db.order_id || 0,
-    orderNumber: db.order_number,
+    orderId: db.order_id || '',
     clientId: db.client_id,
-    clientName: db.client_name || '',
-    clientAddress: db.client_address,
-    deliveryAgent: db.delivery_agent || '',
-    deliveryAgentId: db.delivery_agent_id,
-    date: db.date || new Date().toISOString(),
-    deliveryDate: db.delivery_date,
-    items: db.items || [],
+    date: db.date || new Date().toISOString().split('T')[0],
+    items: items,
+    subtotal: db.subtotal || 0,
+    taxTotal: db.tax_total || 0,
+    total: db.total || 0,
     status: (db.status as DeliveryStatus) || 'En cours',
-    signature: db.signature,
-    signedAt: db.signed_at,
-    signedBy: db.signed_by,
-    notes: db.notes,
-    returnReason: db.return_reason,
-    createdAt: db.created_at,
-    updatedAt: db.updated_at,
-    createdBy: db.created_by,
   };
+}
+
+/**
+ * Mapper DeliveryNote app → DB (snake_case)
+ * Ne garde que les colonnes valides de la table Supabase 'delivery_notes'
+ */
+export function mapDeliveryNoteToDbDeliveryNote(
+  dn: Partial<DeliveryNote>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (dn.id !== undefined) out.id = dn.id;
+  if (dn.orderId !== undefined) out.order_id = dn.orderId;
+  if (dn.date !== undefined) out.date = dn.date;
+  if (dn.clientId !== undefined) out.client_id = dn.clientId;
+  if (dn.subtotal !== undefined) out.subtotal = dn.subtotal;
+  if (dn.taxTotal !== undefined) out.tax_total = dn.taxTotal;
+  if (dn.total !== undefined) out.total = dn.total;
+  if (dn.status !== undefined) out.status = dn.status;
+
+  return out;
 }

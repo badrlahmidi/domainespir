@@ -145,50 +145,49 @@ export interface MedicalVisitForm {
 
 /**
  * Visite depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'medical_visits'
  */
 export interface DbMedicalVisit {
-  id?: string;
-  delegate_id?: string;
-  delegate_name?: string;
+  id?: string; // uuid
   visit_date?: string;
+  delegate_name?: string;
+  delegate_id?: string;
   pv_name?: string;
-  pv_type?: string;
-  pv_status?: string;
   pv_address?: string;
   pv_quarter?: string;
-  pv_phone?: string;
-  pv_city?: string;
-  city?: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
+  pv_type?: string;
+  pv_status?: string;
   buyer_name?: string;
   buyer_function?: string;
   buyer_present?: boolean;
   buyer_availability?: string;
   dealer_name?: string;
   dealer_phone?: string;
-  dealer_has_contract?: boolean;
+  dealer_schedule?: string[];
   dealer_influence?: string;
   dealer_motivation?: string;
-  dealer_schedule?: string[];
+  dealer_has_contract?: boolean;
   current_stock?: string;
   photo_taken?: boolean;
   activation_type?: string;
   wholesaler_name?: string;
-  selected_pack?: any;
-  notes?: string;
-  specialty?: string;
-  is_converted?: boolean;
-  converted_at?: string;
-  converted_by?: string;
+  selected_pack?: unknown;
   client_id?: number;
+  notes?: string;
   created_at?: string;
   updated_at?: string;
+  converted_to_client?: boolean;
+  converted_at?: string;
+  city?: string;
+  address?: string;
+  phone?: string;
+  manager_name?: string;
+  manager_phone?: string;
 }
 
 /**
  * Mapper une visite DB vers une MedicalVisit app
+ * Basé sur la structure réelle de la table Supabase 'medical_visits'
  */
 export function mapDbVisitToVisit(db: DbMedicalVisit): MedicalVisit {
   return {
@@ -201,11 +200,11 @@ export function mapDbVisitToVisit(db: DbMedicalVisit): MedicalVisit {
     pvStatus: db.pv_status as PVStatus | undefined,
     pvAddress: db.pv_address,
     pvQuarter: db.pv_quarter,
-    pvPhone: db.pv_phone,
-    city: db.pv_city || db.city || '',
+    city: db.city || '',
     address: db.address,
-    latitude: db.latitude,
-    longitude: db.longitude,
+    phone: db.phone,
+    managerName: db.manager_name,
+    managerPhone: db.manager_phone,
     buyerName: db.buyer_name,
     buyerFunction: db.buyer_function,
     buyerPresent: db.buyer_present,
@@ -222,14 +221,58 @@ export function mapDbVisitToVisit(db: DbMedicalVisit): MedicalVisit {
     wholesalerName: db.wholesaler_name,
     selectedPack: db.selected_pack,
     notes: db.notes,
-    specialty: db.specialty,
-    isConverted: db.is_converted,
+    convertedToClient: db.converted_to_client,
     convertedAt: db.converted_at,
-    convertedBy: db.converted_by,
     clientId: db.client_id,
     createdAt: db.created_at,
     updatedAt: db.updated_at,
   };
+}
+
+/**
+ * Mapper MedicalVisit app → DB (snake_case)
+ * Ne garde que les colonnes valides de la table Supabase 'medical_visits'
+ */
+export function mapVisitToDbVisit(
+  visit: Partial<MedicalVisit>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (visit.id !== undefined) out.id = visit.id;
+  if (visit.visitDate !== undefined) out.visit_date = visit.visitDate;
+  if (visit.delegateName !== undefined) out.delegate_name = visit.delegateName;
+  if (visit.delegateId !== undefined) out.delegate_id = visit.delegateId;
+  if (visit.pvName !== undefined) out.pv_name = visit.pvName;
+  if (visit.pvAddress !== undefined) out.pv_address = visit.pvAddress;
+  if (visit.pvQuarter !== undefined) out.pv_quarter = visit.pvQuarter;
+  if (visit.pvType !== undefined) out.pv_type = visit.pvType;
+  if (visit.pvStatus !== undefined) out.pv_status = visit.pvStatus;
+  if (visit.buyerName !== undefined) out.buyer_name = visit.buyerName;
+  if (visit.buyerFunction !== undefined) out.buyer_function = visit.buyerFunction;
+  if (visit.buyerPresent !== undefined) out.buyer_present = visit.buyerPresent;
+  if (visit.buyerAvailability !== undefined) out.buyer_availability = visit.buyerAvailability;
+  if (visit.dealerName !== undefined) out.dealer_name = visit.dealerName;
+  if (visit.dealerPhone !== undefined) out.dealer_phone = visit.dealerPhone;
+  if (visit.dealerSchedule !== undefined) out.dealer_schedule = visit.dealerSchedule;
+  if (visit.dealerInfluence !== undefined) out.dealer_influence = visit.dealerInfluence;
+  if (visit.dealerMotivation !== undefined) out.dealer_motivation = visit.dealerMotivation;
+  if (visit.dealerHasContract !== undefined) out.dealer_has_contract = visit.dealerHasContract;
+  if (visit.currentStock !== undefined) out.current_stock = visit.currentStock;
+  if (visit.photoTaken !== undefined) out.photo_taken = visit.photoTaken;
+  if (visit.activationType !== undefined) out.activation_type = visit.activationType;
+  if (visit.wholesalerName !== undefined) out.wholesaler_name = visit.wholesalerName;
+  if (visit.selectedPack !== undefined) out.selected_pack = visit.selectedPack;
+  if (visit.clientId !== undefined) out.client_id = visit.clientId;
+  if (visit.notes !== undefined) out.notes = visit.notes;
+  if (visit.convertedToClient !== undefined) out.converted_to_client = visit.convertedToClient;
+  if (visit.convertedAt !== undefined) out.converted_at = visit.convertedAt;
+  if (visit.city !== undefined) out.city = visit.city;
+  if (visit.address !== undefined) out.address = visit.address;
+  if (visit.phone !== undefined) out.phone = visit.phone;
+  if (visit.managerName !== undefined) out.manager_name = visit.managerName;
+  if (visit.managerPhone !== undefined) out.manager_phone = visit.managerPhone;
+
+  return out;
 }
 
 /**

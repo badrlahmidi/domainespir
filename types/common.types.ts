@@ -24,6 +24,106 @@ export interface TaxRate {
   isDefault?: boolean;
 }
 
+/**
+ * TaxRate depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'tax_rates'
+ */
+export interface DbTaxRate {
+  id: number;
+  name?: string;
+  rate?: number;
+  is_default?: boolean;
+}
+
+/**
+ * Mapper TaxRate DB vers TaxRate app
+ */
+export function mapDbTaxRateToTaxRate(db: DbTaxRate): TaxRate {
+  return {
+    id: db.id,
+    name: db.name || '',
+    rate: db.rate || 0,
+    isDefault: db.is_default,
+  };
+}
+
+/**
+ * Follow-up / Relance client
+ */
+export interface FollowUp {
+  id: string;
+  clientId?: number;
+  clientName?: string;
+  productId?: number;
+  productName?: string;
+  salesperson?: string;
+  lastOrderId?: string;
+  lastOrderDate?: string;
+  lastOrderQuantity?: number;
+  reminderDate?: string;
+  status?: string;
+}
+
+/**
+ * Follow-up depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'follow_ups'
+ */
+export interface DbFollowUp {
+  id: string; // text
+  client_id?: number;
+  client_name?: string;
+  product_id?: number;
+  product_name?: string;
+  salesperson?: string;
+  last_order_id?: string;
+  last_order_date?: string;
+  last_order_quantity?: number;
+  reminder_date?: string;
+  status?: string;
+}
+
+/**
+ * Mapper FollowUp DB vers FollowUp app
+ */
+export function mapDbFollowUpToFollowUp(db: DbFollowUp): FollowUp {
+  return {
+    id: db.id,
+    clientId: db.client_id,
+    clientName: db.client_name,
+    productId: db.product_id,
+    productName: db.product_name,
+    salesperson: db.salesperson,
+    lastOrderId: db.last_order_id,
+    lastOrderDate: db.last_order_date,
+    lastOrderQuantity: db.last_order_quantity,
+    reminderDate: db.reminder_date,
+    status: db.status,
+  };
+}
+
+/**
+ * Mapper FollowUp app → DB (snake_case)
+ */
+export function mapFollowUpToDbFollowUp(
+  fu: Partial<FollowUp>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (fu.id !== undefined) out.id = fu.id;
+  if (fu.clientId !== undefined) out.client_id = fu.clientId;
+  if (fu.clientName !== undefined) out.client_name = fu.clientName;
+  if (fu.productId !== undefined) out.product_id = fu.productId;
+  if (fu.productName !== undefined) out.product_name = fu.productName;
+  if (fu.salesperson !== undefined) out.salesperson = fu.salesperson;
+  if (fu.lastOrderId !== undefined) out.last_order_id = fu.lastOrderId;
+  if (fu.lastOrderDate !== undefined) out.last_order_date = fu.lastOrderDate;
+  if (fu.lastOrderQuantity !== undefined) out.last_order_quantity = fu.lastOrderQuantity;
+  if (fu.reminderDate !== undefined) out.reminder_date = fu.reminderDate;
+  if (fu.status !== undefined) out.status = fu.status;
+
+  return out;
+}
+
 import { PaymentMethod } from './client.types';
 export type { PaymentMethod };
 

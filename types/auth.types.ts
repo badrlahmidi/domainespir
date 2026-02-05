@@ -98,31 +98,47 @@ export interface UpdateUserData extends Partial<Omit<User, 'id'>> {
 
 /**
  * Profil utilisateur depuis Supabase (snake_case)
- * Utilisé pour le mapping DB -> App
+ * Structure exacte de la table Supabase 'profiles'
  */
 export interface DbProfile {
-  id: string;
-  name: string;
-  role: string;
-  email?: string | null;
+  id: string; // uuid
+  name?: string;
+  role?: string;
   assigned_cities?: string[] | null;
   assigned_client_types?: string[] | null;
-  created_at?: string;
-  updated_at?: string;
+  email?: string | null;
 }
 
 /**
  * Mapper un profil DB vers un User app
+ * Basé sur la structure réelle de la table Supabase 'profiles'
  */
 export function mapDbProfileToUser(profile: DbProfile): User {
   return {
     id: profile.id,
-    name: profile.name,
+    name: profile.name || '',
     email: profile.email ?? undefined,
-    role: profile.role as UserRole,
+    role: (profile.role as UserRole) || 'Commercial',
     assignedCities: profile.assigned_cities || [],
     assignedClientTypes: profile.assigned_client_types || [],
-    createdAt: profile.created_at,
-    updatedAt: profile.updated_at,
   };
+}
+
+/**
+ * Mapper User app → DB (snake_case)
+ * Ne garde que les colonnes valides de la table Supabase 'profiles'
+ */
+export function mapUserToDbProfile(
+  user: Partial<User>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (user.id !== undefined) out.id = user.id;
+  if (user.name !== undefined) out.name = user.name;
+  if (user.role !== undefined) out.role = user.role;
+  if (user.assignedCities !== undefined) out.assigned_cities = user.assignedCities;
+  if (user.assignedClientTypes !== undefined) out.assigned_client_types = user.assignedClientTypes;
+  if (user.email !== undefined) out.email = user.email;
+
+  return out;
 }

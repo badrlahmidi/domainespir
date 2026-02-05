@@ -165,74 +165,124 @@ export interface Order {
 
 /**
  * Commande depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'orders'
  */
 export interface DbOrder {
-  id: number;
-  order_number?: string;
-  client_id?: number;
-  client_name?: string;
-  client_code?: string;
-  salesperson?: string;
-  salesperson_id?: string;
+  id: string; // text dans la DB!
   date?: string;
-  delivery_date?: string;
-  validated_at?: string;
-  items?: any;
-  total_ht?: number;
-  total_tva?: number;
-  total_ttc?: number;
-  discount?: number;
-  discount_amount?: number;
+  client_id?: number;
+  subtotal?: number;
+  tax_total?: number;
+  total?: number;
+  salesperson?: string;
   status?: string;
-  payment_status?: string;
-  payment_method?: string;
-  paid_amount?: number;
-  remaining_amount?: number;
-  delivery_address?: string;
   delivery_note_id?: string;
   invoice_id?: string;
-  invoice_number?: string;
-  notes?: string;
-  internal_notes?: string;
-  created_at?: string;
-  updated_at?: string;
-  created_by?: string;
+  credit_note_id?: string;
+  global_discount?: number;
+  order_note?: OrderNoteData;
+}
+
+/**
+ * Item de commande depuis la base de données
+ * Structure exacte de la table Supabase 'order_items'
+ */
+export interface DbOrderItem {
+  id: number;
+  order_id: string;
+  product_id: number;
+  quantity: number;
+  discount?: number;
+  price_at_order?: number;
+  tax_rate_at_order?: number;
+  tax_name_at_order?: string;
 }
 
 /**
  * Mapper une commande DB vers une Order app
+ * Basé sur la structure réelle de la table Supabase 'orders'
  */
-export function mapDbOrderToOrder(db: DbOrder): Order {
+export function mapDbOrderToOrder(db: DbOrder, items: CartItem[] = []): Order {
   return {
     id: db.id,
-    orderNumber: db.order_number,
     clientId: db.client_id || 0,
-    clientName: db.client_name || '',
-    clientCode: db.client_code,
     salesperson: db.salesperson || '',
-    salespersonId: db.salesperson_id,
-    date: db.date || new Date().toISOString(),
-    deliveryDate: db.delivery_date,
-    validatedAt: db.validated_at,
-    items: db.items || [],
-    totalHT: db.total_ht || 0,
-    totalTVA: db.total_tva,
-    totalTTC: db.total_ttc || 0,
-    discount: db.discount,
-    discountAmount: db.discount_amount,
-    status: (db.status as OrderStatus) || 'Brouillon',
-    paymentStatus: (db.payment_status as PaymentStatus) || 'Non payé',
-    paymentMethod: db.payment_method,
-    paidAmount: db.paid_amount,
-    remainingAmount: db.remaining_amount,
-    deliveryAddress: db.delivery_address,
+    date: db.date || new Date().toISOString().split('T')[0],
+    items: items,
+    subtotal: db.subtotal || 0,
+    taxTotal: db.tax_total || 0,
+    total: db.total || 0,
+    totalHT: db.subtotal || 0,
+    totalTVA: db.tax_total || 0,
+    totalTTC: db.total || 0,
+    globalDiscount: db.global_discount || 0,
+    status: (db.status as OrderStatus) || 'En attente',
     deliveryNoteId: db.delivery_note_id,
     invoiceId: db.invoice_id,
-    invoiceNumber: db.invoice_number,
-    notes: db.notes,
-    internalNotes: db.internal_notes,
-    createdAt: db.created_at,
-    updatedAt: db.updated_at,
-    createdBy: db.created_by,
+    creditNoteId: db.credit_note_id,
+    orderNote: db.order_note,
+  };
+}
+
+/**
+ * Mapper Order app → DB (snake_case)
+ * Ne garde que les colonnes valides de la table Supabase 'orders'
+ */
+export function mapOrderToDbOrder(
+  order: Partial<Order>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (order.id !== undefined) out.id = order.id;
+  if (order.date !== undefined) out.date = order.date;
+  if (order.clientId !== undefined) out.client_id = order.clientId;
+  if (order.subtotal !== undefined) out.subtotal = order.subtotal;
+  if (order.taxTotal !== undefined) out.tax_total = order.taxTotal;
+  if (order.total !== undefined) out.total = order.total;
+  if (order.salesperson !== undefined) out.salesperson = order.salesperson;
+  if (order.status !== undefined) out.status = order.status;
+  if (order.deliveryNoteId !== undefined) out.delivery_note_id = order.deliveryNoteId;
+  if (order.invoiceId !== undefined) out.invoice_id = order.invoiceId;
+  if (order.creditNoteId !== undefined) out.credit_note_id = order.creditNoteId;
+  if (order.globalDiscount !== undefined) out.global_discount = order.globalDiscount;
+  if (order.orderNote !== undefined) out.order_note = order.orderNote;
+
+  return out;
+}
+
+/**
+ * Mapper DbOrderItem vers CartItem app
+ */
+export function mapDbOrderItemToCartItem(
+  item: DbOrderItem,
+  productName: string = ''
+): CartItem {
+  return {
+    id: item.product_id,
+    name: productName,
+    price: item.price_at_order || 0,
+    stock: 0,
+    quantity: item.quantity,
+    discount: item.discount || 0,
+    taxRate: item.tax_rate_at_order,
+    taxName: item.tax_name_at_order,
+  };
+}
+
+/**
+ * Mapper CartItem vers DbOrderItem
+ */
+export function mapCartItemToDbOrderItem(
+  item: CartItem,
+  orderId: string
+): Record<string, unknown> {
+  return {
+    order_id: orderId,
+    product_id: item.id,
+    quantity: item.quantity,
+    discount: item.discount || 0,
+    price_at_order: item.price || 0,
+    tax_rate_at_order: item.taxRate || 0,
+    tax_name_at_order: item.taxName || '',
   };
 }

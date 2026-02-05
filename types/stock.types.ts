@@ -90,45 +90,55 @@ export interface StockAlert {
 }
 
 /**
- * Mouvement de stock depuis la base de données (snake_case)
+ * Ajustement de stock depuis la base de données (snake_case)
+ * Structure exacte de la table Supabase 'stock_adjustments'
  */
-export interface DbStockMovement {
+export interface DbStockAdjustment {
   id: number;
-  product_id?: number;
+  product_id: number;
   product_name?: string;
-  product_reference?: string;
+  quantity: number;
   type?: string;
-  quantity?: number;
-  previous_stock?: number;
-  new_stock?: number;
-  date?: string;
   reason?: string;
-  reference?: string;
-  performed_by?: string;
-  performed_by_id?: string;
-  created_at?: string;
+  date?: string;
+  user_name?: string;
 }
 
 /**
- * Mapper un mouvement de stock DB vers StockMovement app
+ * Mapper un ajustement de stock DB vers StockAdjustment app
+ * Basé sur la structure réelle de la table Supabase 'stock_adjustments'
  */
-export function mapDbStockMovementToStockMovement(
-  db: DbStockMovement
-): StockMovement {
+export function mapDbStockAdjustmentToStockAdjustment(
+  db: DbStockAdjustment
+): StockAdjustment {
   return {
     id: db.id,
-    productId: db.product_id || 0,
+    productId: db.product_id,
     productName: db.product_name || '',
-    productReference: db.product_reference,
+    quantity: db.quantity,
     type: (db.type as StockMovementType) || 'Ajustement',
-    quantity: db.quantity || 0,
-    previousStock: db.previous_stock,
-    newStock: db.new_stock,
-    date: db.date || new Date().toISOString(),
     reason: db.reason,
-    reference: db.reference,
-    performedBy: db.performed_by || '',
-    performedById: db.performed_by_id,
-    createdAt: db.created_at,
+    date: db.date || new Date().toISOString(),
+    performedBy: db.user_name || '',
   };
+}
+
+/**
+ * Mapper StockAdjustment app → DB (snake_case)
+ * Ne garde que les colonnes valides de la table Supabase 'stock_adjustments'
+ */
+export function mapStockAdjustmentToDbStockAdjustment(
+  adj: Partial<StockAdjustment>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (adj.productId !== undefined) out.product_id = adj.productId;
+  if (adj.productName !== undefined) out.product_name = adj.productName;
+  if (adj.quantity !== undefined) out.quantity = adj.quantity;
+  if (adj.type !== undefined) out.type = adj.type;
+  if (adj.reason !== undefined) out.reason = adj.reason;
+  if (adj.date !== undefined) out.date = adj.date;
+  if (adj.performedBy !== undefined) out.user_name = adj.performedBy;
+
+  return out;
 }

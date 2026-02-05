@@ -312,66 +312,224 @@ export interface PaymentSchedule {
 }
 
 /**
- * Permission
+ * Permission - Système CRUD granulaire pour tous les modules
+ * 
+ * Convention de nommage:
+ * - module.view      = Consulter/Lire
+ * - module.create    = Créer/Ajouter
+ * - module.edit      = Modifier/Éditer
+ * - module.delete    = Supprimer
+ * - module.export    = Exporter (PDF, Excel)
+ * - module.manage    = Accès administrateur complet (inclut tout)
  */
 export type Permission =
+  // Dashboard
   | 'dashboard.view'
+  
+  // Clients - CRUD complet
   | 'clients.view'
-  | 'clients.manage'
+  | 'clients.create'
+  | 'clients.edit'
+  | 'clients.delete'
+  | 'clients.export'
+  | 'clients.manage' // Rétrocompatibilité - accès total
+  
+  // Articles/Produits - CRUD complet
   | 'products.view'
-  | 'products.manage'
+  | 'products.create'
+  | 'products.edit'
+  | 'products.delete'
+  | 'products.export'
+  | 'products.manage' // Rétrocompatibilité - accès total
+  
+  // Stock
   | 'stock.view'
-  | 'stock.manage'
+  | 'stock.adjust'
+  | 'stock.export'
+  | 'stock.manage' // Rétrocompatibilité - accès total
+  
+  // Point de Vente
   | 'pos.access'
+  
+  // Commandes - CRUD complet
   | 'orders.view.own'
   | 'orders.view.all'
-  | 'orders.manage'
+  | 'orders.create'
+  | 'orders.edit'
+  | 'orders.delete'
+  | 'orders.cancel'
+  | 'orders.export'
+  | 'orders.manage' // Rétrocompatibilité - accès total
+  
+  // Bons de Livraison - CRUD complet
   | 'deliverynotes.view'
-  | 'deliverynotes.manage'
+  | 'deliverynotes.create'
+  | 'deliverynotes.edit'
+  | 'deliverynotes.delete'
+  | 'deliverynotes.export'
+  | 'deliverynotes.manage' // Rétrocompatibilité - accès total
+  
+  // Factures - CRUD complet
   | 'invoices.view'
-  | 'invoices.manage'
+  | 'invoices.create'
+  | 'invoices.edit'
+  | 'invoices.delete'
+  | 'invoices.export'
+  | 'invoices.manage' // Rétrocompatibilité - accès total
+  
+  // Avoirs - CRUD complet
   | 'creditnotes.view'
-  | 'creditnotes.manage'
+  | 'creditnotes.create'
+  | 'creditnotes.edit'
+  | 'creditnotes.delete'
+  | 'creditnotes.export'
+  | 'creditnotes.manage' // Rétrocompatibilité - accès total
+  
+  // Visites DPD - CRUD complet (déjà existant)
   | 'visits.view'
   | 'visits.create'
   | 'visits.edit'
   | 'visits.delete'
+  | 'visits.export'
   | 'visits.manage'
+  
+  // Rapports
   | 'reports.view'
+  | 'reports.export'
+  
+  // Relances/Follow-ups
+  | 'followups.view'
+  | 'followups.create'
+  | 'followups.edit'
+  | 'followups.delete'
+  | 'followups.manage'
+  
+  // Paramètres - Granulaire par section
   | 'settings.view.company'
+  | 'settings.edit.company'
   | 'settings.view.users'
+  | 'settings.manage.users'
   | 'settings.view.documents'
-  | 'settings.view.permissions';
+  | 'settings.edit.documents'
+  | 'settings.view.permissions'
+  | 'settings.edit.permissions'
+  | 'settings.view.taxes'
+  | 'settings.edit.taxes'
+  | 'settings.view.payments'
+  | 'settings.edit.payments';
 
 /**
- * Liste des permissions
+ * Liste complète des permissions organisées par module
  */
 export const ALL_PERMISSIONS: Permission[] = [
+  // Dashboard
   'dashboard.view',
+  
+  // Clients
   'clients.view',
+  'clients.create',
+  'clients.edit',
+  'clients.delete',
+  'clients.export',
   'clients.manage',
+  
+  // Produits
   'products.view',
+  'products.create',
+  'products.edit',
+  'products.delete',
+  'products.export',
   'products.manage',
+  
+  // Stock
   'stock.view',
+  'stock.adjust',
+  'stock.export',
   'stock.manage',
+  
+  // POS
   'pos.access',
+  
+  // Commandes
   'orders.view.own',
   'orders.view.all',
+  'orders.create',
+  'orders.edit',
+  'orders.delete',
+  'orders.cancel',
+  'orders.export',
   'orders.manage',
+  
+  // Bons de livraison
   'deliverynotes.view',
+  'deliverynotes.create',
+  'deliverynotes.edit',
+  'deliverynotes.delete',
+  'deliverynotes.export',
   'deliverynotes.manage',
+  
+  // Factures
   'invoices.view',
+  'invoices.create',
+  'invoices.edit',
+  'invoices.delete',
+  'invoices.export',
   'invoices.manage',
+  
+  // Avoirs
   'creditnotes.view',
+  'creditnotes.create',
+  'creditnotes.edit',
+  'creditnotes.delete',
+  'creditnotes.export',
   'creditnotes.manage',
+  
+  // Visites
   'visits.view',
   'visits.create',
   'visits.edit',
   'visits.delete',
+  'visits.export',
   'visits.manage',
+  
+  // Rapports
   'reports.view',
+  'reports.export',
+  
+  // Relances
+  'followups.view',
+  'followups.create',
+  'followups.edit',
+  'followups.delete',
+  'followups.manage',
+  
+  // Paramètres
   'settings.view.company',
+  'settings.edit.company',
   'settings.view.users',
+  'settings.manage.users',
   'settings.view.documents',
+  'settings.edit.documents',
   'settings.view.permissions',
+  'settings.edit.permissions',
+  'settings.view.taxes',
+  'settings.edit.taxes',
+  'settings.view.payments',
+  'settings.edit.payments',
 ];
+
+/**
+ * Helper pour vérifier si une permission "manage" couvre une permission spécifique
+ * Exemple: 'clients.manage' couvre 'clients.create', 'clients.edit', 'clients.delete'
+ */
+export const PERMISSION_HIERARCHY: Record<string, Permission[]> = {
+  'clients.manage': ['clients.view', 'clients.create', 'clients.edit', 'clients.delete', 'clients.export'],
+  'products.manage': ['products.view', 'products.create', 'products.edit', 'products.delete', 'products.export'],
+  'stock.manage': ['stock.view', 'stock.adjust', 'stock.export'],
+  'orders.manage': ['orders.view.own', 'orders.view.all', 'orders.create', 'orders.edit', 'orders.delete', 'orders.cancel', 'orders.export'],
+  'deliverynotes.manage': ['deliverynotes.view', 'deliverynotes.create', 'deliverynotes.edit', 'deliverynotes.delete', 'deliverynotes.export'],
+  'invoices.manage': ['invoices.view', 'invoices.create', 'invoices.edit', 'invoices.delete', 'invoices.export'],
+  'creditnotes.manage': ['creditnotes.view', 'creditnotes.create', 'creditnotes.edit', 'creditnotes.delete', 'creditnotes.export'],
+  'visits.manage': ['visits.view', 'visits.create', 'visits.edit', 'visits.delete', 'visits.export'],
+  'followups.manage': ['followups.view', 'followups.create', 'followups.edit', 'followups.delete'],
+};

@@ -17,13 +17,23 @@ import {
   TruckIcon,
   ArrowUturnLeftIcon,
 } from '../../components/icons/Icons';
-import { usePermissions } from '../../context/PermissionsContext';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const OrderList: React.FC = () => {
   const { orders, deleteOrder, devalidateOrder } = useOrders();
   const { currentUser } = useAuth();
   const { clients } = useClients();
-  const { hasPermission } = usePermissions();
+  const { can } = usePermissions();
+  
+  // Permissions CRUD granulaires
+  const canViewAllOrders = can('orders.view.all');
+  const canViewOwnOrders = can('orders.view.own');
+  const canCreateOrder = can('orders.create');
+  const canEditOrder = can('orders.edit');
+  const canDeleteOrder = can('orders.delete');
+  const canCancelOrder = can('orders.cancel');
+  const canCreateDeliveryNote = can('deliverynotes.create');
+  const canCreateInvoice = can('invoices.create');
   const { addDeliveryNoteFromOrder } = useDeliveryNotes();
   const { addInvoiceFromOrders } = useInvoices();
   const { showNotification } = useNotification();
@@ -53,8 +63,8 @@ const OrderList: React.FC = () => {
     if (!currentUser) return [];
     return orders
       .filter(order => {
-        if (hasPermission(currentUser.role, 'orders.view.all')) return true;
-        if (hasPermission(currentUser.role, 'orders.view.own'))
+        if (canViewAllOrders) return true;
+        if (canViewOwnOrders)
           return order.salesperson === currentUser.name;
         return false;
       })
@@ -80,7 +90,8 @@ const OrderList: React.FC = () => {
     statusFilter,
     clientFilter,
     salespersonFilter,
-    hasPermission,
+    canViewAllOrders,
+    canViewOwnOrders,
   ]);
 
   const selectedOrdersDetails = useMemo(
@@ -233,7 +244,7 @@ const OrderList: React.FC = () => {
                 <option value="Facturé">Facturé</option>
                 <option value="Annulée">Annulée</option>
               </select>
-              {hasPermission(currentUser.role, 'orders.view.all') && (
+              {canViewAllOrders && (
                 <select
                   value={salespersonFilter}
                   onChange={e => setSalespersonFilter(e.target.value)}
@@ -250,7 +261,7 @@ const OrderList: React.FC = () => {
             </div>
 
             {selectedOrders.length > 0 &&
-              hasPermission(currentUser.role, 'orders.manage') && (
+              (canEditOrder || canDeleteOrder) && (
                 <div className="p-4 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between gap-4">
                   <div className="font-semibold text-gray-700 dark:text-gray-200">
                     {selectedOrders.length} commande(s) sélectionnée(s)
@@ -296,7 +307,7 @@ const OrderList: React.FC = () => {
                           selectedOrders.length === filteredOrders.length
                         }
                         disabled={
-                          !hasPermission(currentUser.role, 'orders.manage')
+                          !(canEditOrder || canDeleteOrder)
                         }
                       />
                     </th>
@@ -336,7 +347,7 @@ const OrderList: React.FC = () => {
                           checked={selectedOrders.includes(String(order.id))}
                           onChange={e => handleSelectOne(e, String(order.id))}
                           disabled={
-                            !hasPermission(currentUser.role, 'orders.manage')
+                            !(canEditOrder || canDeleteOrder)
                           }
                         />
                       </td>
@@ -360,7 +371,7 @@ const OrderList: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex justify-end items-center gap-2 flex-wrap">
-                          {hasPermission(currentUser.role, 'orders.manage') &&
+                          {canEditOrder &&
                             order.status === 'En attente' && (
                               <button
                                 onClick={() =>
@@ -374,10 +385,7 @@ const OrderList: React.FC = () => {
                                 <CheckIcon className="h-4 w-4" /> Valider
                               </button>
                             )}
-                          {hasPermission(
-                            currentUser.role,
-                            'deliverynotes.manage'
-                          ) &&
+                          {canCreateDeliveryNote &&
                             order.status === 'Validée' && (
                               <button
                                 onClick={() => handleGenerateBL(order)}
@@ -387,7 +395,7 @@ const OrderList: React.FC = () => {
                                 <TruckIcon className="h-4 w-4" /> Livrer
                               </button>
                             )}
-                          {hasPermission(currentUser.role, 'invoices.manage') &&
+                          {canCreateInvoice &&
                             order.status === 'Livré' && (
                               <button
                                 onClick={() => handleGenerateInvoice(order)}
@@ -398,7 +406,7 @@ const OrderList: React.FC = () => {
                                 Facturer
                               </button>
                             )}
-                          {hasPermission(currentUser.role, 'orders.manage') &&
+                          {canEditOrder &&
                             order.status === 'Validée' && (
                               <button
                                 onClick={() => setOrderToDevalidate(order)}
@@ -429,7 +437,7 @@ const OrderList: React.FC = () => {
                                 <PencilSquareIcon className="h-5 w-5" />
                               </button>
                             )}
-                          {hasPermission(currentUser.role, 'orders.manage') && (
+                          {canDeleteOrder && (
                             <button
                               onClick={() => handleDeleteClick(order)}
                               className="p-1.5 text-gray-500 hover:text-red-600"

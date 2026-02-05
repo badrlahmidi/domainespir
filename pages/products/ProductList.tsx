@@ -4,6 +4,7 @@ import type { Product } from '@/types';
 import { useProducts } from '../../context/ProductContext';
 import { useOrders } from '../../context/OrderContext';
 import { useNotification } from '../../context/NotificationContext';
+import { usePermissions } from '../../hooks/usePermissions';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import {
   PencilSquareIcon,
@@ -18,9 +19,16 @@ const ProductList: React.FC = () => {
   const { products, deleteProduct } = useProducts();
   const { orders } = useOrders();
   const { showNotification } = useNotification();
+  const { can } = usePermissions();
   const navigate = useNavigate();
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+
+  // Permissions CRUD granulaires
+  const canCreateProduct = can('products.create');
+  const canEditProduct = can('products.edit');
+  const canDeleteProduct = can('products.delete');
+  const canExportProducts = can('products.export');
 
   const handleDeleteClick = (product: Product) => {
     const isProductInUse = orders.some(order =>
@@ -124,12 +132,14 @@ const ProductList: React.FC = () => {
               <DocumentArrowDownIcon className="h-5 w-5" />{' '}
               {isExporting ? 'Export...' : 'PDF'}
             </button>
-            <button
-              onClick={() => navigate('/articles/ajouter')}
-              className="bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700"
-            >
-              Ajouter un Produit
-            </button>
+            {canCreateProduct && (
+              <button
+                onClick={() => navigate('/articles/ajouter')}
+                className="bg-lime-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-lime-700"
+              >
+                Ajouter un Produit
+              </button>
+            )}
           </div>
         </div>
 
@@ -196,22 +206,26 @@ const ProductList: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end items-center gap-3">
-                        <button
-                          onClick={() =>
-                            navigate(`/articles/modifier/${product.id}`)
-                          }
-                          className="font-medium text-blue-600 dark:text-blue-500 hover:underline"
-                          title="Modifier"
-                        >
-                          <PencilSquareIcon className="h-5 w-5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(product)}
-                          className="font-medium text-red-600 dark:text-red-500 hover:underline"
-                          title="Supprimer"
-                        >
-                          <TrashIcon className="h-5 w-5" />
-                        </button>
+                        {canEditProduct && (
+                          <button
+                            onClick={() =>
+                              navigate(`/articles/modifier/${product.id}`)
+                            }
+                            className="font-medium text-blue-600 dark:text-blue-500 hover:underline"
+                            title="Modifier"
+                          >
+                            <PencilSquareIcon className="h-5 w-5" />
+                          </button>
+                        )}
+                        {canDeleteProduct && (
+                          <button
+                            onClick={() => handleDeleteClick(product)}
+                            className="font-medium text-red-600 dark:text-red-500 hover:underline"
+                            title="Supprimer"
+                          >
+                            <TrashIcon className="h-5 w-5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

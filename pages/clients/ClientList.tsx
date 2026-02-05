@@ -38,9 +38,12 @@ const ClientList: React.FC = () => {
     'Nouveau' | 'Actif' | 'Dormant' | 'Sans stock' | 'all'
   >('all');
 
-  // ✅ Vérifications de permissions
-  const canView = can('clients.view');
-  const canManage = can('clients.manage');
+  // ✅ Vérifications de permissions CRUD granulaires
+  const canViewClients = can('clients.view');
+  const canCreateClient = can('clients.create');
+  const canEditClient = can('clients.edit');
+  const canDeleteClient = can('clients.delete');
+  const canExportClients = can('clients.export');
 
   useEffect(() => {
     loadPage();
@@ -62,7 +65,7 @@ const ClientList: React.FC = () => {
   };
 
   const handleDeleteClick = (client: Client) => {
-    if (!canManage) {
+    if (!canDeleteClient) {
       showNotification(
         "Vous n'avez pas la permission de supprimer des clients.",
         'error'
@@ -179,7 +182,7 @@ const ClientList: React.FC = () => {
               <DocumentTextIcon className="h-5 w-5" />
               PDF
             </button>
-            {canManage && (
+            {canCreateClient && (
               <Link
                 to="/clients/ajouter"
                 className="bg-lime-600 text-white px-4 py-2 rounded-lg hover:bg-lime-700 transition"
@@ -345,7 +348,7 @@ const ClientList: React.FC = () => {
                           >
                             <EyeIcon className="h-5 w-5" />
                           </Link>
-                          {canManage && (
+                          {canEditClient && (
                             <Link
                               to={`/clients/modifier/${client.id}`}
                               className="p-1 text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900 rounded transition"
@@ -354,7 +357,7 @@ const ClientList: React.FC = () => {
                               <PencilIcon className="h-5 w-5" />
                             </Link>
                           )}
-                          {canManage && (
+                          {canDeleteClient && (
                             <button
                               onClick={() => handleDeleteClick(client)}
                               className="p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded transition"

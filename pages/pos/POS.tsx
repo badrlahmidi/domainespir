@@ -85,12 +85,22 @@ const POS: React.FC = () => {
         ? normalizedCities.includes(clientCity) || normalizedCities.length === 0
         : true;
 
-      // Vérifier le type (comparaison simple et insensible à la casse)
+      // Vérifier le type (avec compatibilité pour les anciens types avec numéros)
+      // Ex: "Pharmacie 1" assigné doit matcher "Pharmacie" du client
       const clientType = (client.pvType || client.type || '').toLowerCase().trim();
       const inAssignedType = hasTypeAssignment 
         ? assignedTypes.some(assignedType => {
             const normalizedAssigned = (assignedType || '').toLowerCase().trim();
-            return normalizedAssigned === clientType;
+            // Match exact
+            if (normalizedAssigned === clientType) return true;
+            // Match pour les types avec numéros (ex: "pharmacie 1" → "pharmacie")
+            // Si le type assigné commence par le type client
+            if (normalizedAssigned.startsWith(clientType + ' ')) return true;
+            if (normalizedAssigned.startsWith(clientType)) return true;
+            // Si le type client commence par le type assigné (sans le numéro)
+            const assignedBase = normalizedAssigned.replace(/\s*\d+$/, '').trim();
+            if (clientType === assignedBase) return true;
+            return false;
           })
         : true;
 

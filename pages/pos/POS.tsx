@@ -36,37 +36,81 @@ const POS: React.FC = () => {
   const { currentUser } = useAuth();
   const { showNotification } = useNotification();
 
-  // ✨ Filtrage complexe restauré pour les commerciaux
+  // ✨ Filtrage pour les commerciaux - CORRIGÉ avec débogage complet
   const clientsForCommercial = useMemo(() => {
     if (!currentUser) return [];
+    
+    // DEBUG COMPLET: Afficher tout l'objet currentUser
+    console.log('[POS DEBUG] ========================================');
+    console.log('[POS DEBUG] currentUser complet:', JSON.stringify(currentUser, null, 2));
+    console.log('[POS DEBUG] ========================================');
+    
+    // Les non-commerciaux voient tous les clients
     if (currentUser.role !== 'Commercial') {
+      console.log('[POS DEBUG] Utilisateur non-commercial, affichage de tous les clients');
       return clients;
     }
 
-    const assignedCities =
-      currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
+    const assignedCities = currentUser.assignedCities || [];
     const assignedTypes = currentUser.assignedClientTypes || [];
+
+    // DEBUG: Afficher les assignations du commercial
+    console.log('[POS DEBUG] Commercial:', currentUser.name);
+    console.log('[POS DEBUG] Villes assignées (count=' + assignedCities.length + '):', assignedCities);
+    console.log('[POS DEBUG] Types assignés (count=' + assignedTypes.length + '):', assignedTypes);
+    console.log('[POS DEBUG] Total clients disponibles:', clients.length);
 
     const hasCityAssignment = assignedCities.length > 0;
     const hasTypeAssignment = assignedTypes.length > 0;
 
-    if (!hasCityAssignment && !hasTypeAssignment) return [];
+    // Si aucune assignation, pas de clients visibles
+    if (!hasCityAssignment && !hasTypeAssignment) {
+      console.warn('[POS] Commercial sans assignation de villes/types - Aucun client visible');
+      return [];
+    }
 
-    return clients.filter(client => {
-      // Correction: utilisation de pvType au lieu de type
-      const inAssignedCity = hasCityAssignment
-        ? assignedCities.includes((client.city || '').toLowerCase().trim())
-        : false;
-      const inAssignedType = hasTypeAssignment
-        ? assignedTypes.includes(client.pvType)
-        : false;
+    // Normaliser les villes assignées pour comparaison (lowercase + trim)
+    const normalizedCities = assignedCities.map(c => (c || '').toLowerCase().trim()).filter(Boolean);
+    
+    // DEBUG: Afficher les villes uniques des clients
+    const uniqueClientCities = [...new Set(clients.map(c => c.city).filter(Boolean))];
+    const uniqueClientTypes = [...new Set(clients.map(c => c.pvType || c.type).filter(Boolean))];
+    console.log('[POS DEBUG] Villes uniques des clients:', uniqueClientCities);
+    console.log('[POS DEBUG] Types uniques des clients:', uniqueClientTypes);
 
-      if (hasCityAssignment && hasTypeAssignment)
+    const filtered = clients.filter(client => {
+      // Vérifier la ville (comparaison insensible à la casse)
+      const clientCity = (client.city || '').toLowerCase().trim();
+      const inAssignedCity = hasCityAssignment 
+        ? normalizedCities.includes(clientCity) || normalizedCities.length === 0
+        : true;
+
+      // Vérifier le type (avec gestion des valeurs nulles/undefined)
+      const clientType = client.pvType || client.type || '';
+      const inAssignedType = hasTypeAssignment 
+        ? assignedTypes.some(t => 
+            t === clientType || 
+            (t && clientType && t.toLowerCase().trim() === clientType.toLowerCase().trim())
+          )
+        : true;
+
+      // Logique: si les deux filtres sont actifs, le client doit correspondre aux DEUX
+      if (hasCityAssignment && hasTypeAssignment) {
         return inAssignedCity && inAssignedType;
-      if (hasCityAssignment) return inAssignedCity;
-      if (hasTypeAssignment) return inAssignedType;
-      return false;
+      }
+      if (hasCityAssignment) {
+        return inAssignedCity;
+      }
+      if (hasTypeAssignment) {
+        return inAssignedType;
+      }
+      
+      return true;
     });
+
+    console.log('[POS DEBUG] Clients après filtrage:', filtered.length);
+    
+    return filtered;
   }, [clients, currentUser]);
 
   useEffect(() => {

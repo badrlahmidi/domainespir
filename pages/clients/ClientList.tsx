@@ -148,7 +148,7 @@ const ClientList: React.FC = () => {
 
   const totalPages = Math.ceil(total / pageSize);
 
-  if (!canView) {
+  if (!canViewClients) {
     return (
       <div className="p-8">
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">

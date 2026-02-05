@@ -9,11 +9,14 @@ interface CreateCreditNoteModalProps {
   onClose: () => void;
 }
 
-const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, onClose }) => {
+const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
   const { clients } = useClients();
   const { orders } = useOrders();
   const navigate = useNavigate();
-  
+
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedOrderId, setSelectedOrderId] = useState<string>('');
@@ -21,7 +24,7 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
   // Filtrer les clients par recherche
   const filteredClients = useMemo(() => {
     if (!searchTerm) return clients;
-    return clients.filter(client => 
+    return clients.filter(client =>
       client.pvName.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [clients, searchTerm]);
@@ -29,12 +32,15 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
   // Commandes du client sélectionné
   const clientOrders = useMemo(() => {
     if (!selectedClientId) return [];
-    const client = clients.find(c => c.id === selectedClientId);
+    const client = clients.find(c => String(c.id) === selectedClientId);
     if (!client) return [];
-    
-    return orders.filter(order => 
-      order.client.pvName === client.pvName && 
-      (order.status === 'Validée' || order.status === 'Livré' || order.status === 'Facturé')
+
+    return orders.filter(
+      order =>
+        order.client.pvName === client.pvName &&
+        (order.status === 'Validée' ||
+          order.status === 'Livré' ||
+          order.status === 'Facturé')
     );
   }, [selectedClientId, orders, clients]);
 
@@ -45,8 +51,8 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
     }
   };
 
-  const handleClientSelect = (clientId: string) => {
-    setSelectedClientId(clientId);
+  const handleClientSelect = (clientId: string | number) => {
+    setSelectedClientId(String(clientId));
     setSelectedOrderId(''); // Réinitialiser la commande sélectionnée
   };
 
@@ -57,7 +63,9 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Créer un Avoir</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Créer un Avoir
+          </h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
@@ -77,7 +85,7 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
               type="text"
               placeholder="Rechercher un client..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={e => setSearchTerm(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3 focus:ring-2 focus:ring-lime-500 focus:border-transparent"
             />
             <div className="max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
@@ -86,11 +94,17 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
                   key={client.id}
                   onClick={() => handleClientSelect(client.id)}
                   className={`w-full text-left p-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
-                    selectedClientId === client.id ? 'bg-lime-50 dark:bg-lime-900 border-l-4 border-lime-500' : ''
+                    selectedClientId === String(client.id)
+                      ? 'bg-lime-50 dark:bg-lime-900 border-l-4 border-lime-500'
+                      : ''
                   }`}
                 >
-                  <div className="font-medium text-gray-900 dark:text-white">{client.pvName}</div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">{client.city}</div>
+                  <div className="font-medium text-gray-900 dark:text-white">
+                    {client.pvName}
+                  </div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    {client.city}
+                  </div>
                 </button>
               ))}
               {filteredClients.length === 0 && (
@@ -111,23 +125,35 @@ const CreateCreditNoteModal: React.FC<CreateCreditNoteModalProps> = ({ isOpen, o
                 {clientOrders.map(order => (
                   <button
                     key={order.id}
-                    onClick={() => setSelectedOrderId(order.id)}
+                    onClick={() => setSelectedOrderId(String(order.id))}
                     className={`w-full text-left p-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
-                      selectedOrderId === order.id ? 'bg-lime-50 dark:bg-lime-900 border-l-4 border-lime-500' : ''
+                      selectedOrderId === String(order.id)
+                        ? 'bg-lime-50 dark:bg-lime-900 border-l-4 border-lime-500'
+                        : ''
                     }`}
                   >
                     <div className="flex justify-between items-center">
                       <div>
-                        <div className="font-medium text-gray-900 dark:text-white">{order.id}</div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">{order.date}</div>
+                        <div className="font-medium text-gray-900 dark:text-white">
+                          {order.id}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          {order.date}
+                        </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-semibold text-gray-900 dark:text-white">{order.total.toFixed(2)} MAD</div>
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          order.status === 'Validée' ? 'bg-cyan-100 text-cyan-800' :
-                          order.status === 'Livré' ? 'bg-blue-100 text-blue-800' :
-                          'bg-lime-100 text-lime-800'
-                        }`}>
+                        <div className="font-semibold text-gray-900 dark:text-white">
+                          {order.total.toFixed(2)} MAD
+                        </div>
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full ${
+                            order.status === 'Validée'
+                              ? 'bg-cyan-100 text-cyan-800'
+                              : order.status === 'Livré'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-lime-100 text-lime-800'
+                          }`}
+                        >
                           {order.status}
                         </span>
                       </div>

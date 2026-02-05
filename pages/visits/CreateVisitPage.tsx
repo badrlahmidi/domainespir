@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { useAuth } from '../../context/AuthContext';
+import { useNotification } from '../../context/NotificationContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 const CreateVisitPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { showNotification } = useNotification();
   const { canAccess } = usePermissions();
   const [loading, setLoading] = useState(false);
   const [delegates, setDelegates] = useState<any[]>([]);
@@ -24,28 +26,30 @@ const CreateVisitPage: React.FC = () => {
     buyer_name: '',
     buyer_speciality: '',
     current_stock: '',
-    notes: ''
+    notes: '',
   });
 
-  // Vérifier l'accès
+  // Charger les délégués si Admin/Gérant (doit être avant le return conditionnel)
+  useEffect(() => {
+    if (currentUser?.role === 'Admin' || currentUser?.role === 'Gérant') {
+      fetchDelegates();
+    }
+  }, [currentUser]);
+
+  // Vérifier l'accès (après tous les hooks)
   if (!canAccess('visits')) {
     return (
       <div className="min-h-screen bg-gray-50 p-8">
         <div className="max-w-3xl mx-auto">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">Vous n'avez pas accès à cette page.</p>
+            <p className="text-red-800">
+              Vous n&apos;avez pas accès à cette page.
+            </p>
           </div>
         </div>
       </div>
     );
   }
-
-  useEffect(() => {
-    // Si Admin/Gérant, charger la liste des délégués
-    if (currentUser?.role === 'Admin' || currentUser?.role === 'Gérant') {
-      fetchDelegates();
-    }
-  }, [currentUser]);
 
   const fetchDelegates = async () => {
     try {
@@ -67,15 +71,22 @@ const CreateVisitPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const { error } = await supabase.from('medical_visits').insert([formData]);
+      const { error } = await supabase
+        .from('medical_visits')
+        .insert([formData]);
 
       if (error) throw error;
 
-      alert('Visite créée avec succès!');
+      showNotification('Visite créée avec succès.', 'success');
       navigate('/visits');
     } catch (error: any) {
       console.error('Erreur lors de la création:', error);
-      alert(`Erreur: ${error.message}`);
+      showNotification(
+        error?.message
+          ? `Erreur: ${error.message}`
+          : 'Erreur lors de la création.',
+        'error'
+      );
     } finally {
       setLoading(false);
     }
@@ -93,11 +104,14 @@ const CreateVisitPage: React.FC = () => {
         </button>
 
         <div className="bg-white rounded-lg shadow p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-6">Nouvelle Visite Médicale</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-6">
+            Nouvelle Visite Médicale
+          </h1>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Champ Délégué - Visible uniquement pour Admin/Gérant */}
-            {(currentUser?.role === 'Admin' || currentUser?.role === 'Gérant') && (
+            {(currentUser?.role === 'Admin' ||
+              currentUser?.role === 'Gérant') && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Délégué *
@@ -105,35 +119,47 @@ const CreateVisitPage: React.FC = () => {
                 <select
                   required
                   value={formData.delegate_id}
-                  onChange={(e) => setFormData({ ...formData, delegate_id: e.target.value })}
+                  onChange={e =>
+                    setFormData({ ...formData, delegate_id: e.target.value })
+                  }
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 >
                   <option value="">Sélectionner un délégué</option>
-                  {delegates.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
+                  {delegates.map(d => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
                   ))}
                 </select>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date de visite *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Date de visite *
+              </label>
               <input
                 type="date"
                 required
                 value={formData.visit_date}
-                onChange={(e) => setFormData({ ...formData, visit_date: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, visit_date: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Nom du PV *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Nom du PV *
+              </label>
               <input
                 type="text"
                 required
                 value={formData.pv_name}
-                onChange={(e) => setFormData({ ...formData, pv_name: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, pv_name: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 placeholder="Pharmacie / Cabinet médical"
               />
@@ -141,11 +167,15 @@ const CreateVisitPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Type *
+                </label>
                 <select
                   required
                   value={formData.pv_type}
-                  onChange={(e) => setFormData({ ...formData, pv_type: e.target.value })}
+                  onChange={e =>
+                    setFormData({ ...formData, pv_type: e.target.value })
+                  }
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 >
                   <option value="Pharmacie">Pharmacie</option>
@@ -156,11 +186,15 @@ const CreateVisitPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Statut *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Statut *
+                </label>
                 <select
                   required
                   value={formData.pv_status}
-                  onChange={(e) => setFormData({ ...formData, pv_status: e.target.value })}
+                  onChange={e =>
+                    setFormData({ ...formData, pv_status: e.target.value })
+                  }
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 >
                   <option value="Nouveau">Nouveau</option>
@@ -172,71 +206,99 @@ const CreateVisitPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Ville</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ville
+              </label>
               <input
                 type="text"
                 value={formData.city}
-                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, city: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Adresse
+              </label>
               <input
                 type="text"
                 value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, address: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Téléphone
+              </label>
               <input
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, phone: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'acheteur</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Nom de l'acheteur
+              </label>
               <input
                 type="text"
                 value={formData.buyer_name}
-                onChange={(e) => setFormData({ ...formData, buyer_name: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, buyer_name: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Spécialité de l'acheteur</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Spécialité de l'acheteur
+              </label>
               <input
                 type="text"
                 value={formData.buyer_speciality}
-                onChange={(e) => setFormData({ ...formData, buyer_speciality: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, buyer_speciality: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Stock actuel</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Stock actuel
+              </label>
               <input
                 type="text"
                 value={formData.current_stock}
-                onChange={(e) => setFormData({ ...formData, current_stock: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, current_stock: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 placeholder="Ex: 50 boîtes"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Notes
+              </label>
               <textarea
                 value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                onChange={e =>
+                  setFormData({ ...formData, notes: e.target.value })
+                }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 rows={4}
               />

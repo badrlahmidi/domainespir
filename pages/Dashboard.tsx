@@ -23,8 +23,8 @@ const Dashboard: React.FC = () => {
         return <CommercialDashboard />;
       case 'Reception':
         return <ReceptionDashboard />;
-              case 'Délégué':
-                return <DelegateDashboard />;
+      case 'Délégué':
+        return <DelegateDashboard />;
       default:
         return <CommercialDashboard />;
     }
@@ -33,8 +33,12 @@ const Dashboard: React.FC = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">Erreur</h1>
-          <p className="text-gray-600 dark:text-gray-300">Une erreur s'est produite lors du chargement du tableau de bord.</p>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">
+            Erreur
+          </h1>
+          <p className="text-gray-600 dark:text-gray-300">
+            Une erreur s'est produite lors du chargement du tableau de bord.
+          </p>
         </div>
       </div>
     );

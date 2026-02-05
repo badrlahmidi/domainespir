@@ -1,5 +1,17 @@
-import React, { createContext, useState, useContext, ReactNode, useCallback, useEffect, useRef } from 'react';
-import { CheckCircleIcon, XCircleIcon, InformationCircleIcon } from '../components/icons/Icons';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
+import {
+  CheckCircleIcon,
+  XCircleIcon,
+  InformationCircleIcon,
+} from '../components/icons/Icons';
 
 type NotificationType = 'success' | 'error' | 'info';
 
@@ -13,9 +25,14 @@ interface NotificationContextType {
   showNotification: (message: string, type: NotificationType) => void;
 }
 
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+const NotificationContext = createContext<NotificationContextType | undefined>(
+  undefined
+);
 
-const NotificationToast: React.FC<{ notification: Notification; onDismiss: (id: number) => void }> = ({ notification, onDismiss }) => {
+const NotificationToast: React.FC<{
+  notification: Notification;
+  onDismiss: (id: number) => void;
+}> = ({ notification, onDismiss }) => {
   const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
@@ -30,8 +47,9 @@ const NotificationToast: React.FC<{ notification: Notification; onDismiss: (id: 
     return () => clearTimeout(timer);
   }, [notification.id, onDismiss]);
 
-  const baseClasses = "flex items-center w-full max-w-xs p-4 space-x-4 text-gray-500 bg-white divide-x divide-gray-200 rounded-lg shadow-lg dark:text-gray-400 dark:divide-gray-700 dark:bg-gray-800 transition-opacity duration-500";
-  const stateClasses = isExiting ? "opacity-0" : "opacity-100";
+  const baseClasses =
+    'flex items-center w-full max-w-xs p-4 space-x-4 text-gray-500 bg-white divide-x divide-gray-200 rounded-lg shadow-lg dark:text-gray-400 dark:divide-gray-700 dark:bg-gray-800 transition-opacity duration-500';
+  const stateClasses = isExiting ? 'opacity-0' : 'opacity-100';
 
   const typeClasses = {
     success: 'text-lime-500',
@@ -47,25 +65,30 @@ const NotificationToast: React.FC<{ notification: Notification; onDismiss: (id: 
   return (
     <div className={`${baseClasses} ${stateClasses}`} role="alert">
       <div className={`p-2 rounded-lg ${typeClasses[notification.type]}`}>
-          <Icon className="w-6 h-6" />
+        <Icon className="w-6 h-6" />
       </div>
       <div className="pl-4 text-sm font-normal">{notification.message}</div>
     </div>
   );
 };
 
-export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const NotificationProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const idCounter = useRef(0);
 
-  const showNotification = useCallback((message: string, type: NotificationType) => {
-    const newNotification = {
-      id: idCounter.current++,
-      message,
-      type,
-    };
-    setNotifications(prev => [...prev, newNotification]);
-  }, []);
+  const showNotification = useCallback(
+    (message: string, type: NotificationType) => {
+      const newNotification = {
+        id: idCounter.current++,
+        message,
+        type,
+      };
+      setNotifications(prev => [...prev, newNotification]);
+    },
+    []
+  );
 
   const dismissNotification = useCallback((id: number) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
@@ -76,7 +99,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       {children}
       <div className="fixed bottom-5 right-5 z-50 space-y-2">
         {notifications.map(n => (
-          <NotificationToast key={n.id} notification={n} onDismiss={dismissNotification} />
+          <NotificationToast
+            key={n.id}
+            notification={n}
+            onDismiss={dismissNotification}
+          />
         ))}
       </div>
     </NotificationContext.Provider>
@@ -86,7 +113,9 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 export const useNotification = (): NotificationContextType => {
   const context = useContext(NotificationContext);
   if (context === undefined) {
-    throw new Error('useNotification must be used within a NotificationProvider');
+    throw new Error(
+      'useNotification must be used within a NotificationProvider'
+    );
   }
   return context;
 };

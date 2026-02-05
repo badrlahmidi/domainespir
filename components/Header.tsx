@@ -32,7 +32,10 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
         {/* Titre (Desktop uniquement) */}
         <div className="hidden lg:block">
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-            Bienvenue, {currentUser?.firstName || 'Utilisateur'}
+            Bienvenue,{' '}
+            {currentUser?.firstName ||
+              currentUser?.name?.split(' ')[0] ||
+              'Utilisateur'}
           </h1>
         </div>
 
@@ -63,9 +66,13 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:block text-right">
               <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {currentUser?.firstName} {currentUser?.lastName}
+                {currentUser?.firstName && currentUser?.lastName
+                  ? `${currentUser.firstName} ${currentUser.lastName}`
+                  : currentUser?.name || 'Utilisateur'}
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{currentUser?.role}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {currentUser?.role}
+              </p>
             </div>
             <UserCircleIcon className="h-8 w-8 sm:h-10 sm:w-10 text-lime-600" />
           </div>

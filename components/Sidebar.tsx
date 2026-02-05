@@ -24,7 +24,7 @@ import {
   XMarkIcon,
   PlusIcon,
   DocumentArrowUpIcon,
-  MapIcon
+  MapIcon,
 } from '@heroicons/react/24/outline';
 
 interface SidebarProps {
@@ -80,24 +80,23 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     <>
       {/* Overlay mobile */}
       {sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`
+      <aside
+        className={`
         fixed lg:static inset-y-0 left-0 z-50
         w-64 lg:w-64 xl:w-72
         transform transition-transform duration-300 ease-in-out
-        ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         h-full flex flex-col bg-white dark:bg-gray-800 shadow-xl overflow-y-auto 
         border-r border-gray-100 dark:border-gray-700
-      `}>
-        
+      `}
+      >
         {/* Bouton Fermer (Mobile uniquement) */}
         <button
           onClick={() => setSidebarOpen(false)}
@@ -108,14 +107,20 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
 
         <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col items-center">
           {settings.companyLogoUrl ? (
-            <img src={settings.companyLogoUrl} alt="Logo" className="h-12 w-auto object-contain mb-2" />
+            <img
+              src={settings.companyLogoUrl}
+              alt="Logo"
+              className="h-12 w-auto object-contain mb-2"
+            />
           ) : (
             <span className="text-2xl font-bold text-lime-600 flex items-center gap-2">
               <span className="p-1 bg-lime-100 rounded-lg">🌿</span>
               Nutrilair
             </span>
           )}
-          <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{settings.companyName || 'Laboratoire NUTRILAIR'}</span>
+          <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
+            {settings.companyName || 'Laboratoire NUTRILAIR'}
+          </span>
         </div>
 
         <nav className="mt-6 px-4 space-y-2 pb-20 flex-1">
@@ -141,23 +146,43 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <UsersIcon className="h-5 w-5" />
                   <span className="font-medium">Clients</span>
                 </div>
-                {isClientsOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isClientsOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isClientsOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/clients/liste" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/clients/liste"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <UsersIcon className="h-4 w-4" />
                     <span>Liste</span>
                   </NavLink>
-                  <NavLink to="/clients/ajouter" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/clients/ajouter"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <PlusIcon className="h-4 w-4" />
                     <span>Ajouter</span>
                   </NavLink>
-                  <NavLink to="/clients/import" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/clients/import"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <DocumentArrowUpIcon className="h-4 w-4" />
                     <span>Importer</span>
                   </NavLink>
-                  <NavLink to="/clients/carte" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/clients/carte"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <MapIcon className="h-4 w-4" />
                     <span>Carte</span>
                   </NavLink>
@@ -181,15 +206,27 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <CubeIcon className="h-5 w-5" />
                   <span className="font-medium">Articles</span>
                 </div>
-                {isArticlesOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isArticlesOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isArticlesOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/articles/liste" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/articles/liste"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <CubeIcon className="h-4 w-4" />
                     <span>Liste</span>
                   </NavLink>
-                  <NavLink to="/articles/ajouter" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/articles/ajouter"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <PlusIcon className="h-4 w-4" />
                     <span>Ajouter</span>
                   </NavLink>
@@ -213,13 +250,29 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <ClipboardDocumentListIcon className="h-5 w-5" />
                   <span className="font-medium">Stock</span>
                 </div>
-                {isStockOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isStockOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isStockOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/stock/liste" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/stock/liste"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <ClipboardDocumentListIcon className="h-4 w-4" />
                     <span>Inventaire</span>
+                  </NavLink>
+                  <NavLink
+                    to="/stock/ajustement"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
+                    <ClipboardDocumentListIcon className="h-4 w-4" />
+                    <span>Ajustement</span>
                   </NavLink>
                 </div>
               )}
@@ -241,15 +294,27 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <ShoppingBagIcon className="h-5 w-5" />
                   <span className="font-medium">Commandes</span>
                 </div>
-                {isCommandesOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isCommandesOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isCommandesOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/commandes/pos" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/commandes/pos"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <ShoppingBagIcon className="h-4 w-4" />
                     <span>Point de Vente</span>
                   </NavLink>
-                  <NavLink to="/commandes/liste" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/commandes/liste"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <ClipboardDocumentListIcon className="h-4 w-4" />
                     <span>Liste</span>
                   </NavLink>
@@ -259,7 +324,11 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           )}
 
           {canAccess('delivery_notes') && (
-            <NavLink to="/bl/liste" className={linkClass} onClick={handleLinkClick}>
+            <NavLink
+              to="/bl/liste"
+              className={linkClass}
+              onClick={handleLinkClick}
+            >
               <TruckIcon className="h-5 w-5" />
               <span className="font-medium">Bons de livraison</span>
             </NavLink>
@@ -267,11 +336,19 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
 
           {canAccess('invoices') && (
             <div className="space-y-1">
-              <NavLink to="/factures/liste" className={linkClass} onClick={handleLinkClick}>
+              <NavLink
+                to="/factures/liste"
+                className={linkClass}
+                onClick={handleLinkClick}
+              >
                 <DocumentTextIcon className="h-5 w-5" />
                 <span className="font-medium">Factures</span>
               </NavLink>
-              <NavLink to="/factures/echeances" className={subLinkClass} onClick={handleLinkClick}>
+              <NavLink
+                to="/factures/echeances"
+                className={subLinkClass}
+                onClick={handleLinkClick}
+              >
                 <BanknotesIcon className="h-4 w-4" />
                 <span className="font-medium">Échéances</span>
               </NavLink>
@@ -293,15 +370,27 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <ArrowPathIcon className="h-5 w-5" />
                   <span className="font-medium">Avoirs</span>
                 </div>
-                {isAvoirsOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isAvoirsOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isAvoirsOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/avoirs/liste" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/avoirs/liste"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <ArrowPathIcon className="h-4 w-4" />
                     <span>Liste des avoirs</span>
                   </NavLink>
-                  <NavLink to="/avoirs/statistiques" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/avoirs/statistiques"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <PresentationChartLineIcon className="h-4 w-4" />
                     <span>Statistiques</span>
                   </NavLink>
@@ -311,7 +400,11 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           )}
 
           {canAccess('visits') && (
-            <NavLink to="/visits" className={linkClass} onClick={handleLinkClick}>
+            <NavLink
+              to="/visits"
+              className={linkClass}
+              onClick={handleLinkClick}
+            >
               <MapPinIcon className="h-5 w-5" />
               <span className="font-medium">Visites DPD</span>
             </NavLink>
@@ -332,19 +425,35 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                   <ChartBarIcon className="h-5 w-5" />
                   <span className="font-medium">Rapports</span>
                 </div>
-                {isReportsOpen ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {isReportsOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
               </button>
               {isReportsOpen && (
                 <div className="mt-1 space-y-1 animate-fadeIn">
-                  <NavLink to="/rapports/vue-ensemble" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/rapports/vue-ensemble"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <PresentationChartLineIcon className="h-4 w-4" />
                     <span>Vue d'ensemble</span>
                   </NavLink>
-                  <NavLink to="/rapports/finances" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/rapports/finances"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <BanknotesIcon className="h-4 w-4" />
                     <span>Finances</span>
                   </NavLink>
-                  <NavLink to="/rapports/ventes" className={subLinkClass} onClick={handleLinkClick}>
+                  <NavLink
+                    to="/rapports/ventes"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
                     <CurrencyDollarIcon className="h-4 w-4" />
                     <span>Ventes</span>
                   </NavLink>
@@ -353,20 +462,24 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
             </div>
           )}
 
-         {canAccess('settings') && (
-            <NavLink to="/parametres" className={linkClass} onClick={handleLinkClick}>
+          {canAccess('settings') && (
+            <NavLink
+              to="/parametres"
+              className={linkClass}
+              onClick={handleLinkClick}
+            >
               <Cog6ToothIcon className="h-5 w-5" />
               <span className="font-medium">Paramètres</span>
             </NavLink>
           )}
         </nav>
-        
+
         <div className="p-4 border-t border-gray-100 dark:border-gray-700 text-center text-xs text-gray-400">
           v2.5.0 - © 2025
         </div>
       </aside>
     </>
   );
-}
+};
 
 export default Sidebar;

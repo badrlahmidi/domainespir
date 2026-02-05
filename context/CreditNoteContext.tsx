@@ -1,5 +1,11 @@
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import type { CreditNote, Order, CartItem } from '../types';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  ReactNode,
+  useEffect,
+} from 'react';
+import type { CreditNote, Order, CartItem } from '@/types';
 import { useOrders } from './OrderContext';
 import { useStock } from './StockContext';
 import { useSettings } from './SettingsContext';
@@ -9,67 +15,129 @@ import { useAuth } from './AuthContext';
 
 interface CreditNoteContextType {
   creditNotes: CreditNote[];
-  addCreditNote: (order: Order, itemsToReturn: CartItem[], reason: string, restock: boolean) => Promise<void>;
+  addCreditNote: (
+    order: Order,
+    itemsToReturn: CartItem[],
+    reason: string,
+    restock: boolean
+  ) => Promise<void>;
   getCreditNoteById: (id: string) => CreditNote | undefined;
   deleteCreditNote: (id: string, orderId: string) => Promise<void>;
-    updateCreditNote: (id: string, updates: Partial<CreditNote>) => Promise<void>;
+  updateCreditNote: (id: string, updates: Partial<CreditNote>) => Promise<void>;
 }
 
-const CreditNoteContext = createContext<CreditNoteContextType | undefined>(undefined);
+const CreditNoteContext = createContext<CreditNoteContextType | undefined>(
+  undefined
+);
 
-const mapDbCreditNoteToApp = (cn: any): CreditNote => ({
-    id: cn.id,
+/** Ligne credit_notes depuis Supabase (avec client) */
+interface CreditNoteClientRow {
+  id?: number;
+  creation_date?: string;
+  updated_at?: string;
+  origin_visit_id?: string;
+  pv_name?: string;
+  pv_type?: string;
+  pv_status?: string;
+  pv_address?: string;
+  pv_quarter?: string;
+  city?: string;
+  phone?: string;
+  manager_name?: string;
+  manager_phone?: string;
+  buyer_name?: string;
+  buyer_function?: string;
+  buyer_availability?: string;
+  buyer_present?: boolean;
+  dealer_name?: string;
+  dealer_phone?: string;
+  dealer_influence?: string;
+  dealer_motivation?: string;
+  dealer_has_contract?: boolean;
+  dealer_schedule?: string[];
+  current_stock?: string;
+  photo_taken?: boolean;
+  activation_type?: string;
+  wholesaler_name?: string;
+  selected_pack?: unknown;
+  notes?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+interface CreditNoteDbRow {
+  id?: string;
+  order_id?: string;
+  date?: string;
+  subtotal?: number;
+  tax_total?: number;
+  total?: number;
+  reason?: string;
+  status?: string;
+  items?: unknown[];
+  client?: CreditNoteClientRow;
+}
+
+const mapDbCreditNoteToApp = (cn: CreditNoteDbRow): CreditNote => {
+  const c = cn.client;
+  if (!c) throw new Error('Credit note sans client');
+  return {
+    id: cn.id!,
     orderId: cn.order_id,
-    date: cn.date,
+    date: cn.date!,
     // MAPPING COMPLET CLIENT DB -> APP
     client: {
-        id: cn.client.id,
-        creationDate: cn.client.creation_date,
-        updatedAt: cn.client.updated_at || undefined,
-        originVisitId: cn.client.origin_visit_id || undefined,
+      id: c.id!,
+      creationDate: c.creation_date,
+      updatedAt: c.updated_at || undefined,
+      originVisitId: c.origin_visit_id || undefined,
 
-        pvName: cn.client.pv_name,
-        pvType: cn.client.pv_type,
-        pvStatus: cn.client.pv_status,
-        pvAddress: cn.client.pv_address || undefined,
-        pvQuarter: cn.client.pv_quarter || undefined,
-        city: cn.client.city || undefined,
-        phone: cn.client.phone || undefined,
+      pvName: c.pv_name ?? '',
+      pvType: c.pv_type,
+      pvStatus: c.pv_status,
+      pvAddress: c.pv_address || undefined,
+      pvQuarter: c.pv_quarter || undefined,
+      city: c.city || undefined,
+      phone: c.phone || undefined,
 
-        managerName: cn.client.manager_name || undefined,
-        managerPhone: cn.client.manager_phone || undefined,
+      managerName: c.manager_name || undefined,
+      managerPhone: c.manager_phone || undefined,
 
-        buyerName: cn.client.buyer_name || undefined,
-        buyerFunction: cn.client.buyer_function || undefined,
-        buyerAvailability: cn.client.buyer_availability || undefined,
-        buyerPresent: cn.client.buyer_present || false,
+      buyerName: c.buyer_name || undefined,
+      buyerFunction: c.buyer_function || undefined,
+      buyerAvailability: c.buyer_availability || undefined,
+      buyerPresent: c.buyer_present || false,
 
-        dealerName: cn.client.dealer_name || undefined,
-        dealerPhone: cn.client.dealer_phone || undefined,
-        dealerInfluence: cn.client.dealer_influence || undefined,
-        dealerMotivation: cn.client.dealer_motivation || undefined,
-        dealerHasContract: cn.client.dealer_has_contract || false,
-        dealerSchedule: cn.client.dealer_schedule || [],
+      dealerName: c.dealer_name || undefined,
+      dealerPhone: c.dealer_phone || undefined,
+      dealerInfluence: c.dealer_influence || undefined,
+      dealerMotivation: c.dealer_motivation || undefined,
+      dealerHasContract: c.dealer_has_contract || false,
+      dealerSchedule: c.dealer_schedule || [],
 
-        currentStock: cn.client.current_stock,
-        photoTaken: cn.client.photo_taken || false,
-        activationType: cn.client.activation_type || undefined,
-        wholesalerName: cn.client.wholesaler_name || undefined,
-        selectedPack: cn.client.selected_pack || undefined,
+      currentStock: c.current_stock,
+      photoTaken: c.photo_taken || false,
+      activationType: c.activation_type || undefined,
+      wholesalerName: c.wholesaler_name || undefined,
+      selectedPack:
+        (c.selected_pack as string | object | undefined) ?? undefined,
 
-        notes: cn.client.notes || undefined,
-        latitude: cn.client.latitude || undefined,
-        longitude: cn.client.longitude || undefined,
+      notes: c.notes || undefined,
+      latitude: c.latitude || undefined,
+      longitude: c.longitude || undefined,
     },
-    items: (cn.items || []) as CartItem[],
-    subtotal: cn.subtotal,
-    taxTotal: cn.tax_total,
-    total: cn.total,
+    items: (cn.items || []) as CreditNote['items'],
+    subtotal: cn.subtotal ?? 0,
+    taxTotal: cn.tax_total ?? 0,
+    total: cn.total ?? 0,
     reason: cn.reason,
-    status: cn.status,
-});
+    status: cn.status as CreditNote['status'],
+  };
+};
 
-export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   const [creditNotes, setCreditNotes] = useState<CreditNote[]>([]);
   const { linkCreditNote, unlinkCreditNote } = useOrders();
   const { addAdjustment } = useStock();
@@ -79,18 +147,21 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
 
   useEffect(() => {
     const fetchCreditNotes = async () => {
-        const { data, error } = await supabase.from('credit_notes').select(`*, client:clients(*)`).order('date', { ascending: false });
-        if(error){
-            console.error("Error fetching credit notes:", error.message);
-            showNotification("Erreur lors du chargement des avoirs.", "error");
-        } else if (data) {
-            setCreditNotes(data.map(mapDbCreditNoteToApp));
-        }
+      const { data, error } = await supabase
+        .from('credit_notes')
+        .select(`*, client:clients(*)`)
+        .order('date', { ascending: false });
+      if (error) {
+        console.error('Error fetching credit notes:', error.message);
+        showNotification('Erreur lors du chargement des avoirs.', 'error');
+      } else if (data) {
+        setCreditNotes(data.map(mapDbCreditNoteToApp));
+      }
     };
     if (currentUser) {
-        fetchCreditNotes();
+      fetchCreditNotes();
     } else {
-        setCreditNotes([]);
+      setCreditNotes([]);
     }
   }, [currentUser, showNotification]);
 
@@ -98,7 +169,12 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
     return creditNotes.find(cn => cn.id === id);
   };
 
-  const addCreditNote = async (order: Order, itemsToReturn: CartItem[], reason: string, restock: boolean) => {
+  const addCreditNote = async (
+    order: Order,
+    itemsToReturn: CartItem[],
+    reason: string,
+    restock: boolean
+  ) => {
     if (restock) {
       for (const item of itemsToReturn) {
         await addAdjustment({
@@ -110,14 +186,18 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
       }
     }
 
-    const { subtotal, taxTotal, total } = itemsToReturn.reduce((acc, item) => {
-        const itemSubtotal = item.price * item.quantity * (1 - item.discount / 100);
+    const { subtotal, taxTotal, total } = itemsToReturn.reduce(
+      (acc, item) => {
+        const itemSubtotal =
+          item.price * item.quantity * (1 - item.discount / 100);
         const itemTax = itemSubtotal * (item.taxRate / 100);
         acc.subtotal += itemSubtotal;
         acc.taxTotal += itemTax;
         acc.total += itemSubtotal + itemTax;
         return acc;
-    }, { subtotal: 0, taxTotal: 0, total: 0 });
+      },
+      { subtotal: 0, taxTotal: 0, total: 0 }
+    );
 
     const newCreditNoteId = `${settings.creditNote.prefix}${String(settings.creditNote.counter).padStart(4, '0')}`;
     const newCreditNoteData = {
@@ -129,69 +209,90 @@ export const CreditNoteProvider: React.FC<{ children: ReactNode }> = ({ children
       tax_total: taxTotal,
       total,
       reason,
-      items: itemsToReturn as any,
+      items: itemsToReturn as unknown,
       status: 'Ouvert' as const,
     };
 
-    const { data, error } = await supabase.from('credit_notes').insert(newCreditNoteData).select(`*, client:clients(*)`).single();
+    const { data, error } = await supabase
+      .from('credit_notes')
+      .insert(newCreditNoteData)
+      .select(`*, client:clients(*)`)
+      .single();
 
     if (error) {
       showNotification("Erreur lors de la création de l'avoir.", 'error');
       console.error(error);
       return;
     }
-    
+
     const fullCreditNote = mapDbCreditNoteToApp(data);
     setCreditNotes(prev => [fullCreditNote, ...prev]);
 
     updateSettings({
       ...settings,
-      creditNote: { ...settings.creditNote, counter: settings.creditNote.counter + 1 },
+      creditNote: {
+        ...settings.creditNote,
+        counter: settings.creditNote.counter + 1,
+      },
     });
 
     showNotification(`Avoir ${newCreditNoteId} créé.`, 'success');
-    await linkCreditNote(order.id, newCreditNoteId);
+    await linkCreditNote(String(order.id), newCreditNoteId);
   };
 
   const deleteCreditNote = async (id: string, orderId: string) => {
     const { error } = await supabase.from('credit_notes').delete().eq('id', id);
     if (error) {
-        showNotification("Erreur lors de la suppression de l'avoir.", "error");
+      showNotification("Erreur lors de la suppression de l'avoir.", 'error');
     } else {
-        setCreditNotes(prev => prev.filter(cn => cn.id !== id));
-        await unlinkCreditNote(orderId);
-        showNotification("Avoir supprimé avec succès.", "success");
+      setCreditNotes(prev => prev.filter(cn => cn.id !== id));
+      await unlinkCreditNote(orderId);
+      showNotification('Avoir supprimé avec succès.', 'success');
     }
   };
 
-    const updateCreditNote = async (id: string, updates: Partial<CreditNote>) => {
+  const updateCreditNote = async (id: string, updates: Partial<CreditNote>) => {
+    const dbPayload: Record<string, unknown> = {
+      numero_avoir:
+        updates.numero_avoir ??
+        (updates.id != null ? String(updates.id) : undefined),
+      date_emission: updates.date_emission ?? updates.date,
+      client_id: updates.client_id,
+      client_name: updates.client_name ?? updates.client?.pvName,
+      motif: updates.motif ?? updates.reason,
+      montant_total: updates.montant_total ?? updates.total,
+      statut: updates.statut ?? updates.status,
+    };
+    const cleanPayload = Object.fromEntries(
+      Object.entries(dbPayload).filter(([, v]) => v !== undefined)
+    );
     const { error } = await supabase
       .from('credit_notes')
-      .update({
-        numero_avoir: updates.numero_avoir,
-        date_emission: updates.date_emission,
-        client_id: updates.client_id,
-        client_name: updates.client_name,
-        motif: updates.motif,
-        montant_total: updates.montant_total,
-        statut: updates.statut,
-      })
+      .update(cleanPayload)
       .eq('id', id);
 
     if (error) {
-      showNotification("Erreur lors de la mise à jour de l'avoir.", "error");
+      showNotification("Erreur lors de la mise à jour de l'avoir.", 'error');
       throw error;
     } else {
       // Update local state
       setCreditNotes(prev =>
         prev.map(cn => (cn.id === id ? { ...cn, ...updates } : cn))
       );
-      showNotification("Avoir mis à jour avec succès.", "success");
+      showNotification('Avoir mis à jour avec succès.', 'success');
     }
   };
 
   return (
-    <CreditNoteContext.Provider value={{ creditNotes, addCreditNote, getCreditNoteById, deleteCreditNote, updateCreditNote }}>
+    <CreditNoteContext.Provider
+      value={{
+        creditNotes,
+        addCreditNote,
+        getCreditNoteById,
+        deleteCreditNote,
+        updateCreditNote,
+      }}
+    >
       {children}
     </CreditNoteContext.Provider>
   );

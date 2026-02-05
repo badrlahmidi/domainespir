@@ -6,7 +6,9 @@ interface ProtectedSettingsRouteProps {
   children: JSX.Element;
 }
 
-const ProtectedSettingsRoute: React.FC<ProtectedSettingsRouteProps> = ({ children }) => {
+const ProtectedSettingsRoute: React.FC<ProtectedSettingsRouteProps> = ({
+  children,
+}) => {
   const { currentUser, loading } = useAuth();
 
   if (loading) {
@@ -17,7 +19,7 @@ const ProtectedSettingsRoute: React.FC<ProtectedSettingsRouteProps> = ({ childre
     );
   }
 
-    // SÉCURITÉ CRITIQUE: Seuls les Admins peuvent accéder aux paramètres
+  // SÉCURITÉ CRITIQUE: Seuls les Admins peuvent accéder aux paramètres
   // Les paramètres contiennent des sections sensibles (Rôles, Permissions, Accès complet)
   // AUCUN autre rôle ne doit avoir accès à cette zone
   const hasAccess = currentUser && currentUser.role === 'Admin';

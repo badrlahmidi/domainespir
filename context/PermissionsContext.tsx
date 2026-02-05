@@ -1,69 +1,66 @@
-import React, { createContext, useContext, ReactNode, useCallback, useState, useEffect } from 'react';
-import type { UserRole as AuthUserRole } from './AuthContext';
+import React, {
+  createContext,
+  useContext,
+  ReactNode,
+  useCallback,
+  useState,
+  useEffect,
+} from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 import { useNotification } from './NotificationContext';
+import type { UserRole, Permission } from '@/types';
 
-export type UserRole = AuthUserRole;
+// Ré-exporter pour la compatibilité avec les imports existants
+export type { UserRole, Permission } from '@/types';
 
-export type Permission =
-  | 'dashboard.view'
-  | 'clients.view'
-  | 'clients.manage'
-  | 'products.view'
-  | 'products.manage'
-  | 'stock.view'
-  | 'stock.manage'
-  | 'pos.access'
-  | 'orders.view.own'
-  | 'orders.view.all'
-  | 'orders.manage'
-  | 'deliverynotes.view'
-  | 'deliverynotes.manage'
-  | 'invoices.view'
-  | 'invoices.manage'
-  | 'creditnotes.view'
-  | 'creditnotes.manage'
-  | 'visits.view'
-  | 'visits.create'
-  | 'visits.edit'
-  | 'visits.delete'
-  | 'visits.manage'
-  | 'reports.view'
-  | 'settings.view.company'
-  | 'settings.view.users'
-  | 'settings.view.documents'
-  | 'settings.view.permissions';
+interface UpdateOptions {
+  silent?: boolean;
+}
 
 interface PermissionsContextType {
   permissionsMap: Record<UserRole, Permission[]>;
   loading: boolean;
-  hasPermission: (role: UserRole, permission: Permission | Permission[]) => boolean;
-  updateRolePermissions: (role: UserRole, permissions: Permission[]) => Promise<void>;
+  hasPermission: (
+    role: UserRole,
+    permission: Permission | Permission[]
+  ) => boolean;
+  updateRolePermissions: (
+    role: UserRole,
+    permissions: Permission[],
+    options?: UpdateOptions
+  ) => Promise<void>;
 }
 
-const PermissionsContext = createContext<PermissionsContextType | undefined>(undefined);
+const PermissionsContext = createContext<PermissionsContextType | undefined>(
+  undefined
+);
 
-export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [permissionsMap, setPermissionsMap] = useState<Record<UserRole, Permission[]>>({} as any);
+export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
+  const [permissionsMap, setPermissionsMap] = useState<
+    Record<UserRole, Permission[]>
+  >({} as Record<UserRole, Permission[]>);
   const [loading, setLoading] = useState(true);
   const { currentUser } = useAuth();
   const { showNotification } = useNotification();
 
   // Fonction pour charger les permissions
   const fetchPermissions = useCallback(async () => {
-    console.log('[PERMISSIONS] Chargement des permissions...');
     const { data, error } = await supabase.from('role_permissions').select('*');
     if (error) {
-      console.error("Error fetching permissions:", error);
+      console.error('Error fetching permissions:', error);
     } else if (data) {
-      const map = data.reduce((acc, record) => {
-        acc[record.role] = record.permissions;
-        return acc;
-      }, {} as Record<UserRole, Permission[]>);
-      
+      const map = data.reduce(
+        (acc, record) => {
+          acc[record.role] = record.permissions;
+          return acc;
+        },
+        {} as Record<UserRole, Permission[]>
+      );
+
       setPermissionsMap(map);
-      console.log('[PERMISSIONS] Permissions chargées pour les rôles:', Object.keys(map));
     }
   }, []);
 
@@ -79,9 +76,7 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
 
     loadInitialPermissions();
 
-    // 🔥 NOUVEAU : Écouter les changements en temps réel
-    console.log('[PERMISSIONS] Abonnement aux changements en temps réel...');
-    
+    // Écouter les changements en temps réel
     const channel = supabase
       .channel('role_permissions_changes')
       .on(
@@ -89,14 +84,12 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
         {
           event: '*', // Écouter tous les événements (INSERT, UPDATE, DELETE)
           schema: 'public',
-          table: 'role_permissions'
+          table: 'role_permissions',
         },
-        (payload) => {
-          console.log('[PERMISSIONS] Changement détecté:', payload);
-          
+        payload => {
           // Recharger les permissions automatiquement
           fetchPermissions();
-          
+
           // Notifier l'utilisateur si ce n'est pas lui qui a fait le changement
           if (payload.eventType === 'UPDATE') {
             showNotification('Les permissions ont été mises à jour', 'info');
@@ -107,47 +100,68 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
 
     // Cleanup : Se désabonner quand le composant est démonté
     return () => {
-      console.log('[PERMISSIONS] Désabonnement des changements en temps réel');
       supabase.removeChannel(channel);
     };
   }, [currentUser, fetchPermissions, showNotification]);
 
-  const hasPermission = useCallback((role: UserRole, permission: Permission | Permission[]): boolean => {
-    if (!permissionsMap[role]) return false;
-    
-    // SÉCURITÉ CRITIQUE: Bloquer toute permission settings.* pour les non-Admins
-    const permissions = Array.isArray(permission) ? permission : [permission];
-    const hasSettingsPermission = permissions.some(p => p.startsWith('settings.'));
-    
-    if (hasSettingsPermission && role !== 'Admin') {
-      console.warn(`[SECURITY] Tentative d'accès aux paramètres refusée pour le rôle: ${role}`);
-      return false;
-    }
+  const hasPermission = useCallback(
+    (role: UserRole, permission: Permission | Permission[]): boolean => {
+      if (!permissionsMap[role]) return false;
 
-    return permissions.some(p => permissionsMap[role].includes(p));
-  }, [permissionsMap]);
+      // SÉCURITÉ CRITIQUE: Bloquer toute permission settings.* pour les non-Admins
+      const permissions = Array.isArray(permission) ? permission : [permission];
+      const hasSettingsPermission = permissions.some(p =>
+        p.startsWith('settings.')
+      );
 
-  const updateRolePermissions = useCallback(async (role: UserRole, permissions: Permission[]) => {
-    const { error } = await supabase
-      .from('role_permissions')
-      .upsert({ role, permissions, updated_at: new Date().toISOString() }, { onConflict: 'role' });
+      if (hasSettingsPermission && role !== 'Admin') {
+        console.warn(
+          `[SECURITY] Tentative d'accès aux paramètres refusée pour le rôle: ${role}`
+        );
+        return false;
+      }
 
-    if (error) {
-      throw error;
-    }
+      return permissions.some(p => permissionsMap[role].includes(p));
+    },
+    [permissionsMap]
+  );
 
-    // La mise à jour locale sera faite automatiquement par le listener Realtime
-    // Mais on le fait quand même pour une réactivité immédiate
-    setPermissionsMap(prev => ({
-      ...prev,
-      [role]: permissions
-    }));
+  const updateRolePermissions = useCallback(
+    async (
+      role: UserRole,
+      permissions: Permission[],
+      options?: UpdateOptions
+    ) => {
+      const { error } = await supabase
+        .from('role_permissions')
+        .upsert(
+          { role, permissions, updated_at: new Date().toISOString() },
+          { onConflict: 'role' }
+        );
 
-    showNotification(`Permissions mises à jour pour le rôle ${role}`, 'success');
-  }, [showNotification]);
+      if (error) {
+        throw error;
+      }
+
+      setPermissionsMap(prev => ({
+        ...prev,
+        [role]: permissions,
+      }));
+
+      if (!options?.silent) {
+        showNotification(
+          `Permissions mises à jour pour le rôle ${role}`,
+          'success'
+        );
+      }
+    },
+    [showNotification]
+  );
 
   return (
-    <PermissionsContext.Provider value={{ permissionsMap, loading, hasPermission, updateRolePermissions }}>
+    <PermissionsContext.Provider
+      value={{ permissionsMap, loading, hasPermission, updateRolePermissions }}
+    >
       {children}
     </PermissionsContext.Provider>
   );
@@ -156,7 +170,9 @@ export const PermissionsProvider: React.FC<{ children: ReactNode }> = ({ childre
 export const usePermissionsContext = () => {
   const context = useContext(PermissionsContext);
   if (!context) {
-    throw new Error('usePermissionsContext must be used within PermissionsProvider');
+    throw new Error(
+      'usePermissionsContext must be used within PermissionsProvider'
+    );
   }
   return context;
 };

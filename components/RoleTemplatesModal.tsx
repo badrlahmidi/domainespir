@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Permission, UserRole } from '../context/PermissionsContext';
 import { useNotification } from '../context/NotificationContext';
-import { XMarkIcon, ShieldCheckIcon, UserGroupIcon, ClipboardCheckIcon } from './icons/Icons';
+import {
+  XMarkIcon,
+  ShieldCheckIcon,
+  UserGroupIcon,
+  ClipboardCheckIcon,
+} from './icons/Icons';
 
 interface RoleTemplate {
   name: string;
@@ -11,20 +16,36 @@ interface RoleTemplate {
   color: string;
 }
 
-const roleTemplates: Record<UserRole, RoleTemplate[]> = {
-  'Gérant': [
+const roleTemplates: Partial<Record<UserRole, RoleTemplate[]>> = {
+  Gérant: [
     {
       name: 'Gérant Complet',
       description: 'Accès total à toutes les fonctionnalités (recommandé)',
       icon: '👑',
       color: 'bg-purple-50 border-purple-200 text-purple-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'clients.manage', 'products.view', 'products.manage',
-        'stock.view', 'stock.manage', 'pos.access', 'orders.view.all', 'orders.manage',
-        'deliverynotes.view', 'deliverynotes.manage', 'invoices.view', 'invoices.manage',
-        'creditnotes.view', 'creditnotes.manage', 'reports.view', 'settings.view.company',
-        'settings.view.documents', 'settings.view.users', 'settings.view.permissions'
-      ]
+        'dashboard.view',
+        'clients.view',
+        'clients.manage',
+        'products.view',
+        'products.manage',
+        'stock.view',
+        'stock.manage',
+        'pos.access',
+        'orders.view.all',
+        'orders.manage',
+        'deliverynotes.view',
+        'deliverynotes.manage',
+        'invoices.view',
+        'invoices.manage',
+        'creditnotes.view',
+        'creditnotes.manage',
+        'reports.view',
+        'settings.view.company',
+        'settings.view.documents',
+        'settings.view.users',
+        'settings.view.permissions',
+      ],
     },
     {
       name: 'Gérant Opérationnel',
@@ -32,23 +53,43 @@ const roleTemplates: Record<UserRole, RoleTemplate[]> = {
       icon: '⚙️',
       color: 'bg-blue-50 border-blue-200 text-blue-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'clients.manage', 'products.view', 'products.manage',
-        'stock.view', 'stock.manage', 'pos.access', 'orders.view.all', 'orders.manage',
-        'deliverynotes.view', 'deliverynotes.manage', 'invoices.view', 'invoices.manage',
-        'creditnotes.view', 'creditnotes.manage', 'reports.view', 'settings.view.company'
-      ]
-    }
+        'dashboard.view',
+        'clients.view',
+        'clients.manage',
+        'products.view',
+        'products.manage',
+        'stock.view',
+        'stock.manage',
+        'pos.access',
+        'orders.view.all',
+        'orders.manage',
+        'deliverynotes.view',
+        'deliverynotes.manage',
+        'invoices.view',
+        'invoices.manage',
+        'creditnotes.view',
+        'creditnotes.manage',
+        'reports.view',
+        'settings.view.company',
+      ],
+    },
   ],
-  'Reception': [
+  Reception: [
     {
       name: 'Réception Standard',
       description: 'Accueil clients et gestion des commandes (recommandé)',
       icon: '📞',
       color: 'bg-green-50 border-green-200 text-green-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'products.view', 'stock.view',
-        'pos.access', 'orders.view.all', 'orders.manage', 'deliverynotes.view'
-      ]
+        'dashboard.view',
+        'clients.view',
+        'products.view',
+        'stock.view',
+        'pos.access',
+        'orders.view.all',
+        'orders.manage',
+        'deliverynotes.view',
+      ],
     },
     {
       name: 'Réception Avancée',
@@ -56,10 +97,18 @@ const roleTemplates: Record<UserRole, RoleTemplate[]> = {
       icon: '📋',
       color: 'bg-blue-50 border-blue-200 text-blue-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'clients.manage', 'products.view', 'stock.view',
-        'pos.access', 'orders.view.all', 'orders.manage', 'deliverynotes.view',
-        'deliverynotes.manage', 'invoices.view'
-      ]
+        'dashboard.view',
+        'clients.view',
+        'clients.manage',
+        'products.view',
+        'stock.view',
+        'pos.access',
+        'orders.view.all',
+        'orders.manage',
+        'deliverynotes.view',
+        'deliverynotes.manage',
+        'invoices.view',
+      ],
     },
     {
       name: 'Réception Limitée',
@@ -67,21 +116,33 @@ const roleTemplates: Record<UserRole, RoleTemplate[]> = {
       icon: '🔒',
       color: 'bg-gray-50 border-gray-200 text-gray-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'products.view', 'pos.access', 'orders.view.own'
-      ]
-    }
+        'dashboard.view',
+        'clients.view',
+        'products.view',
+        'pos.access',
+        'orders.view.own',
+      ],
+    },
   ],
-  'Commercial': [
+  Commercial: [
     {
       name: 'Commercial Standard',
       description: 'Ventes et suivi client complet (recommandé)',
       icon: '💼',
       color: 'bg-green-50 border-green-200 text-green-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'clients.manage', 'products.view',
-        'stock.view', 'pos.access', 'orders.view.own', 'orders.manage',
-        'deliverynotes.view', 'invoices.view', 'reports.view'
-      ]
+        'dashboard.view',
+        'clients.view',
+        'clients.manage',
+        'products.view',
+        'stock.view',
+        'pos.access',
+        'orders.view.own',
+        'orders.manage',
+        'deliverynotes.view',
+        'invoices.view',
+        'reports.view',
+      ],
     },
     {
       name: 'Commercial Senior',
@@ -89,11 +150,20 @@ const roleTemplates: Record<UserRole, RoleTemplate[]> = {
       icon: '🎯',
       color: 'bg-purple-50 border-purple-200 text-purple-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'clients.manage', 'products.view',
-        'stock.view', 'pos.access', 'orders.view.all', 'orders.manage',
-        'deliverynotes.view', 'deliverynotes.manage', 'invoices.view',
-        'invoices.manage', 'reports.view'
-      ]
+        'dashboard.view',
+        'clients.view',
+        'clients.manage',
+        'products.view',
+        'stock.view',
+        'pos.access',
+        'orders.view.all',
+        'orders.manage',
+        'deliverynotes.view',
+        'deliverynotes.manage',
+        'invoices.view',
+        'invoices.manage',
+        'reports.view',
+      ],
     },
     {
       name: 'Commercial Junior',
@@ -101,11 +171,15 @@ const roleTemplates: Record<UserRole, RoleTemplate[]> = {
       icon: '🌟',
       color: 'bg-yellow-50 border-yellow-200 text-yellow-800',
       permissions: [
-        'dashboard.view', 'clients.view', 'products.view', 'stock.view',
-        'pos.access', 'orders.view.own'
-      ]
-    }
-  ]
+        'dashboard.view',
+        'clients.view',
+        'products.view',
+        'stock.view',
+        'pos.access',
+        'orders.view.own',
+      ],
+    },
+  ],
 };
 
 interface RoleTemplatesModalProps {
@@ -121,25 +195,32 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
   onClose,
   selectedRole,
   onApplyTemplate,
-  currentPermissions
+  currentPermissions,
 }) => {
-  const [selectedTemplate, setSelectedTemplate] = useState<RoleTemplate | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<RoleTemplate | null>(
+    null
+  );
   const { showNotification } = useNotification();
 
   if (!isOpen) return null;
 
   const handleApplyTemplate = () => {
     if (!selectedTemplate) return;
-    
+
     onApplyTemplate(selectedTemplate.permissions);
-    showNotification(`Modèle "${selectedTemplate.name}" appliqué avec succès.`, 'success');
+    showNotification(
+      `Modèle "${selectedTemplate.name}" appliqué avec succès.`,
+      'success'
+    );
     onClose();
   };
 
   const templates = roleTemplates[selectedRole] || [];
 
   const getMatchPercentage = (templatePermissions: Permission[]) => {
-    const matches = templatePermissions.filter(p => currentPermissions.includes(p)).length;
+    const matches = templatePermissions.filter(p =>
+      currentPermissions.includes(p)
+    ).length;
     return Math.round((matches / templatePermissions.length) * 100);
   };
 
@@ -155,7 +236,8 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
                 Modèles pour {selectedRole}
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Sélectionnez un modèle prédéfini pour configurer rapidement les permissions
+                Sélectionnez un modèle prédéfini pour configurer rapidement les
+                permissions
               </p>
             </div>
           </div>
@@ -172,8 +254,10 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
             {templates.map((template, index) => {
               const matchPercentage = getMatchPercentage(template.permissions);
-              const isCurrentMatch = matchPercentage === 100 && currentPermissions.length === template.permissions.length;
-              
+              const isCurrentMatch =
+                matchPercentage === 100 &&
+                currentPermissions.length === template.permissions.length;
+
               return (
                 <div
                   key={index}
@@ -199,11 +283,11 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
                       </span>
                     )}
                   </div>
-                  
+
                   <p className="text-xs text-gray-600 dark:text-gray-400 mb-3 line-clamp-2">
                     {template.description}
                   </p>
-                  
+
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-gray-500">
                       {template.permissions.length} permissions
@@ -212,10 +296,10 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
                       {matchPercentage}% correspondance
                     </span>
                   </div>
-                  
+
                   <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
-                    <div 
-                      className="bg-lime-600 h-1.5 rounded-full transition-all duration-300" 
+                    <div
+                      className="bg-lime-600 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${matchPercentage}%` }}
                     ></div>
                   </div>
@@ -238,9 +322,9 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
                   </p>
                 </div>
               </div>
-              
+
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {selectedTemplate.permissions.map((permission) => (
+                {selectedTemplate.permissions.map(permission => (
                   <div
                     key={permission}
                     className={`px-2 py-1 rounded text-xs font-medium ${
@@ -260,7 +344,9 @@ const RoleTemplatesModal: React.FC<RoleTemplatesModalProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
           <div className="text-sm text-gray-500 dark:text-gray-400">
-            {selectedTemplate ? `${selectedTemplate.permissions.length} permissions seront appliquées` : 'Sélectionnez un modèle'}
+            {selectedTemplate
+              ? `${selectedTemplate.permissions.length} permissions seront appliquées`
+              : 'Sélectionnez un modèle'}
           </div>
           <div className="flex space-x-3">
             <button

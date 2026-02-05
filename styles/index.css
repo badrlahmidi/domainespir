@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+
+/* Thème personnalisé (équivalent tailwind.config.js) */
+@theme {
+  --color-lime-50: #f7fee7;
+  --color-lime-100: #ecfccb;
+  --color-lime-200: #d9f99d;
+  --color-lime-300: #bef264;
+  --color-lime-400: #a3e635;
+  --color-lime-500: #84cc16;
+  --color-lime-600: #65a30d;
+  --color-lime-700: #4d7c0f;
+  --color-lime-800: #3f6212;
+  --color-lime-900: #365314;
+}
+
+/* Focus visible pour l'accessibilité clavier (Phase 6) */
+:focus-visible {
+  outline: 2px solid #84cc16; /* lime-500 */
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Custom scrollbar for better aesthetics */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Dark mode scrollbar */
+html.dark ::-webkit-scrollbar-track {
+  background: #1a202c; /* gray-900 */
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #4a5568; /* gray-700 */
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #718096; /* gray-500 */
+}
+
+/* A4 Preview Styles */
+@media screen {
+  .print-preview-container {
+    padding: 2rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .a4-page {
+    width: 21cm;
+    min-height: 29.7cm;
+    padding: 2cm;
+    margin: 1cm auto;
+    border: 1px #d3d3d3 solid;
+    border-radius: 5px;
+    background: white;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+    color: #000;
+  }
+}
+
+@media print {
+  body,
+  html {
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #fff !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .print-preview-container {
+    padding: 0;
+    margin: 0;
+  }
+
+  .a4-page {
+    width: 21cm;
+    min-height: 29.7cm;
+    margin: 0;
+    padding: 1.5cm;
+    border: initial;
+    border-radius: initial;
+    box-shadow: initial;
+    background: initial;
+    page-break-after: always;
+  }
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  outline: 2px solid #84cc16; /* lime-500 */
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Custom utility classes */
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-lime-600 text-white rounded-lg hover:bg-lime-700 
+           focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 
+           disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white 
+           rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors;
+  }
+
+  .btn-danger {
+    @apply px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 
+           focus:ring-2 focus:ring-red-500 focus:ring-offset-2 
+           disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+           focus:ring-2 focus:ring-lime-500 focus:outline-none 
+           bg-white dark:bg-gray-700 text-gray-900 dark:text-white;
+  }
+
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6;
+  }
+}

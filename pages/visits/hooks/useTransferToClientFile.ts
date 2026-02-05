@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../../../supabaseClient';
-import { MedicalVisit } from '../../../types';
+import { MedicalVisit } from '@/types';
 
 export interface TransferData {
   clientId: string | number;
@@ -67,13 +67,19 @@ export const useTransferToClientFile = () => {
         .eq('id', clientId);
 
       if (updateError) {
-        throw new Error(`Erreur lors de la mise à jour : ${updateError.message}`);
+        throw new Error(
+          `Erreur lors de la mise à jour : ${updateError.message}`
+        );
       }
 
       setSuccess(true);
-      return { success: true, message: 'Coordonnées transférées avec succès vers la fiche client.' };
+      return {
+        success: true,
+        message: 'Coordonnées transférées avec succès vers la fiche client.',
+      };
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erreur inconnue';
+      const errorMessage =
+        err instanceof Error ? err.message : 'Erreur inconnue';
       setError(errorMessage);
       console.error('Transfer error:', errorMessage);
       return { success: false, message: errorMessage };

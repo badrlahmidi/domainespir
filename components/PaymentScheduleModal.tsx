@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { PaymentSchedule } from '../types';
+import type { PaymentSchedule, PaymentMethod } from '@/types';
 import { usePaymentSchedule } from '../context/PaymentScheduleContext';
-import { XMarkIcon, BanknotesIcon, CalendarIcon, DocumentTextIcon, CreditCardIcon } from '@heroicons/react/24/outline';
+import {
+  XMarkIcon,
+  BanknotesIcon,
+  CalendarIcon,
+  DocumentTextIcon,
+  CreditCardIcon,
+} from '@heroicons/react/24/outline';
 
 interface PaymentScheduleModalProps {
   invoiceId: string;
@@ -19,9 +25,10 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
 
   // État du formulaire
   const [formData, setFormData] = useState({
-    dueDate: schedule?.dueDate.split('T')[0] || new Date().toISOString().split('T')[0],
+    dueDate:
+      schedule?.dueDate.split('T')[0] || new Date().toISOString().split('T')[0],
     amount: schedule?.amount || 0,
-    method: schedule?.method || 'Chèque' as string, // 'Espèces', 'Virement', 'Chèque', 'Traite', 'Espèces contre chèque'
+    method: schedule?.method || ('Chèque' as string), // 'Espèces', 'Virement', 'Chèque', 'Traite', 'Espèces contre chèque'
     checkNumber: schedule?.checkNumber || '',
     bankName: schedule?.bankName || '',
     accountNumber: schedule?.accountNumber || '',
@@ -61,7 +68,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
       const scheduleData = {
         dueDate: formData.dueDate,
         amount: formData.amount,
-        method: formData.method as any,
+        method: formData.method as PaymentMethod,
         checkNumber: formData.checkNumber || undefined,
         bankName: formData.bankName || undefined,
         accountNumber: formData.accountNumber || undefined,
@@ -70,7 +77,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
 
       if (isEditing && schedule) {
         // Mise à jour
-        const success = await updateSchedule(schedule.id, scheduleData);
+        const success = await updateSchedule(String(schedule.id), scheduleData);
         if (success) {
           onClose(true);
         } else {
@@ -82,7 +89,6 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
           invoiceId,
           ...scheduleData,
           status: 'En attente',
-          createdAt: new Date().toISOString(),
         });
 
         if (newSchedule) {
@@ -100,10 +106,10 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
   };
 
   // Gérer les changements de champ
-  const handleChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const handleChange = (field: string, value: string | number) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
     if (errors[field]) {
-      setErrors((prev) => {
+      setErrors(prev => {
         const newErrors = { ...prev };
         delete newErrors[field];
         return newErrors;
@@ -116,11 +122,20 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
     'Virement',
     'Chèque',
     'Traite',
-    'Espèces contre chèque'
+    'Espèces contre chèque',
   ];
 
-  const showBankFields = ['Chèque', 'Traite', 'Espèces contre chèque', 'Virement'].includes(formData.method);
-  const showCheckNumber = ['Chèque', 'Traite', 'Espèces contre chèque'].includes(formData.method);
+  const showBankFields = [
+    'Chèque',
+    'Traite',
+    'Espèces contre chèque',
+    'Virement',
+  ].includes(formData.method);
+  const showCheckNumber = [
+    'Chèque',
+    'Traite',
+    'Espèces contre chèque',
+  ].includes(formData.method);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -140,7 +155,10 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
               </p>
             </div>
           </div>
-          <button onClick={() => onClose(false)} className="text-gray-400 hover:text-gray-600">
+          <button
+            onClick={() => onClose(false)}
+            className="text-gray-400 hover:text-gray-600"
+          >
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
@@ -150,37 +168,75 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
           {/* Date et Montant */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label
+                htmlFor="schedule-dueDate"
+                className="block text-sm font-medium text-gray-700 mb-2"
+              >
                 Date *
               </label>
               <input
+                id="schedule-dueDate"
                 type="date"
                 value={formData.dueDate}
-                onChange={(e) => handleChange('dueDate', e.target.value)}
+                onChange={e => handleChange('dueDate', e.target.value)}
                 className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
                   errors.dueDate ? 'border-red-300' : 'border-gray-300'
                 }`}
+                aria-invalid={!!errors.dueDate}
+                aria-describedby={
+                  errors.dueDate ? 'schedule-dueDate-error' : undefined
+                }
               />
+              {errors.dueDate && (
+                <p
+                  id="schedule-dueDate-error"
+                  className="text-red-500 text-sm mt-1"
+                  role="alert"
+                >
+                  {errors.dueDate}
+                </p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label
+                htmlFor="schedule-amount"
+                className="block text-sm font-medium text-gray-700 mb-2"
+              >
                 Montant (MAD) *
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">MAD</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                  MAD
+                </span>
                 <input
+                  id="schedule-amount"
                   type="number"
                   step="0.01"
                   min="0"
                   value={formData.amount || ''}
-                  onChange={(e) => handleChange('amount', parseFloat(e.target.value) || 0)}
+                  onChange={e =>
+                    handleChange('amount', parseFloat(e.target.value) || 0)
+                  }
                   className={`w-full pl-12 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
                     errors.amount ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="0.00"
+                  aria-invalid={!!errors.amount}
+                  aria-describedby={
+                    errors.amount ? 'schedule-amount-error' : undefined
+                  }
                 />
               </div>
+              {errors.amount && (
+                <p
+                  id="schedule-amount-error"
+                  className="text-red-500 text-sm mt-1"
+                  role="alert"
+                >
+                  {errors.amount}
+                </p>
+              )}
             </div>
           </div>
 
@@ -190,7 +246,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
               Mode de paiement *
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {paymentMethods.map((method) => (
+              {paymentMethods.map(method => (
                 <label
                   key={method}
                   className={`cursor-pointer border rounded-lg p-3 flex items-center justify-center text-sm font-medium transition-all ${
@@ -204,7 +260,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
                     name="paymentMethod"
                     value={method}
                     checked={formData.method === method}
-                    onChange={(e) => handleChange('method', e.target.value)}
+                    onChange={e => handleChange('method', e.target.value)}
                     className="sr-only"
                   />
                   {method}
@@ -212,7 +268,13 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
               ))}
             </div>
             {errors.method && (
-              <p className="text-red-500 text-sm mt-1">{errors.method}</p>
+              <p
+                id="schedule-method-error"
+                className="text-red-500 text-sm mt-1"
+                role="alert"
+              >
+                {errors.method}
+              </p>
             )}
           </div>
 
@@ -227,18 +289,21 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
                 {showCheckNumber && (
                   <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-600 mb-1">
-                      Numéro de {formData.method === 'Traite' ? 'Traite' : 'Chèque'}
+                      Numéro de{' '}
+                      {formData.method === 'Traite' ? 'Traite' : 'Chèque'}
                     </label>
                     <input
                       type="text"
                       value={formData.checkNumber}
-                      onChange={(e) => handleChange('checkNumber', e.target.value)}
+                      onChange={e =>
+                        handleChange('checkNumber', e.target.value)
+                      }
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
                       placeholder="Ex: 1234567"
                     />
                   </div>
                 )}
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-600 mb-1">
                     Banque
@@ -246,7 +311,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
                   <input
                     type="text"
                     value={formData.bankName}
-                    onChange={(e) => handleChange('bankName', e.target.value)}
+                    onChange={e => handleChange('bankName', e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
                     placeholder="Ex: Attijariwafa Bank"
                   />
@@ -254,12 +319,16 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-600 mb-1">
-                    {formData.method === 'Virement' ? 'Numéro de compte' : 'Compte (optionnel)'}
+                    {formData.method === 'Virement'
+                      ? 'Numéro de compte'
+                      : 'Compte (optionnel)'}
                   </label>
                   <input
                     type="text"
                     value={formData.accountNumber}
-                    onChange={(e) => handleChange('accountNumber', e.target.value)}
+                    onChange={e =>
+                      handleChange('accountNumber', e.target.value)
+                    }
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
                     placeholder="Ex: 123456789012"
                   />
@@ -278,7 +347,7 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
             </label>
             <textarea
               value={formData.notes}
-              onChange={(e) => handleChange('notes', e.target.value)}
+              onChange={e => handleChange('notes', e.target.value)}
               rows={3}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500"
               placeholder="Notes, observations, références..."
@@ -300,7 +369,11 @@ const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
             disabled={saving}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
           >
-            {saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Enregistrer le paiement')}
+            {saving
+              ? 'Enregistrement...'
+              : isEditing
+                ? 'Mettre à jour'
+                : 'Enregistrer le paiement'}
           </button>
         </div>
       </div>

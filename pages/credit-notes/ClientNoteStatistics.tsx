@@ -5,7 +5,7 @@ import {
   CurrencyDollarIcon,
   DocumentTextIcon,
   ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon
+  ArrowTrendingDownIcon,
 } from '@heroicons/react/24/outline';
 
 const ClientNoteStatistics: React.FC = () => {
@@ -15,13 +15,16 @@ const ClientNoteStatistics: React.FC = () => {
     totalAmount: 0,
     notesByClient: {} as Record<string, { count: number; amount: number }>,
     notesByMonth: {} as Record<string, { count: number; amount: number }>,
-    averageAmount: 0
+    averageAmount: 0,
   });
 
   useEffect(() => {
     if (creditNotes.length === 0) return;
 
-    const totalAmount = creditNotes.reduce((sum, note) => sum + (note.montant_total || 0), 0);
+    const totalAmount = creditNotes.reduce(
+      (sum, note) => sum + (note.montant_total || 0),
+      0
+    );
     const notesByClient: Record<string, { count: number; amount: number }> = {};
     const notesByMonth: Record<string, { count: number; amount: number }> = {};
 
@@ -49,7 +52,7 @@ const ClientNoteStatistics: React.FC = () => {
       totalAmount,
       notesByClient,
       notesByMonth,
-      averageAmount: totalAmount / creditNotes.length
+      averageAmount: totalAmount / creditNotes.length,
     });
   }, [creditNotes]);
 
@@ -63,11 +66,15 @@ const ClientNoteStatistics: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">{value}</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">
+            {value}
+          </p>
           {trend !== undefined && (
-            <div className={`flex items-center mt-2 text-sm ${
-              trend >= 0 ? 'text-green-600' : 'text-red-600'
-            }`}>
+            <div
+              className={`flex items-center mt-2 text-sm ${
+                trend >= 0 ? 'text-green-600' : 'text-red-600'
+              }`}
+            >
               {trend >= 0 ? (
                 <ArrowTrendingUpIcon className="h-4 w-4 mr-1" />
               ) : (

@@ -3,18 +3,19 @@ import { usePaymentSchedule } from '../../context/PaymentScheduleContext';
 import { useInvoices } from '../../context/InvoiceContext';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { 
-  MagnifyingGlassIcon, 
-  FunnelIcon, 
+import {
+  MagnifyingGlassIcon,
+  FunnelIcon,
   ArrowDownTrayIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
-  ClockIcon
+  ClockIcon,
 } from '@heroicons/react/24/outline';
-import * as XLSX from 'xlsx';
+import { createAndDownloadExcel } from '@/utils/excel';
 
 const PaymentSchedulesPage: React.FC = () => {
-  const { schedules, updateSchedule, fetchAllSchedules, loading } = usePaymentSchedule();
+  const { schedules, updateSchedule, fetchAllSchedules, loading } =
+    usePaymentSchedule();
   const { invoices } = useInvoices();
   const [filter, setFilter] = useState('all'); // all, pending, paid, overdue
   const [searchTerm, setSearchTerm] = useState('');
@@ -28,26 +29,35 @@ const PaymentSchedulesPage: React.FC = () => {
   const invoiceClientMap = React.useMemo(() => {
     const map = new Map<string, string>();
     invoices.forEach(inv => {
-      map.set(inv.id, inv.client.pvName);
+      map.set(String(inv.id), inv.client.pvName);
     });
     return map;
   }, [invoices]);
 
   const filteredSchedules = schedules.filter(schedule => {
     const status = schedule.status || 'En attente';
-    const clientName = invoiceClientMap.get(schedule.invoiceId) || '';
-    
-    const matchesFilter = 
-      filter === 'all' ? true :
-      filter === 'overdue' ? new Date(schedule.dueDate) < new Date() && status !== 'Encaissé' && status !== 'Payé' :
-      filter === 'pending' ? (status === 'En attente') :
-      filter === 'paid' ? (status === 'Encaissé' || status === 'Payé') :
-      true;
-      
-    const matchesSearch = 
-      (schedule.invoiceId && schedule.invoiceId.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    const clientName = invoiceClientMap.get(String(schedule.invoiceId)) || '';
+
+    const matchesFilter =
+      filter === 'all'
+        ? true
+        : filter === 'overdue'
+          ? new Date(schedule.dueDate) < new Date() &&
+            status !== 'Encaissé' &&
+            status !== 'Payé'
+          : filter === 'pending'
+            ? status === 'En attente'
+            : filter === 'paid'
+              ? status === 'Encaissé' || status === 'Payé'
+              : true;
+
+    const matchesSearch =
+      (schedule.invoiceId &&
+        String(schedule.invoiceId)
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase())) ||
       (schedule.amount && schedule.amount.toString().includes(searchTerm)) ||
-      (clientName.toLowerCase().includes(searchTerm.toLowerCase()));
+      clientName.toLowerCase().includes(searchTerm.toLowerCase());
 
     return matchesFilter && matchesSearch;
   });
@@ -55,23 +65,19 @@ const PaymentSchedulesPage: React.FC = () => {
   const exportToExcel = () => {
     const data = filteredSchedules.map(s => ({
       'Facture ID': s.invoiceId,
-      'Client': invoiceClientMap.get(s.invoiceId) || 'Inconnu',
-      'Date d\'échéance': format(new Date(s.dueDate), 'dd/MM/yyyy'),
-      'Montant': s.amount,
-      'Méthode': s.method,
-      'Statut': s.status
+      Client: invoiceClientMap.get(String(s.invoiceId)) || 'Inconnu',
+      "Date d'échéance": format(new Date(s.dueDate), 'dd/MM/yyyy'),
+      Montant: s.amount,
+      Méthode: s.method,
+      Statut: s.status,
     }));
-    
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Échéances");
-    XLSX.writeFile(wb, "echeances_paiement.xlsx");
+    createAndDownloadExcel('Échéances', 'echeances_paiement.xlsx', data);
   };
 
   const getStatusBadge = (status: string, dueDate: string) => {
     const isPaid = status === 'Encaissé' || status === 'Payé';
     const isOverdue = new Date(dueDate) < new Date() && !isPaid;
-    
+
     if (isPaid) {
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
@@ -80,7 +86,7 @@ const PaymentSchedulesPage: React.FC = () => {
         </span>
       );
     }
-    
+
     if (isOverdue) {
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
@@ -103,7 +109,9 @@ const PaymentSchedulesPage: React.FC = () => {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Échéances de paiement</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          Échéances de paiement
+        </h1>
         <button
           onClick={exportToExcel}
           className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
@@ -122,15 +130,15 @@ const PaymentSchedulesPage: React.FC = () => {
               placeholder="Rechercher par Client, ID facture ou montant..."
               className="pl-10 w-full rounded-lg border-gray-300 focus:ring-lime-500 focus:border-lime-500"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
-          
+
           <div className="flex items-center space-x-2">
             <FunnelIcon className="h-5 w-5 text-gray-500" />
             <select
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={e => setFilter(e.target.value)}
               className="rounded-lg border-gray-300 focus:ring-lime-500 focus:border-lime-500"
             >
               <option value="all">Tous les statuts</option>
@@ -145,30 +153,58 @@ const PaymentSchedulesPage: React.FC = () => {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Facture (ID)</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date d'échéance</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Méthode</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Facture (ID)
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Client
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Date d'échéance
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Montant
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Méthode
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Statut
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredSchedules.length > 0 ? (
-                filteredSchedules.map((schedule) => (
-                  <tr key={schedule.id} className="hover:bg-gray-50 transition-colors">
+                filteredSchedules.map(schedule => (
+                  <tr
+                    key={schedule.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      <span title={schedule.invoiceId}>{schedule.invoiceId}</span>
+                      <span title={String(schedule.invoiceId)}>
+                        {schedule.invoiceId}
+                      </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">
-                      {invoiceClientMap.get(schedule.invoiceId) || <span className="text-gray-400 italic">Inconnu</span>}
+                      {invoiceClientMap.get(String(schedule.invoiceId)) || (
+                        <span className="text-gray-400 italic">Inconnu</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {schedule.dueDate ? format(new Date(schedule.dueDate), 'dd MMMM yyyy', { locale: fr }) : '-'}
+                      {schedule.dueDate
+                        ? format(new Date(schedule.dueDate), 'dd MMMM yyyy', {
+                            locale: fr,
+                          })
+                        : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {schedule.amount?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                      {schedule.amount?.toLocaleString('fr-MA', {
+                        style: 'currency',
+                        currency: 'MAD',
+                      })}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {schedule.method}
@@ -177,21 +213,32 @@ const PaymentSchedulesPage: React.FC = () => {
                       {getStatusBadge(schedule.status, schedule.dueDate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      {(schedule.status !== 'Encaissé' && schedule.status !== 'Payé') && (
-                        <button
-                          onClick={() => updateSchedule(schedule.id, { status: 'Encaissé' as any, encashmentDate: new Date().toISOString() })}
-                          className="text-lime-600 hover:text-lime-900 font-semibold"
-                        >
-                          Encaisser
-                        </button>
-                      )}
+                      {schedule.status !== 'Encaissé' &&
+                        schedule.status !== 'Payé' && (
+                          <button
+                            onClick={() =>
+                              updateSchedule(String(schedule.id), {
+                                status: 'Encaissé' as any,
+                                encashmentDate: new Date().toISOString(),
+                              })
+                            }
+                            className="text-lime-600 hover:text-lime-900 font-semibold"
+                          >
+                            Encaisser
+                          </button>
+                        )}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-gray-500">
-                    {loading ? "Chargement des données..." : "Aucune échéance trouvée pour les filtres sélectionnés."}
+                  <td
+                    colSpan={7}
+                    className="px-6 py-10 text-center text-gray-500"
+                  >
+                    {loading
+                      ? 'Chargement des données...'
+                      : 'Aucune échéance trouvée pour les filtres sélectionnés.'}
                   </td>
                 </tr>
               )}

@@ -4,14 +4,27 @@ import { usePermissions } from '../hooks/usePermissions';
 
 interface PermissionGuardProps {
   children: JSX.Element;
-  requiredModule: 'dashboard' | 'clients' | 'products' | 'stock' | 'orders' | 'delivery_notes' | 'invoices' | 'visits' | 'settings' | 'reports';
+  requiredModule:
+    | 'dashboard'
+    | 'clients'
+    | 'products'
+    | 'stock'
+    | 'orders'
+    | 'delivery_notes'
+    | 'invoices'
+    | 'visits'
+    | 'settings'
+    | 'reports';
 }
 
-const PermissionGuard: React.FC<PermissionGuardProps> = ({ children, requiredModule }) => {
+const PermissionGuard: React.FC<PermissionGuardProps> = ({
+  children,
+  requiredModule,
+}) => {
   const { canAccess } = usePermissions();
 
   if (!canAccess(requiredModule)) {
-        console.warn(`[SECURITY] Accès refusé au module: ${requiredModule}`);
+    console.warn(`[SECURITY] Accès refusé au module: ${requiredModule}`);
     return <Navigate to="/dashboard" replace />;
   }
 

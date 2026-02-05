@@ -15,11 +15,13 @@ const SettingsGuard: React.FC<SettingsGuardProps> = ({ children }) => {
   useEffect(() => {
     // SÉCURITÉ: Vérification en temps réel du rôle
     if (!currentUser || currentUser.role !== 'Admin') {
-      console.error(`[SECURITY ALERT] Accès non autorisé aux paramètres détecté! Rôle: ${currentUser?.role}`);
-      showNotification({
-        type: 'error',
-        message: 'Accès refusé. Cette section est réservée aux administrateurs.'
-      });
+      console.error(
+        `[SECURITY ALERT] Accès non autorisé aux paramètres détecté! Rôle: ${currentUser?.role}`
+      );
+      showNotification(
+        'Accès refusé. Cette section est réservée aux administrateurs.',
+        'error'
+      );
       navigate('/', { replace: true });
     }
   }, [currentUser, navigate, showNotification]);

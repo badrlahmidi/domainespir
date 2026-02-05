@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import type { Product, CartItem, Client, TaxRate, OrderNote } from '../../types';
+import type { Product, CartItem, Client, TaxRate, OrderNote } from '@/types';
 import ProductCard from './ProductCard';
 import OrderSummary from './OrderSummary';
 import QuantityModal from './QuantityModal';
@@ -21,14 +21,14 @@ const POS: React.FC = () => {
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  
+
   const [isQuantityModalOpen, setIsQuantityModalOpen] = useState(false);
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false); // ✨ État pour les notes
-  
+
   const [modalProduct, setModalProduct] = useState<Product | null>(null);
   const [modalProductTax, setModalProductTax] = useState<TaxRate | null>(null);
-  
+
   const [globalDiscount, setGlobalDiscount] = useState(0);
   const [orderNote, setOrderNote] = useState<OrderNote | undefined>(undefined);
 
@@ -43,9 +43,10 @@ const POS: React.FC = () => {
       return clients;
     }
 
-    const assignedCities = currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
+    const assignedCities =
+      currentUser.assignedCities?.map(c => c.toLowerCase().trim()) || [];
     const assignedTypes = currentUser.assignedClientTypes || [];
-    
+
     const hasCityAssignment = assignedCities.length > 0;
     const hasTypeAssignment = assignedTypes.length > 0;
 
@@ -53,10 +54,15 @@ const POS: React.FC = () => {
 
     return clients.filter(client => {
       // Correction: utilisation de pvType au lieu de type
-      const inAssignedCity = hasCityAssignment ? assignedCities.includes((client.city || '').toLowerCase().trim()) : false;
-      const inAssignedType = hasTypeAssignment ? assignedTypes.includes(client.pvType) : false;
+      const inAssignedCity = hasCityAssignment
+        ? assignedCities.includes((client.city || '').toLowerCase().trim())
+        : false;
+      const inAssignedType = hasTypeAssignment
+        ? assignedTypes.includes(client.pvType)
+        : false;
 
-      if (hasCityAssignment && hasTypeAssignment) return inAssignedCity && inAssignedType;
+      if (hasCityAssignment && hasTypeAssignment)
+        return inAssignedCity && inAssignedType;
       if (hasCityAssignment) return inAssignedCity;
       if (hasTypeAssignment) return inAssignedType;
       return false;
@@ -72,12 +78,13 @@ const POS: React.FC = () => {
   const handleProductSelect = (product: Product) => {
     const availableStock = product.stock - product.reservedStock;
     if (availableStock <= 0) {
-        showNotification("Ce produit est en rupture de stock.", 'info');
-        return;
+      showNotification('Ce produit est en rupture de stock.', 'info');
+      return;
     }
-    const tax = taxRates.find(t => t.id === product.taxRateId) || getDefaultTaxRate();
+    const tax =
+      taxRates.find(t => t.id === product.taxRateId) || getDefaultTaxRate();
     if (!tax) {
-      showNotification("Erreur de configuration taxe.", 'error');
+      showNotification('Erreur de configuration taxe.', 'error');
       return;
     }
 
@@ -85,10 +92,12 @@ const POS: React.FC = () => {
     setModalProductTax(tax);
     setIsQuantityModalOpen(true);
   };
-  
+
   const handleAddToCart = (newItem: CartItem) => {
     setCart(prevCart => {
-      const existingItemIndex = prevCart.findIndex(item => item.id === newItem.id);
+      const existingItemIndex = prevCart.findIndex(
+        item => item.id === newItem.id
+      );
       if (existingItemIndex > -1) {
         const updatedCart = [...prevCart];
         updatedCart[existingItemIndex] = newItem;
@@ -98,15 +107,30 @@ const POS: React.FC = () => {
     });
   };
 
-  const handleValidateOrder = (subtotal: number, taxTotal: number, total: number, discount: number, note?: OrderNote) => {
+  const handleValidateOrder = (
+    subtotal: number,
+    taxTotal: number,
+    total: number,
+    discount: number,
+    note?: OrderNote
+  ) => {
     if (!selectedClient) {
-      showNotification("Veuillez sélectionner un client.", 'error');
+      showNotification('Veuillez sélectionner un client.', 'error');
       return;
     }
     const finalNote = note ?? orderNote;
-    addOrder(cart, selectedClient, subtotal, taxTotal, total, currentUser!.name, discount, finalNote);
+    addOrder(
+      cart,
+      selectedClient,
+      subtotal,
+      taxTotal,
+      total,
+      currentUser!.name,
+      discount,
+      finalNote
+    );
     clearCart();
-    showNotification("Commande validée avec succès.", 'success');
+    showNotification('Commande validée avec succès.', 'success');
   };
 
   const clearCart = () => {
@@ -116,9 +140,12 @@ const POS: React.FC = () => {
   };
 
   const filteredProducts = products.filter(product => {
-      const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
-      const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesCategory && matchesSearch;
+    const matchesCategory =
+      selectedCategory === 'All' || product.category === selectedCategory;
+    const matchesSearch = product.name
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch;
   });
 
   return (
@@ -126,35 +153,42 @@ const POS: React.FC = () => {
       <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-6">
         <div className="lg:w-3/4 bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">Produits</h2>
-            
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+              Produits
+            </h2>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4 mb-4">
-              <input 
-                  type="text" 
-                  placeholder="Rechercher un produit..." 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-lime-500"
-              />
-              <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full sm:w-auto p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600"
-              >
-                  {['All', ...new Set(products.map(p => p.category))].map(cat => (
-                    <option key={cat} value={cat}>{cat === 'All' ? 'Toutes les catégories' : cat}</option>
-                  ))}
-              </select>
+            <input
+              type="text"
+              placeholder="Rechercher un produit..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-lime-500"
+            />
+            <select
+              value={selectedCategory}
+              onChange={e => setSelectedCategory(e.target.value)}
+              className="w-full sm:w-auto p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600"
+            >
+              {['All', ...new Set(products.map(p => p.category))].map(cat => (
+                <option key={cat} value={cat}>
+                  {cat === 'All' ? 'Toutes les catégories' : cat}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex-grow overflow-y-auto pr-2">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {filteredProducts.map(product => (
-                  <ProductCard key={product.id} product={product} onProductSelect={handleProductSelect} />
-                ))}
-              </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {filteredProducts.map(product => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onProductSelect={handleProductSelect}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -165,8 +199,11 @@ const POS: React.FC = () => {
             globalDiscount={globalDiscount}
             setGlobalDiscount={setGlobalDiscount}
             onClientChangeClick={() => setIsClientModalOpen(true)}
-            onEditItem={(item) => { setModalProduct(item); setIsQuantityModalOpen(true); }}
-            onRemoveItem={(id) => setCart(cart.filter(i => i.id !== id))}
+            onEditItem={item => {
+              setModalProduct(item);
+              setIsQuantityModalOpen(true);
+            }}
+            onRemoveItem={id => setCart(cart.filter(i => i.id !== id))}
             onClearCart={clearCart}
             onValidateOrder={handleValidateOrder}
             orderNote={orderNote} // Passage de la note à l'OrderSummary
@@ -175,7 +212,7 @@ const POS: React.FC = () => {
       </div>
 
       {/* Modals */}
-      <QuantityModal 
+      <QuantityModal
         isOpen={isQuantityModalOpen}
         onClose={() => setIsQuantityModalOpen(false)}
         product={modalProduct}
@@ -184,19 +221,22 @@ const POS: React.FC = () => {
         onAddToCart={handleAddToCart}
         existingItem={cart.find(item => item.id === modalProduct?.id)}
       />
-      
-      <ClientSearchModal 
+
+      <ClientSearchModal
         isOpen={isClientModalOpen}
         onClose={() => setIsClientModalOpen(false)}
         clients={clientsForCommercial}
-        onSelectClient={(c) => { setSelectedClient(c); setOrderNote(undefined); }}
+        onSelectClient={c => {
+          setSelectedClient(c);
+          setOrderNote(undefined);
+        }}
       />
 
       {/* ✨ OrderNoteModal intégré */}
-      <OrderNoteModal 
+      <OrderNoteModal
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
-        onSave={(note) => setOrderNote(note)}
+        onSave={note => setOrderNote(note)}
         initialNote={orderNote}
       />
     </>

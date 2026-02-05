@@ -20,7 +20,7 @@ interface UseFiltersReturn<T, F> {
 
 /**
  * Hook personnalisé pour gérer le filtrage et le tri de listes
- * 
+ *
  * @example
  * const { filteredItems, filters, setFilter } = useFilters({
  *   items: orders,
@@ -36,7 +36,7 @@ export function useFilters<T, F extends Record<string, any>>(
 ): UseFiltersReturn<T, F> {
   // Créer l'état initial des filtres à partir de la config
   const initialFilters = Object.keys(config.filters).reduce((acc, key) => {
-    acc[key] = config.filters[key].value;
+    (acc as Record<string, any>)[key] = config.filters[key].value;
     return acc;
   }, {} as F);
 
@@ -75,6 +75,6 @@ export function useFilters<T, F extends Record<string, any>>(
     filteredItems,
     filters,
     setFilter,
-    resetFilters
+    resetFilters,
   };
 }

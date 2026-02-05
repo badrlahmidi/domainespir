@@ -1,5 +1,8 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import {
+  ExclamationTriangleIcon,
+  ArrowPathIcon,
+} from '@heroicons/react/24/outline';
 
 interface Props {
   children: ReactNode;
@@ -49,13 +52,14 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 dark:bg-red-900/20 rounded-full mb-4">
               <ExclamationTriangleIcon className="w-6 h-6 text-red-600 dark:text-red-400" />
             </div>
-            
+
             <h1 className="text-xl font-semibold text-gray-900 dark:text-white text-center mb-2">
               Oops! Quelque chose s'est mal passé
             </h1>
-            
+
             <p className="text-gray-600 dark:text-gray-300 text-center mb-6">
-              Une erreur inattendue s'est produite. Veuillez réessayer ou contacter le support si le problème persiste.
+              Une erreur inattendue s'est produite. Veuillez réessayer ou
+              contacter le support si le problème persiste.
             </p>
 
             {process.env.NODE_ENV === 'development' && this.state.error && (
@@ -78,7 +82,7 @@ class ErrorBoundary extends Component<Props, State> {
                 <ArrowPathIcon className="w-4 h-4 mr-2" />
                 Réessayer
               </button>
-              
+
               <button
                 onClick={() => window.location.reload()}
                 className="flex-1 inline-flex items-center justify-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"

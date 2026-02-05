@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  Client, 
-  PVType, 
-  PVStatus, 
-  BuyerAvailability, 
-  DealerInfluence, 
-  DealerMotivation, 
-  CurrentStock, 
-  ActivationType 
-} from '../../../types';
+import {
+  Client,
+  PVType,
+  PVStatus,
+  BuyerAvailability,
+  DealerInfluence,
+  DealerMotivation,
+  CurrentStock,
+  ActivationType,
+} from '@/types';
 
 interface ClientFormProps {
   onSubmit: (formData: Partial<Client>) => Promise<void>;
@@ -17,16 +17,16 @@ interface ClientFormProps {
   initialData?: Partial<Client>;
 }
 
-const ClientForm: React.FC<ClientFormProps> = ({ 
-  onSubmit, 
+const ClientForm: React.FC<ClientFormProps> = ({
+  onSubmit,
   onCancel,
   loading = false,
-  initialData 
+  initialData,
 }) => {
   const [formData, setFormData] = useState({
     pvName: initialData?.pvName || '',
-    pvType: initialData?.pvType || 'Pharmacie' as PVType,
-    pvStatus: initialData?.pvStatus || 'Nouveau' as PVStatus,
+    pvType: initialData?.pvType || ('Pharmacie' as PVType),
+    pvStatus: initialData?.pvStatus || ('Nouveau' as PVStatus),
     pvAddress: initialData?.pvAddress || '',
     pvQuarter: initialData?.pvQuarter || '',
     city: initialData?.city || '',
@@ -37,31 +37,38 @@ const ClientForm: React.FC<ClientFormProps> = ({
     // Acheteur Information
     buyerName: initialData?.buyerName || '',
     buyerFunction: initialData?.buyerFunction || '',
-    buyerAvailability: initialData?.buyerAvailability || 'Immédiate' as BuyerAvailability,
+    buyerAvailability:
+      initialData?.buyerAvailability || ('Immédiate' as BuyerAvailability),
     buyerPresent: initialData?.buyerPresent || false,
     // Dealer Information
     dealerName: initialData?.dealerName || '',
     dealerPhone: initialData?.dealerPhone || '',
-    dealerInfluence: initialData?.dealerInfluence || 'Moyenne' as DealerInfluence,
-    dealerMotivation: initialData?.dealerMotivation || 'Tiède' as DealerMotivation,
+    dealerInfluence:
+      initialData?.dealerInfluence || ('Moyenne' as DealerInfluence),
+    dealerMotivation:
+      initialData?.dealerMotivation || ('Tiède' as DealerMotivation),
     dealerHasContract: initialData?.dealerHasContract || false,
     dealerSchedule: initialData?.dealerSchedule || [],
     // Stock et Activation
-    currentStock: initialData?.currentStock || '0' as CurrentStock,
+    currentStock: initialData?.currentStock || ('0' as CurrentStock),
     photoTaken: initialData?.photoTaken || false,
     activationType: initialData?.activationType || undefined,
     wholesalerName: initialData?.wholesalerName || '',
-    notes: initialData?.notes || ''
+    notes: initialData?.notes || '',
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
     const { name, value, type } = e.target;
-    
+
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
-      setFormData((prev) => ({ ...prev, [name]: checked }));
+      setFormData(prev => ({ ...prev, [name]: checked }));
     } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
+      setFormData(prev => ({ ...prev, [name]: value }));
     }
   };
 
@@ -71,10 +78,15 @@ const ClientForm: React.FC<ClientFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 space-y-8">
+    <form
+      onSubmit={handleSubmit}
+      className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 space-y-8"
+    >
       {/* Section 1: Point de Vente Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">1. Informations du Point de Vente</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          1. Informations du Point de Vente
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -90,7 +102,7 @@ const ClientForm: React.FC<ClientFormProps> = ({
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-lime-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
             />
           </div>
-          
+
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Type de PV <span className="text-red-500">*</span>
@@ -105,7 +117,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
               <option value="Pharmacie">Pharmacie</option>
               <option value="Parapharmacie">Parapharmacie</option>
               <option value="Grossiste Pharmacie">Grossiste Pharmacie</option>
-              <option value="Grossiste Parapharmacie">Grossiste Parapharmacie</option>
+              <option value="Grossiste Parapharmacie">
+                Grossiste Parapharmacie
+              </option>
               <option value="Divers">Divers</option>
             </select>
           </div>
@@ -129,7 +143,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ville</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Ville
+            </label>
             <input
               type="text"
               name="city"
@@ -141,7 +157,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Adresse</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Adresse
+            </label>
             <input
               type="text"
               name="pvAddress"
@@ -153,7 +171,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Quartier</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Quartier
+            </label>
             <input
               type="text"
               name="pvQuarter"
@@ -165,7 +185,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone PV</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Téléphone PV
+            </label>
             <input
               type="tel"
               name="phone"
@@ -179,10 +201,14 @@ const ClientForm: React.FC<ClientFormProps> = ({
 
         {/* Sous-section Informations Gérant ✨ */}
         <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-700">
-          <h3 className="text-md font-semibold text-lime-600 dark:text-lime-400 mb-4 uppercase tracking-wider">Informations du Gérant</h3>
+          <h3 className="text-md font-semibold text-lime-600 dark:text-lime-400 mb-4 uppercase tracking-wider">
+            Informations du Gérant
+          </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom du gérant</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Nom du gérant
+              </label>
               <input
                 type="text"
                 name="managerName"
@@ -193,7 +219,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone gérant</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Téléphone gérant
+              </label>
               <input
                 type="tel"
                 name="managerPhone"
@@ -209,10 +237,14 @@ const ClientForm: React.FC<ClientFormProps> = ({
 
       {/* Section 2: Acheteur Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">2. Informations Acheteur</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          2. Informations Acheteur
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom de l'acheteur</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Nom de l'acheteur
+            </label>
             <input
               type="text"
               name="buyerName"
@@ -224,7 +256,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Fonction</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Fonction
+            </label>
             <input
               type="text"
               name="buyerFunction"
@@ -236,7 +270,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Disponibilité</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Disponibilité
+            </label>
             <select
               name="buyerAvailability"
               value={formData.buyerAvailability}
@@ -258,17 +294,26 @@ const ClientForm: React.FC<ClientFormProps> = ({
               onChange={handleChange}
               className="w-4 h-4 text-lime-600 border-gray-300 rounded focus:ring-lime-500"
             />
-            <label htmlFor="buyerPresent" className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">Acheteur présent</label>
+            <label
+              htmlFor="buyerPresent"
+              className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Acheteur présent
+            </label>
           </div>
         </div>
       </div>
 
       {/* Section 3: Dealer Information */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">3. Informations Dealer / Vendeur</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          3. Informations Dealer / Vendeur
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom du dealer</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Nom du dealer
+            </label>
             <input
               type="text"
               name="dealerName"
@@ -280,7 +325,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone dealer</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Téléphone dealer
+            </label>
             <input
               type="tel"
               name="dealerPhone"
@@ -292,7 +339,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Influence</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Influence
+            </label>
             <select
               name="dealerInfluence"
               value={formData.dealerInfluence}
@@ -306,7 +355,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Motivation</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Motivation
+            </label>
             <select
               name="dealerMotivation"
               value={formData.dealerMotivation}
@@ -328,14 +379,21 @@ const ClientForm: React.FC<ClientFormProps> = ({
               onChange={handleChange}
               className="w-4 h-4 text-lime-600 border-gray-300 rounded focus:ring-lime-500"
             />
-            <label htmlFor="dealerHasContract" className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">A un contrat</label>
+            <label
+              htmlFor="dealerHasContract"
+              className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              A un contrat
+            </label>
           </div>
         </div>
       </div>
 
       {/* Section 4: Stock et Activation */}
       <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">4. Stock et Activation</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          4. Stock et Activation
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -356,7 +414,9 @@ const ClientForm: React.FC<ClientFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type d'activation</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Type d'activation
+            </label>
             <select
               name="activationType"
               value={formData.activationType || ''}
@@ -365,13 +425,17 @@ const ClientForm: React.FC<ClientFormProps> = ({
             >
               <option value="">-- Sélectionner --</option>
               <option value="Pack vendu">Pack vendu</option>
-              <option value="Mise en place via grossiste">Mise en place via grossiste</option>
+              <option value="Mise en place via grossiste">
+                Mise en place via grossiste
+              </option>
               <option value="Dealer obtenu">Dealer obtenu</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom du grossiste</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Nom du grossiste
+            </label>
             <input
               type="text"
               name="wholesalerName"
@@ -391,14 +455,21 @@ const ClientForm: React.FC<ClientFormProps> = ({
               onChange={handleChange}
               className="w-4 h-4 text-lime-600 border-gray-300 rounded focus:ring-lime-500"
             />
-            <label htmlFor="photoTaken" className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">Photo prise</label>
+            <label
+              htmlFor="photoTaken"
+              className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Photo prise
+            </label>
           </div>
         </div>
       </div>
 
       {/* Section 5: Notes */}
       <div>
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">5. Notes</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          5. Notes
+        </h2>
         <textarea
           name="notes"
           value={formData.notes}

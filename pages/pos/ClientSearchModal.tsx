@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Client } from '../../types';
+import type { Client } from '@/types';
 import { XMarkIcon, MagnifyingGlassIcon } from '../../components/icons/Icons';
 
 interface ClientSearchModalProps {
@@ -9,23 +9,38 @@ interface ClientSearchModalProps {
   onSelectClient: (client: Client) => void;
 }
 
-const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, clients, onSelectClient }) => {
+const ClientSearchModal: React.FC<ClientSearchModalProps> = ({
+  isOpen,
+  onClose,
+  clients,
+  onSelectClient,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredClients = clients.filter(client => 
-    client.pvName.toLowerCase().includes(searchTerm.toLowerCase()) || // ✨ pvName
-    (client.city || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (client.managerName || '').toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredClients = clients.filter(
+    client =>
+      client.pvName.toLowerCase().includes(searchTerm.toLowerCase()) || // ✨ pvName
+      (client.city || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (client.managerName || '')
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase())
   );
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
-          <h2 className="text-xl font-bold dark:text-white">Sélectionner un Client</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-6 w-6" /></button>
+          <h2 className="text-xl font-bold dark:text-white">
+            Sélectionner un Client
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+          >
+            <XMarkIcon className="h-6 w-6" />
+          </button>
         </div>
 
         <div className="p-4">
@@ -35,7 +50,7 @@ const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, 
               type="text"
               placeholder="Rechercher par nom de PV, ville ou gérant..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={e => setSearchTerm(e.target.value)}
               className="w-full pl-10 p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-lime-500"
             />
           </div>
@@ -47,7 +62,10 @@ const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, 
               {filteredClients.map(client => (
                 <button
                   key={client.id}
-                  onClick={() => { onSelectClient(client); onClose(); }}
+                  onClick={() => {
+                    onSelectClient(client);
+                    onClose();
+                  }}
                   className="w-full text-left p-4 hover:bg-lime-50 dark:hover:bg-lime-900/20 rounded-lg border border-transparent hover:border-lime-200 transition group"
                 >
                   <div className="flex justify-between">
@@ -65,7 +83,9 @@ const ClientSearchModal: React.FC<ClientSearchModalProps> = ({ isOpen, onClose, 
               ))}
             </div>
           ) : (
-            <div className="p-8 text-center text-gray-500 italic">Aucun client trouvé.</div>
+            <div className="p-8 text-center text-gray-500 italic">
+              Aucun client trouvé.
+            </div>
           )}
         </div>
       </div>

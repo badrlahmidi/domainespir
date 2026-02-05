@@ -1,9 +1,11 @@
 import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { 
-  ChartBarIcon, 
-  CurrencyDollarIcon, 
-  ShoppingCartIcon 
+import {
+  ChartBarIcon,
+  CurrencyDollarIcon,
+  ShoppingCartIcon,
+  CubeIcon,
+  BanknotesIcon,
 } from '@heroicons/react/24/outline';
 
 /**
@@ -13,9 +15,11 @@ import {
  */
 const ReportsLayout: React.FC = () => {
   const navItems = [
-    { to: 'vue-ensemble', label: 'Vue d\'ensemble', icon: ChartBarIcon },
+    { to: 'vue-ensemble', label: "Vue d'ensemble", icon: ChartBarIcon },
     { to: 'finances', label: 'Finances', icon: CurrencyDollarIcon },
     { to: 'ventes', label: 'Ventes', icon: ShoppingCartIcon },
+    { to: 'stock', label: 'Stock', icon: CubeIcon },
+    { to: 'paiements', label: 'Paiements', icon: BanknotesIcon },
   ];
 
   return (
@@ -26,7 +30,7 @@ const ReportsLayout: React.FC = () => {
           Rapports & Analyses
         </h1>
         <nav className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
-          {navItems.map((item) => (
+          {navItems.map(item => (
             <NavLink
               key={item.to}
               to={item.to}

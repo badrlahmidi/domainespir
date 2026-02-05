@@ -10,7 +10,6 @@ const DelegateDashboard: React.FC = () => {
         {/* En-tête de bienvenue */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 mb-6">
           <div className="flex items-center space-x-4 mb-4">
-            
             <div>
               <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
                 Bienvenue, {currentUser?.name || 'Délégué'}
@@ -20,11 +19,12 @@ const DelegateDashboard: React.FC = () => {
               </p>
             </div>
           </div>
-          
+
           <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
             <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-              Bienvenue dans votre espace de travail. Utilisez le menu de navigation à gauche 
-              pour accéder aux fonctionnalités qui vous sont autorisées selon vos permissions.
+              Bienvenue dans votre espace de travail. Utilisez le menu de
+              navigation à gauche pour accéder aux fonctionnalités qui vous sont
+              autorisées selon vos permissions.
             </p>
           </div>
         </div>
@@ -41,11 +41,16 @@ const DelegateDashboard: React.FC = () => {
             </li>
             <li className="flex items-start">
               <span className="mr-2">•</span>
-              <span>Seules les sections autorisées apparaîtront dans le menu</span>
+              <span>
+                Seules les sections autorisées apparaîtront dans le menu
+              </span>
             </li>
             <li className="flex items-start">
               <span className="mr-2">•</span>
-              <span>Pour toute demande d'accès supplémentaire, contactez votre administrateur</span>
+              <span>
+                Pour toute demande d'accès supplémentaire, contactez votre
+                administrateur
+              </span>
             </li>
           </ul>
         </div>

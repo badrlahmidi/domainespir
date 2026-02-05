@@ -5,9 +5,21 @@ export const usePermissions = () => {
   const { currentUser } = useAuth();
   const { hasPermission } = usePermissionsContext();
 
-  const canAccess = (module: 'dashboard' | 'clients' | 'products' | 'stock' | 'orders' | 'delivery_notes' | 'invoices' | 'visits' | 'settings' | 'reports') => {
+  const canAccess = (
+    module:
+      | 'dashboard'
+      | 'clients'
+      | 'products'
+      | 'stock'
+      | 'orders'
+      | 'delivery_notes'
+      | 'invoices'
+      | 'visits'
+      | 'settings'
+      | 'reports'
+  ) => {
     if (!currentUser) return false;
-    
+
     // Admin a tous les accès
     if (currentUser.role === 'Admin') return true;
 
@@ -17,17 +29,34 @@ export const usePermissions = () => {
       clients: ['clients.view', 'clients.manage'],
       products: ['products.view', 'products.manage'],
       stock: ['stock.view', 'stock.manage'],
-      orders: ['orders.view.own', 'orders.view.all', 'orders.manage', 'pos.access'],
+      orders: [
+        'orders.view.own',
+        'orders.view.all',
+        'orders.manage',
+        'pos.access',
+      ],
       delivery_notes: ['deliverynotes.view', 'deliverynotes.manage'],
       invoices: ['invoices.view', 'invoices.manage'],
-      visits: ['visits.view', 'visits.create', 'visits.edit', 'visits.delete', 'visits.manage'],
+      visits: [
+        'visits.view',
+        'visits.create',
+        'visits.edit',
+        'visits.delete',
+        'visits.manage',
+      ],
       reports: ['reports.view'],
-      settings: ['settings.view.company', 'settings.view.users', 'settings.view.documents', 'settings.view.permissions'],
+      settings: [
+        'settings.view.company',
+        'settings.view.users',
+        'settings.view.documents',
+        'settings.view.permissions',
+      ],
     };
 
     // SÉCURITÉ CRITIQUE: Accès settings réservé UNIQUEMENT aux Admins
+    // Note: À ce stade, si on est Admin on a déjà return true plus haut
     if (module === 'settings') {
-      return currentUser.role === 'Admin';
+      return false;
     }
 
     const requiredPermissions = permissionMap[module];
@@ -48,14 +77,14 @@ export const usePermissions = () => {
   const isManager = currentUser?.role === 'Gérant';
   const isDelegate = currentUser?.role === 'Délégué';
   const isCommercial = currentUser?.role === 'Commercial';
-  
-  return { 
-    canAccess, 
+
+  return {
+    canAccess,
     can,
     isAdmin,
     isManager,
-    isDelegate, 
+    isDelegate,
     isCommercial,
-    role: currentUser?.role 
+    role: currentUser?.role,
   };
 };

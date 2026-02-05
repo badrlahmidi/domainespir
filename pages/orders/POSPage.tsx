@@ -5,8 +5,7 @@ import { useClients } from '../../context/ClientContext';
 import { useOrders } from '../../context/OrderContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useSettings } from '../../context/SettingsContext';
-import { Product } from '../../types/product';
-import { Client } from '../../types/client';
+import type { Product, Client } from '@/types';
 import {
   MagnifyingGlassIcon,
   ShoppingCartIcon,
@@ -22,6 +21,7 @@ import {
   QrCodeIcon,
 } from '@heroicons/react/24/outline';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface CartItem {
   product: Product;
@@ -37,6 +37,7 @@ const POSPage: React.FC = () => {
   const { showNotification } = useNotification();
   const { settings } = useSettings();
   const { theme } = useTheme();
+  const { currentUser } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -44,9 +45,13 @@ const POSPage: React.FC = () => {
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showClientModal, setShowClientModal] = useState(false);
   const [showCartMobile, setShowCartMobile] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mixed'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mixed'>(
+    'cash'
+  );
   const [clientSearch, setClientSearch] = useState('');
-  const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
+  const [isPortrait, setIsPortrait] = useState(
+    window.innerHeight > window.innerWidth
+  );
 
   // Détecter orientation
   useEffect(() => {
@@ -66,23 +71,29 @@ const POSPage: React.FC = () => {
   // Filtrer produits
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
-      const matchSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.sku?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchCategory = selectedCategory === 'all' || product.category === selectedCategory;
+      const matchSearch =
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.sku?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchCategory =
+        selectedCategory === 'all' || product.category === selectedCategory;
       return matchSearch && matchCategory && product.stock > 0;
     });
   }, [products, searchTerm, selectedCategory]);
 
   // Filtrer clients
   const filteredClients = useMemo(() => {
-    return clients.filter(client =>
-      client.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
-      client.phone?.toLowerCase().includes(clientSearch.toLowerCase())
+    return clients.filter(
+      client =>
+        client.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
+        client.phone?.toLowerCase().includes(clientSearch.toLowerCase())
     );
   }, [clients, clientSearch]);
 
   // Calculs panier
-  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const subtotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
   const tax = subtotal * (settings.defaultTaxRate / 100);
   const total = subtotal + tax;
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -91,7 +102,7 @@ const POSPage: React.FC = () => {
   const addToCart = (product: Product) => {
     const existingItem = cart.find(item => item.product.id === product.id);
     if (existingItem) {
-      updateQuantity(product.id, existingItem.quantity + 1);
+      updateQuantity(String(product.id), existingItem.quantity + 1);
     } else {
       setCart([...cart, { product, quantity: 1, price: product.price }]);
     }
@@ -114,11 +125,13 @@ const POSPage: React.FC = () => {
       showNotification('Stock insuffisant', 'error');
       return;
     }
-    setCart(cart.map(item =>
-      item.product.id === productId
-        ? { ...item, quantity: newQuantity }
-        : item
-    ));
+    setCart(
+      cart.map(item =>
+        item.product.id === productId
+          ? { ...item, quantity: newQuantity }
+          : item
+      )
+    );
   };
 
   // Retirer du panier
@@ -146,22 +159,27 @@ const POSPage: React.FC = () => {
     }
 
     try {
-      const orderData = {
-        clientId: selectedClient.id,
-        items: cart.map(item => ({
-          productId: item.product.id,
-          quantity: item.quantity,
-          price: item.price,
-        })),
+      // Convertir le panier local en CartItem[] pour OrderContext
+      const orderItems = cart.map(item => ({
+        id: item.product.id,
+        name: item.product.name,
+        price: item.price,
+        pph: item.product.pph || item.price,
+        quantity: item.quantity,
+        discount: 0,
+        taxRate: settings.defaultTaxRate || 20,
+        taxName: 'TVA 20%',
+      }));
+
+      await addOrder(
+        orderItems as any,
+        selectedClient,
         subtotal,
         tax,
         total,
-        status: 'pending' as const,
-        paymentMethod,
-        date: new Date().toISOString(),
-      };
-
-      await addOrder(orderData);
+        currentUser?.name || 'Inconnu',
+        0
+      );
       showNotification('Commande créée avec succès', 'success');
       clearCart();
       navigate('/commandes/liste');
@@ -204,7 +222,7 @@ const POSPage: React.FC = () => {
                 type="text"
                 placeholder="Rechercher..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={e => setSearchTerm(e.target.value)}
                 className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 md:py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-lime-500 dark:bg-gray-700 dark:text-white text-sm sm:text-base"
               />
             </div>
@@ -229,11 +247,13 @@ const POSPage: React.FC = () => {
 
           {/* Grille de produits - Optimisée pour tous les écrans */}
           <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4">
-            <div className={`grid gap-2 sm:gap-3 md:gap-4 ${
-              isPortrait 
-                ? 'grid-cols-2 sm:grid-cols-3' // Portrait: 2-3 colonnes
-                : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6' // Paysage: 3-6 colonnes
-            }`}>
+            <div
+              className={`grid gap-2 sm:gap-3 md:gap-4 ${
+                isPortrait
+                  ? 'grid-cols-2 sm:grid-cols-3' // Portrait: 2-3 colonnes
+                  : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6' // Paysage: 3-6 colonnes
+              }`}
+            >
               {filteredProducts.map(product => (
                 <button
                   key={product.id}
@@ -254,7 +274,9 @@ const POSPage: React.FC = () => {
                   </h3>
                   <p className="text-base sm:text-lg md:text-xl font-bold text-lime-600 mb-0.5 sm:mb-1">
                     {product.price.toFixed(2)}
-                    <span className="text-xs sm:text-sm ml-1">{settings.currency || 'MAD'}</span>
+                    <span className="text-xs sm:text-sm ml-1">
+                      {settings.currency || 'MAD'}
+                    </span>
                   </p>
                   <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
                     Stock: {product.stock}
@@ -266,7 +288,9 @@ const POSPage: React.FC = () => {
             {filteredProducts.length === 0 && (
               <div className="text-center py-12 sm:py-16">
                 <ShoppingCartIcon className="h-12 w-12 sm:h-16 sm:w-16 mx-auto text-gray-300 dark:text-gray-600 mb-3 sm:mb-4" />
-                <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">Aucun produit trouvé</p>
+                <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                  Aucun produit trouvé
+                </p>
               </div>
             )}
           </div>
@@ -295,11 +319,15 @@ const POSPage: React.FC = () => {
       {/* Modal Panier Mobile - Plein écran en portrait */}
       {showCartMobile && (
         <div className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className={`bg-white dark:bg-gray-800 w-full flex flex-col animate-slideUp ${
-            isPortrait ? 'h-full rounded-t-none' : 'h-[92vh] rounded-t-3xl'
-          }`}>
+          <div
+            className={`bg-white dark:bg-gray-800 w-full flex flex-col animate-slideUp ${
+              isPortrait ? 'h-full rounded-t-none' : 'h-[92vh] rounded-t-3xl'
+            }`}
+          >
             <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-10">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Panier ({itemCount})</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                Panier ({itemCount})
+              </h2>
               <button
                 onClick={() => setShowCartMobile(false)}
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg active:scale-95 transition-transform"
@@ -333,13 +361,17 @@ const POSPage: React.FC = () => {
       {/* Modal Sélection Client - Full screen en portrait mobile */}
       {showClientModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-0 sm:p-4">
-          <div className={`bg-white dark:bg-gray-800 w-full flex flex-col ${
-            isPortrait 
-              ? 'h-full rounded-none' 
-              : 'max-w-md max-h-[85vh] rounded-2xl'
-          }`}>
+          <div
+            className={`bg-white dark:bg-gray-800 w-full flex flex-col ${
+              isPortrait
+                ? 'h-full rounded-none'
+                : 'max-w-md max-h-[85vh] rounded-2xl'
+            }`}
+          >
             <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Sélectionner un client</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                Sélectionner un client
+              </h2>
               <button
                 onClick={() => setShowClientModal(false)}
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg active:scale-95 transition-transform"
@@ -353,7 +385,7 @@ const POSPage: React.FC = () => {
                 type="text"
                 placeholder="Rechercher un client..."
                 value={clientSearch}
-                onChange={(e) => setClientSearch(e.target.value)}
+                onChange={e => setClientSearch(e.target.value)}
                 autoFocus
                 className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-lime-500 dark:bg-gray-700 dark:text-white text-sm sm:text-base"
               />
@@ -375,8 +407,12 @@ const POSPage: React.FC = () => {
                       <UserIcon className="h-5 w-5 sm:h-6 sm:w-6 text-lime-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">{client.name}</p>
-                      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{client.phone}</p>
+                      <p className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">
+                        {client.name}
+                      </p>
+                      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                        {client.phone}
+                      </p>
                     </div>
                   </div>
                 </button>
@@ -384,7 +420,9 @@ const POSPage: React.FC = () => {
               {filteredClients.length === 0 && (
                 <div className="text-center py-12">
                   <UserIcon className="h-12 w-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Aucun client trouvé</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Aucun client trouvé
+                  </p>
                 </div>
               )}
             </div>
@@ -433,7 +471,9 @@ const CartSection: React.FC<CartSectionProps> = ({
     <>
       <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-2 sm:mb-3">
-          <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white hidden lg:block">Panier</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white hidden lg:block">
+            Panier
+          </h2>
           {cart.length > 0 && (
             <button
               onClick={clearCart}
@@ -455,8 +495,12 @@ const CartSection: React.FC<CartSectionProps> = ({
                 <UserIcon className="h-4 w-4 sm:h-5 sm:w-5 text-lime-600" />
               </div>
               <div className="flex-1 text-left min-w-0">
-                <p className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">{selectedClient.name}</p>
-                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{selectedClient.phone}</p>
+                <p className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">
+                  {selectedClient.name}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                  {selectedClient.phone}
+                </p>
               </div>
               <CheckIcon className="h-4 w-4 sm:h-5 sm:w-5 text-lime-600 flex-shrink-0" />
             </div>
@@ -473,11 +517,16 @@ const CartSection: React.FC<CartSectionProps> = ({
         {cart.length === 0 ? (
           <div className="text-center py-12 sm:py-16">
             <ShoppingCartIcon className="h-12 w-12 sm:h-16 sm:w-16 mx-auto text-gray-300 dark:text-gray-600 mb-3 sm:mb-4" />
-            <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">Panier vide</p>
+            <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+              Panier vide
+            </p>
           </div>
         ) : (
           cart.map(item => (
-            <div key={item.product.id} className="bg-gray-50 dark:bg-gray-700 rounded-lg p-2.5 sm:p-3">
+            <div
+              key={item.product.id}
+              className="bg-gray-50 dark:bg-gray-700 rounded-lg p-2.5 sm:p-3"
+            >
               <div className="flex gap-2 sm:gap-3 mb-2">
                 {item.product.imageUrl && (
                   <img
@@ -488,13 +537,15 @@ const CartSection: React.FC<CartSectionProps> = ({
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-white line-clamp-2">{item.product.name}</h4>
+                  <h4 className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-white line-clamp-2">
+                    {item.product.name}
+                  </h4>
                   <p className="text-lime-600 font-bold text-sm sm:text-base">
                     {item.price.toFixed(2)} {settings.currency || 'MAD'}
                   </p>
                 </div>
                 <button
-                  onClick={() => removeFromCart(item.product.id)}
+                  onClick={() => removeFromCart(String(item.product.id))}
                   className="text-red-500 hover:text-red-600 p-1 self-start active:scale-95 transition-transform"
                 >
                   <TrashIcon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -504,21 +555,28 @@ const CartSection: React.FC<CartSectionProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                    onClick={() =>
+                      updateQuantity(String(item.product.id), item.quantity - 1)
+                    }
                     className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white dark:bg-gray-600 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-500 border border-gray-300 dark:border-gray-500 active:scale-95 transition-transform"
                   >
                     <MinusIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-600 dark:text-white" />
                   </button>
-                  <span className="w-10 sm:w-12 text-center font-bold text-sm sm:text-base text-gray-900 dark:text-white">{item.quantity}</span>
+                  <span className="w-10 sm:w-12 text-center font-bold text-sm sm:text-base text-gray-900 dark:text-white">
+                    {item.quantity}
+                  </span>
                   <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                    onClick={() =>
+                      updateQuantity(String(item.product.id), item.quantity + 1)
+                    }
                     className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-lime-600 flex items-center justify-center hover:bg-lime-700 text-white active:scale-95 transition-transform"
                   >
                     <PlusIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
                 </div>
                 <p className="font-bold text-sm sm:text-base text-gray-900 dark:text-white">
-                  {(item.price * item.quantity).toFixed(2)} {settings.currency || 'MAD'}
+                  {(item.price * item.quantity).toFixed(2)}{' '}
+                  {settings.currency || 'MAD'}
                 </p>
               </div>
             </div>
@@ -530,7 +588,9 @@ const CartSection: React.FC<CartSectionProps> = ({
         <div className="border-t border-gray-200 dark:border-gray-700 p-3 sm:p-4 space-y-3 sm:space-y-4 bg-white dark:bg-gray-800 sticky bottom-0">
           {/* Mode de paiement */}
           <div>
-            <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Mode de paiement</p>
+            <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Mode de paiement
+            </p>
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               <button
                 onClick={() => setPaymentMethod('cash')}
@@ -541,7 +601,9 @@ const CartSection: React.FC<CartSectionProps> = ({
                 }`}
               >
                 <BanknotesIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="text-[10px] sm:text-xs font-medium">Espèces</span>
+                <span className="text-[10px] sm:text-xs font-medium">
+                  Espèces
+                </span>
               </button>
               <button
                 onClick={() => setPaymentMethod('card')}
@@ -552,7 +614,9 @@ const CartSection: React.FC<CartSectionProps> = ({
                 }`}
               >
                 <CreditCardIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="text-[10px] sm:text-xs font-medium">Carte</span>
+                <span className="text-[10px] sm:text-xs font-medium">
+                  Carte
+                </span>
               </button>
               <button
                 onClick={() => setPaymentMethod('mixed')}
@@ -563,7 +627,9 @@ const CartSection: React.FC<CartSectionProps> = ({
                 }`}
               >
                 <Bars3Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="text-[10px] sm:text-xs font-medium">Mixte</span>
+                <span className="text-[10px] sm:text-xs font-medium">
+                  Mixte
+                </span>
               </button>
             </div>
           </div>
@@ -572,15 +638,21 @@ const CartSection: React.FC<CartSectionProps> = ({
           <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between text-gray-600 dark:text-gray-400">
               <span>Sous-total</span>
-              <span className="font-medium">{subtotal.toFixed(2)} {settings.currency || 'MAD'}</span>
+              <span className="font-medium">
+                {subtotal.toFixed(2)} {settings.currency || 'MAD'}
+              </span>
             </div>
             <div className="flex justify-between text-gray-600 dark:text-gray-400">
               <span>TVA ({settings.defaultTaxRate}%)</span>
-              <span className="font-medium">{tax.toFixed(2)} {settings.currency || 'MAD'}</span>
+              <span className="font-medium">
+                {tax.toFixed(2)} {settings.currency || 'MAD'}
+              </span>
             </div>
             <div className="flex justify-between text-base sm:text-xl font-bold text-gray-900 dark:text-white pt-2 border-t border-gray-200 dark:border-gray-700">
               <span>Total</span>
-              <span>{total.toFixed(2)} {settings.currency || 'MAD'}</span>
+              <span>
+                {total.toFixed(2)} {settings.currency || 'MAD'}
+              </span>
             </div>
           </div>
 

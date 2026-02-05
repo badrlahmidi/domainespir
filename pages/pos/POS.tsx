@@ -36,75 +36,51 @@ const POS: React.FC = () => {
   const { currentUser } = useAuth();
   const { showNotification } = useNotification();
 
-  // ✨ Filtrage pour les commerciaux - CORRIGÉ avec débogage complet
+  // Filtrage des clients pour les commerciaux
   const clientsForCommercial = useMemo(() => {
     if (!currentUser) return [];
     
-    // DEBUG COMPLET: Afficher tout l'objet currentUser
-    console.log('[POS DEBUG] ========================================');
-    console.log('[POS DEBUG] currentUser complet:', JSON.stringify(currentUser, null, 2));
-    console.log('[POS DEBUG] ========================================');
-    
     // Les non-commerciaux voient tous les clients
     if (currentUser.role !== 'Commercial') {
-      console.log('[POS DEBUG] Utilisateur non-commercial, affichage de tous les clients');
       return clients;
     }
 
     const assignedCities = currentUser.assignedCities || [];
     const assignedTypes = currentUser.assignedClientTypes || [];
 
-    // DEBUG: Afficher les assignations du commercial
-    console.log('[POS DEBUG] Commercial:', currentUser.name);
-    console.log('[POS DEBUG] Villes assignées (count=' + assignedCities.length + '):', assignedCities);
-    console.log('[POS DEBUG] Types assignés (count=' + assignedTypes.length + '):', assignedTypes);
-    console.log('[POS DEBUG] Total clients disponibles:', clients.length);
-
     const hasCityAssignment = assignedCities.length > 0;
     const hasTypeAssignment = assignedTypes.length > 0;
 
     // Si aucune assignation, pas de clients visibles
     if (!hasCityAssignment && !hasTypeAssignment) {
-      console.warn('[POS] Commercial sans assignation de villes/types - Aucun client visible');
       return [];
     }
 
-    // Normaliser les villes assignées pour comparaison (lowercase + trim)
+    // Normaliser les villes assignées pour comparaison
     const normalizedCities = assignedCities.map(c => (c || '').toLowerCase().trim()).filter(Boolean);
-    
-    // DEBUG: Afficher les villes uniques des clients
-    const uniqueClientCities = [...new Set(clients.map(c => c.city).filter(Boolean))];
-    const uniqueClientTypes = [...new Set(clients.map(c => c.pvType || c.type).filter(Boolean))];
-    console.log('[POS DEBUG] Villes uniques des clients:', uniqueClientCities);
-    console.log('[POS DEBUG] Types uniques des clients:', uniqueClientTypes);
 
-    const filtered = clients.filter(client => {
-      // Vérifier la ville (comparaison insensible à la casse)
+    return clients.filter(client => {
+      // Vérifier la ville
       const clientCity = (client.city || '').toLowerCase().trim();
       const inAssignedCity = hasCityAssignment 
-        ? normalizedCities.includes(clientCity) || normalizedCities.length === 0
+        ? normalizedCities.includes(clientCity)
         : true;
 
       // Vérifier le type (avec compatibilité pour les anciens types avec numéros)
-      // Ex: "Pharmacie 1" assigné doit matcher "Pharmacie" du client
       const clientType = (client.pvType || client.type || '').toLowerCase().trim();
       const inAssignedType = hasTypeAssignment 
         ? assignedTypes.some(assignedType => {
             const normalizedAssigned = (assignedType || '').toLowerCase().trim();
-            // Match exact
             if (normalizedAssigned === clientType) return true;
-            // Match pour les types avec numéros (ex: "pharmacie 1" → "pharmacie")
-            // Si le type assigné commence par le type client
             if (normalizedAssigned.startsWith(clientType + ' ')) return true;
             if (normalizedAssigned.startsWith(clientType)) return true;
-            // Si le type client commence par le type assigné (sans le numéro)
             const assignedBase = normalizedAssigned.replace(/\s*\d+$/, '').trim();
             if (clientType === assignedBase) return true;
             return false;
           })
         : true;
 
-      // Logique: si les deux filtres sont actifs, le client doit correspondre aux DEUX
+      // Si les deux filtres sont actifs, le client doit correspondre aux DEUX
       if (hasCityAssignment && hasTypeAssignment) {
         return inAssignedCity && inAssignedType;
       }
@@ -117,10 +93,6 @@ const POS: React.FC = () => {
       
       return true;
     });
-
-    console.log('[POS DEBUG] Clients après filtrage:', filtered.length);
-    
-    return filtered;
   }, [clients, currentUser]);
 
   useEffect(() => {

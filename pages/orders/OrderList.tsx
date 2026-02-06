@@ -64,8 +64,17 @@ const OrderList: React.FC = () => {
     return orders
       .filter(order => {
         if (canViewAllOrders) return true;
-        if (canViewOwnOrders)
-          return order.salesperson === currentUser.name;
+        if (canViewOwnOrders) {
+          // Comparaison flexible: nom, email ou ID
+          const salesperson = order.salesperson?.toLowerCase().trim();
+          const userName = currentUser.name?.toLowerCase().trim();
+          const userEmail = currentUser.email?.toLowerCase().trim();
+          return (
+            salesperson === userName ||
+            salesperson === userEmail ||
+            salesperson === currentUser.id
+          );
+        }
         return false;
       })
       .filter(order => statusFilter === 'all' || order.status === statusFilter)

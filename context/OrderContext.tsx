@@ -225,7 +225,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({
       .select(`*, client:clients(*), order_items(*, product:products(*))`);
 
     if (currentUser.role === 'Commercial') {
-      query = query.eq('salesperson', currentUser.username);
+      query = query.eq('salesperson', currentUser.name);
     }
 
     const { data, error } = await query;

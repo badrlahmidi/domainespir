@@ -13,6 +13,15 @@ const CreateVisitPage: React.FC = () => {
   const { canAccess } = usePermissions();
   const [loading, setLoading] = useState(false);
   const [delegates, setDelegates] = useState<any[]>([]);
+  const [locationStatus, setLocationStatus] = useState<
+    'idle' | 'requesting' | 'success' | 'denied' | 'unavailable' | 'timeout'
+  >('idle');
+  const [locationData, setLocationData] = useState<{
+    latitude: number | null;
+    longitude: number | null;
+    accuracy: number | null;
+    capturedAt: string | null;
+  }>({ latitude: null, longitude: null, accuracy: null, capturedAt: null });
 
   const [formData, setFormData] = useState({
     delegate_id: currentUser?.id || '',
@@ -35,6 +44,37 @@ const CreateVisitPage: React.FC = () => {
       fetchDelegates();
     }
   }, [currentUser]);
+
+  // Capturer la position GPS dès l'ouverture du formulaire (best-effort,
+  // ne bloque jamais la création de la visite si refusée/indisponible).
+  useEffect(() => {
+    if (!('geolocation' in navigator)) {
+      setLocationStatus('unavailable');
+      return;
+    }
+    setLocationStatus('requesting');
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLocationData({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          capturedAt: new Date().toISOString(),
+        });
+        setLocationStatus('success');
+      },
+      err => {
+        setLocationStatus(
+          err.code === err.PERMISSION_DENIED
+            ? 'denied'
+            : err.code === err.TIMEOUT
+              ? 'timeout'
+              : 'unavailable'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }, []);
 
   // Vérifier l'accès (après tous les hooks)
   if (!canAccess('visits')) {
@@ -71,9 +111,15 @@ const CreateVisitPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const { error } = await supabase
-        .from('medical_visits')
-        .insert([formData]);
+      const { error } = await supabase.from('medical_visits').insert([
+        {
+          ...formData,
+          latitude: locationData.latitude,
+          longitude: locationData.longitude,
+          location_accuracy: locationData.accuracy,
+          location_captured_at: locationData.capturedAt,
+        },
+      ]);
 
       if (error) throw error;
 
@@ -107,6 +153,23 @@ const CreateVisitPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900 mb-6">
             Nouvelle Visite Médicale
           </h1>
+
+          {locationStatus === 'requesting' && (
+            <p className="text-xs text-gray-500 mb-4">Localisation en cours…</p>
+          )}
+          {locationStatus === 'success' && (
+            <p className="text-xs text-green-600 mb-4">
+              Position GPS capturée ✓
+            </p>
+          )}
+          {(locationStatus === 'denied' ||
+            locationStatus === 'unavailable' ||
+            locationStatus === 'timeout') && (
+            <p className="text-xs text-amber-600 mb-4">
+              Position GPS non disponible — la visite sera créée sans
+              localisation.
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Champ Délégué - Visible uniquement pour Admin/Gérant */}

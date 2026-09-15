@@ -57,6 +57,7 @@ import MedicalVisitsPage from './pages/visits/MedicalVisitsPage';
 import CreateVisitPage from './pages/visits/CreateVisitPage';
 import VisitDetailsPage from './pages/visits/VisitDetailsPage';
 import VisitEditPage from './pages/visits/VisitEditPage';
+import VisitsMapPage from './pages/visits/VisitsMapPage';
 
 // Settings pages
 import SettingsLayout from './pages/settings/SettingsLayout';
@@ -176,6 +177,7 @@ const AppContent: React.FC = () => (
         {/* Routes pour le module Visites */}
         <Route path="/visits" element={<MedicalVisitsPage />} />
         <Route path="/visits/create" element={<CreateVisitPage />} />
+        <Route path="/visits/carte" element={<VisitsMapPage />} />
         <Route path="/visits/edit/:id" element={<VisitEditPage />} />
         <Route path="/visits/:id" element={<VisitDetailsPage />} />
 

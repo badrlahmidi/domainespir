@@ -44,6 +44,12 @@ export default defineConfig(({ mode }) => {
               '@vis.gl/react-google-maps',
               '@googlemaps/markerclusterer',
             ],
+            // Maps (Leaflet/OpenStreetMap - carte des visites)
+            'vendor-leaflet': [
+              'leaflet',
+              'react-leaflet',
+              'leaflet.markercluster',
+            ],
             // PDF/Export
             'vendor-export': ['jspdf', 'html2canvas', 'exceljs'],
             // Icons

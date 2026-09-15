@@ -25,7 +25,7 @@ const CreateVisitPage: React.FC = () => {
     phone: '',
     buyer_name: '',
     buyer_function: '',
-    current_stock: '',
+    current_stock: '0',
     notes: '',
   });
 
@@ -284,15 +284,18 @@ const CreateVisitPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Stock actuel
               </label>
-              <input
-                type="text"
+              <select
                 value={formData.current_stock}
                 onChange={e =>
                   setFormData({ ...formData, current_stock: e.target.value })
                 }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
-                placeholder="Ex: 50 boîtes"
-              />
+              >
+                <option value="0">0</option>
+                <option value="1-5">1-5</option>
+                <option value="5-10">5-10</option>
+                <option value="10+">10+</option>
+              </select>
             </div>
 
             <div>

@@ -36,7 +36,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const { currentUser } = useAuth();
   const { theme } = useTheme();
   const { settings } = useSettings();
-  const { canAccess } = usePermissions();
+  const { canAccess, isAdmin } = usePermissions();
   const location = useLocation();
   const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [isClientsOpen, setIsClientsOpen] = useState(false);
@@ -44,6 +44,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const [isStockOpen, setIsStockOpen] = useState(false);
   const [isCommandesOpen, setIsCommandesOpen] = useState(false);
   const [isAvoirsOpen, setIsAvoirsOpen] = useState(false);
+  const [isVisitsOpen, setIsVisitsOpen] = useState(false);
 
   // Fermer la sidebar au clic sur un lien (mobile)
   const handleLinkClick = () => {
@@ -60,6 +61,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     if (location.pathname.startsWith('/stock')) setIsStockOpen(true);
     if (location.pathname.startsWith('/commandes')) setIsCommandesOpen(true);
     if (location.pathname.startsWith('/avoirs')) setIsAvoirsOpen(true);
+    if (location.pathname.startsWith('/visits')) setIsVisitsOpen(true);
   }, [location.pathname]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -400,14 +402,48 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           )}
 
           {canAccess('visits') && (
-            <NavLink
-              to="/visits"
-              className={linkClass}
-              onClick={handleLinkClick}
-            >
-              <MapPinIcon className="h-5 w-5" />
-              <span className="font-medium">Visites DPD</span>
-            </NavLink>
+            <div>
+              <button
+                onClick={() => setIsVisitsOpen(!isVisitsOpen)}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                  location.pathname.startsWith('/visits')
+                    ? 'bg-lime-50 text-lime-700 dark:bg-gray-700 dark:text-lime-400'
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-lime-50 dark:hover:bg-gray-700 hover:text-lime-700'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <MapPinIcon className="h-5 w-5" />
+                  <span className="font-medium">Visites DPD</span>
+                </div>
+                {isVisitsOpen ? (
+                  <ChevronUpIcon className="h-4 w-4" />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4" />
+                )}
+              </button>
+              {isVisitsOpen && (
+                <div className="mt-1 space-y-1 animate-fadeIn">
+                  <NavLink
+                    to="/visits"
+                    className={subLinkClass}
+                    onClick={handleLinkClick}
+                  >
+                    <MapPinIcon className="h-4 w-4" />
+                    <span>Liste</span>
+                  </NavLink>
+                  {isAdmin && (
+                    <NavLink
+                      to="/visits/carte"
+                      className={subLinkClass}
+                      onClick={handleLinkClick}
+                    >
+                      <MapIcon className="h-4 w-4" />
+                      <span>Carte</span>
+                    </NavLink>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Menu Rapports */}

@@ -52,6 +52,8 @@ export interface MedicalVisit {
   phone?: string;
   latitude?: number;
   longitude?: number;
+  locationAccuracy?: number;
+  locationCapturedAt?: string;
 
   // Gérant
   managerName?: string;
@@ -183,6 +185,10 @@ export interface DbMedicalVisit {
   phone?: string;
   manager_name?: string;
   manager_phone?: string;
+  latitude?: number;
+  longitude?: number;
+  location_accuracy?: number;
+  location_captured_at?: string;
 }
 
 /**
@@ -203,6 +209,10 @@ export function mapDbVisitToVisit(db: DbMedicalVisit): MedicalVisit {
     city: db.city || '',
     address: db.address,
     phone: db.phone,
+    latitude: db.latitude,
+    longitude: db.longitude,
+    locationAccuracy: db.location_accuracy,
+    locationCapturedAt: db.location_captured_at,
     managerName: db.manager_name,
     managerPhone: db.manager_phone,
     buyerName: db.buyer_name,
@@ -271,6 +281,12 @@ export function mapVisitToDbVisit(
   if (visit.phone !== undefined) out.phone = visit.phone;
   if (visit.managerName !== undefined) out.manager_name = visit.managerName;
   if (visit.managerPhone !== undefined) out.manager_phone = visit.managerPhone;
+  if (visit.latitude !== undefined) out.latitude = visit.latitude;
+  if (visit.longitude !== undefined) out.longitude = visit.longitude;
+  if (visit.locationAccuracy !== undefined)
+    out.location_accuracy = visit.locationAccuracy;
+  if (visit.locationCapturedAt !== undefined)
+    out.location_captured_at = visit.locationCapturedAt;
 
   return out;
 }

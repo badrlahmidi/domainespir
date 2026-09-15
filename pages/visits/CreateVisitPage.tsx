@@ -24,7 +24,7 @@ const CreateVisitPage: React.FC = () => {
     address: '',
     phone: '',
     buyer_name: '',
-    buyer_speciality: '',
+    buyer_function: '',
     current_stock: '',
     notes: '',
   });
@@ -179,9 +179,14 @@ const CreateVisitPage: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 >
                   <option value="Pharmacie">Pharmacie</option>
-                  <option value="Cabinet">Cabinet médical</option>
-                  <option value="Clinique">Clinique</option>
-                  <option value="Hôpital">Hôpital</option>
+                  <option value="Parapharmacie">Parapharmacie</option>
+                  <option value="Grossiste Pharmacie">
+                    Grossiste Pharmacie
+                  </option>
+                  <option value="Grossiste Parapharmacie">
+                    Grossiste Parapharmacie
+                  </option>
+                  <option value="Divers">Divers</option>
                 </select>
               </div>
 
@@ -200,7 +205,7 @@ const CreateVisitPage: React.FC = () => {
                   <option value="Nouveau">Nouveau</option>
                   <option value="Actif">Actif</option>
                   <option value="Dormant">Dormant</option>
-                  <option value="Inactif">Inactif</option>
+                  <option value="Sans stock">Sans stock</option>
                 </select>
               </div>
             </div>
@@ -267,9 +272,9 @@ const CreateVisitPage: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={formData.buyer_speciality}
+                value={formData.buyer_function}
                 onChange={e =>
-                  setFormData({ ...formData, buyer_speciality: e.target.value })
+                  setFormData({ ...formData, buyer_function: e.target.value })
                 }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
               />
